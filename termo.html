@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Termo - Web Jogos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #06060e;
+      --surface:   rgba(16, 16, 30, 0.72);
+      --surface2:  rgba(22, 22, 42, 0.65);
+      --glass:     rgba(20, 20, 44, 0.55);
+      --border:    rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent:    #3b82f6;
+      --accent-light: #60a5fa;
+      --accent-glow: rgba(59, 130, 246, 0.18);
+      --correct-bg: rgba(22, 101, 52, 0.7);
+      --correct-br: #22c55e;
+      --present-bg: rgba(146, 94, 8, 0.65);
+      --present-br: #f59e0b;
+      --absent-bg:  rgba(20, 20, 36, 0.85);
+      --absent-br:  rgba(255, 255, 255, 0.06);
+      --text:      #f2f2f7;
+      --text-dim:  rgba(242, 242, 247, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 128px 128px;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    .bg-layer {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.4;
+      animation: orbFloat 18s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.14) 0%, transparent 70%);
+      top: -8%; left: -5%;
+      animation-duration: 20s;
+    }
+    .orb-2 {
+      width: 350px; height: 350px;
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.10) 0%, transparent 70%);
+      bottom: 5%; right: -8%;
+      animation-duration: 24s;
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 260px; height: 260px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+      top: 40%; left: 55%;
+      animation-duration: 16s;
+      animation-delay: -3s;
+    }
+    @keyframes orbFloat {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(20px, -30px) scale(1.08); }
+      100% { transform: translate(-15px, 20px) scale(0.95); }
+    }
+
+    .header {
+      width: 100%; max-width: 480px;
+      padding: 14px 14px 0;
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative;
+    }
+    .logo {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.8rem; font-weight: 900;
+      letter-spacing: 0.32em;
+      color: var(--accent-light);
+      text-shadow: 0 0 18px rgba(59, 130, 246, 0.5), 0 0 50px rgba(59, 130, 246, 0.2);
+    }
+    .header-btns { display: flex; gap: 8px; }
+    .hbtn {
+      position: relative;
+      width: 36px; height: 36px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(22, 22, 38, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      color: #f2f2f7;
+      font-size: 1rem; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      text-decoration: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .hbtn:hover {
+      border-color: rgba(96, 165, 250, 0.4);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .divider {
+      width: 100%; max-width: 480px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+      margin: 14px 0 0;
+    }
+
+    .toast {
+      position: fixed; top: 68px; left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--glass);
+      border: 2px solid var(--border-strong);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      color: var(--text);
+      padding: 9px 22px;
+      border-radius: 50px;
+      font-size: 0.87rem; font-weight: 600;
+      opacity: 0; pointer-events: none;
+      z-index: 3000;
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+    .toast.show {
+      opacity: 1; transform: translateX(-50%) translateY(0);
+    }
+
+    .board {
+      display: flex; flex-direction: column;
+      gap: 5px;
+      padding: 20px 0 12px;
+    }
+    .row { display: flex; gap: 5px; }
+
+    .tile {
+      width: 58px; height: 58px;
+      border: 2px solid var(--border-strong);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.55rem; font-weight: 900;
+      color: var(--text);
+      transition: border-color 0.12s, box-shadow 0.12s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tile.active-row { border-color: rgba(96, 165, 250, 0.15); }
+
+    .tile.filled {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow), inset 0 0 6px rgba(59, 130, 246, 0.05);
+      animation: popIn 0.08s ease;
+    }
+    @keyframes popIn {
+      0%   { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .tile.flipping {
+      animation: flipScale 0.48s ease forwards;
+    }
+    @keyframes flipScale {
+      0%   { transform: scaleY(1); }
+      44%  { transform: scaleY(0); }
+      56%  { transform: scaleY(0); }
+      100% { transform: scaleY(1); }
+    }
+
+    .tile.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-br);
+      border-width: 2px;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.25), inset 0 0 10px rgba(34, 197, 94, 0.08);
+      text-shadow: 0 0 6px rgba(34, 197, 94, 0.4);
+      backdrop-filter: blur(16px);
+    }
+    .tile.present {
+      background: var(--present-bg);
+      border-color: var(--present-br);
+      border-width: 2px;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25), inset 0 0 10px rgba(245, 158, 11, 0.08);
+      text-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+      backdrop-filter: blur(16px);
+    }
+    .tile.absent {
+      background: var(--absent-bg);
+      border-color: var(--absent-br);
+      color: var(--text-dim);
+      backdrop-filter: blur(16px);
+    }
+
+    .tile.shake { animation: tileShake 0.44s ease !important; }
+    @keyframes tileShake {
+      0%,100% { transform: translateX(0); }
+      15%     { transform: translateX(-5px); }
+      35%     { transform: translateX(5px); }
+      55%     { transform: translateX(-4px); }
+      75%     { transform: translateX(3px); }
+    }
+
+    .tile.bounce { animation: tileBounce 0.55s ease; }
+    @keyframes tileBounce {
+      0%,100% { transform: translateY(0) scale(1); }
+      30%     { transform: translateY(-13px) scale(1.04); }
+      60%     { transform: translateY(-5px) scale(1.02); }
+    }
+
+    .keyboard {
+      display: flex; flex-direction: column;
+      gap: 7px;
+      width: 100%; max-width: 480px;
+      padding: 0 8px 26px;
+    }
+    .kb-row { display: flex; gap: 5px; justify-content: center; }
+
+    .kb-key {
+      height: 50px;
+      min-width: 34px; flex: 1; max-width: 40px;
+      border-radius: 9px;
+      border: 2px solid var(--border-strong);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.82rem; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      text-transform: uppercase;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.2s, color 0.2s, transform 0.1s;
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25);
+    }
+    .kb-key:hover {
+      border-color: rgba(96, 165, 250, 0.45);
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25), 0 0 12px var(--accent-glow);
+    }
+    .kb-key:active { transform: translate(1px, 1px); box-shadow: 0 0 0 transparent; }
+    .kb-key.wide { min-width: 56px; max-width: 64px; font-size: 0.72rem; }
+
+    .kb-key.k-correct {
+      background: var(--correct-bg); border-color: var(--correct-br);
+      color: #fff; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25), 0 0 8px rgba(34, 197, 94, 0.2);
+    }
+    .kb-key.k-present {
+      background: var(--present-bg); border-color: var(--present-br);
+      color: #fff; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25), 0 0 8px rgba(245, 158, 11, 0.2);
+    }
+    .kb-key.k-absent {
+      background: rgba(12, 12, 24, 0.8); border-color: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.15);
+      box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(4, 4, 12, 0.75);
+      z-index: 2000;
+      align-items: center; justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .overlay.open { display: flex; }
+
+    @keyframes fadeUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .tut-modal {
+      width: 100%; max-width: 400px;
+      background: rgba(16, 16, 32, 0.82);
+      border: 2px solid rgba(96, 165, 250, 0.18);
+      border-radius: 20px;
+      padding: 28px 24px 24px;
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5), 0 0 40px rgba(59, 130, 246, 0.06);
+      animation: fadeUp 0.3s ease;
+    }
+    .tut-title {
+      font-size: 1.3rem; font-weight: 900;
+      letter-spacing: 0.25em;
+      color: var(--accent-light);
+      text-shadow: 0 0 16px rgba(59, 130, 246, 0.4);
+      text-align: center; margin-bottom: 4px;
+    }
+    .tut-sub {
+      text-align: center; font-size: 0.84rem;
+      color: var(--text-dim); margin-bottom: 18px;
+    }
+    .tut-rule {
+      font-size: 0.86rem; color: var(--text);
+      margin-bottom: 14px; line-height: 1.55;
+    }
+    .tut-rule strong { color: var(--accent-light); }
+    .tut-sep {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+      margin: 16px 0;
+    }
+
+    .ex-row { display: flex; gap: 5px; margin-bottom: 7px; }
+    .ex-tile {
+      width: 40px; height: 40px;
+      border-radius: 8px; border: 2px solid;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 900;
+    }
+    .et-c { background: var(--correct-bg); border-color: var(--correct-br); color: #fff; box-shadow: 0 0 8px rgba(34, 197, 94, 0.2); text-shadow: 0 0 4px rgba(34, 197, 94, 0.3); }
+    .et-p { background: var(--present-bg); border-color: var(--present-br); color: #fff; box-shadow: 0 0 8px rgba(245, 158, 11, 0.2); text-shadow: 0 0 4px rgba(245, 158, 11, 0.3); }
+    .et-a { background: var(--absent-bg);  border-color: var(--absent-br);  color: var(--text-dim); }
+    .et-n { background: var(--glass);      border-color: var(--border-strong); color: var(--text); }
+    .ex-label {
+      font-size: 0.81rem; color: var(--text-dim);
+      margin-bottom: 14px; line-height: 1.4;
+    }
+    .ex-label strong { color: var(--text); }
+
+    .btn-play {
+      width: 100%; padding: 14px;
+      font-size: 0.95rem; font-weight: 700;
+      font-family: 'Inter', system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      background: var(--accent); color: #fff;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      cursor: pointer; margin-top: 8px;
+      box-shadow: 3px 3px 0 rgba(59, 130, 246, 0.35);
+      transition: opacity 0.2s, box-shadow 0.2s, transform 0.1s;
+    }
+    .btn-play:hover { opacity: 0.92; box-shadow: 4px 4px 0 rgba(59, 130, 246, 0.4); }
+    .btn-play:active { transform: translate(2px, 2px); box-shadow: 0 0 0 transparent; }
+
+    .res-modal {
+      width: 100%; max-width: 360px;
+      background: rgba(16, 16, 32, 0.82);
+      border: 2px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 38px 28px 30px;
+      text-align: center;
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+      animation: fadeUp 0.35s ease;
+    }
+    .res-modal.r-win  { border-color: rgba(34, 197, 94, 0.3);  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5), 0 0 40px rgba(34, 197, 94, 0.06); }
+    .res-modal.r-lose { border-color: rgba(239, 68, 68, 0.3);  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5), 0 0 40px rgba(239, 68, 68, 0.06); }
+
+    .res-icon  { font-size: 3.2rem; margin-bottom: 10px; }
+    .res-title {
+      font-size: 1.75rem; font-weight: 900;
+      letter-spacing: 0.14em; margin-bottom: 6px;
+    }
+    .r-win  .res-title { color: #22c55e; text-shadow: 0 0 14px rgba(34, 197, 94, 0.35); }
+    .r-lose .res-title { color: #ef4444; text-shadow: 0 0 14px rgba(239, 68, 68, 0.35); }
+    .res-msg  { font-size: 0.88rem; color: var(--text-dim); margin-bottom: 10px; }
+    .res-word {
+      font-size: 1.55rem; font-weight: 900;
+      letter-spacing: 0.3em;
+      color: var(--accent-light);
+      text-shadow: 0 0 16px rgba(59, 130, 246, 0.4);
+      margin: 14px 0 24px;
+    }
+    .res-btns { display: flex; gap: 10px; }
+    .res-btns button {
+      flex: 1; padding: 13px;
+      font-size: 0.9rem; font-weight: 700;
+      font-family: 'Inter', system-ui, sans-serif;
+      border-radius: 12px; cursor: pointer;
+      border: 2px solid var(--border-strong);
+      transition: all 0.15s;
+    }
+    .btn-new {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 3px 3px 0 rgba(59, 130, 246, 0.35);
+    }
+    .btn-back { background: transparent; color: var(--text); }
+    .btn-new:hover  { opacity: 0.9; }
+    .btn-new:active { transform: translate(2px, 2px); box-shadow: 0 0 0 transparent; }
+    .btn-back:hover { border-color: rgba(255, 255, 255, 0.25); }
+
+    @media (max-width: 380px) {
+      .tile { width: 50px; height: 50px; font-size: 1.35rem; }
+      .kb-key { height: 44px; min-width: 28px; font-size: 0.76rem; }
+      .kb-key.wide { min-width: 48px; max-width: 56px; font-size: 0.66rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <a class="hbtn" href="index.html" title="Voltar">←</a>
+    <div class="logo">TERMO</div>
+    <div class="header-btns">
+      <button class="hbtn" onclick="openTutorial()" title="Como jogar">?</button>
+      <button class="hbtn" onclick="newGame()"       title="Nova palavra">↺</button>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Board -->
+  <div class="board" id="board"></div>
+
+  <!-- Keyboard -->
+  <div class="keyboard">
+    <div class="kb-row" id="kb1"></div>
+    <div class="kb-row" id="kb2"></div>
+    <div class="kb-row" id="kb3"></div>
+  </div>
+
+  <!-- TUTORIAL OVERLAY -->
+  <div class="overlay" id="tutOverlay">
+    <div class="tut-modal">
+      <div class="tut-title">COMO JOGAR</div>
+      <div class="tut-sub">Adivinhe o TERMO em 6 tentativas</div>
+
+      <div class="tut-rule">
+        Cada tentativa deve ser uma <strong>palavra de 5 letras</strong>.
+        Pressione <strong>ENTER</strong> para confirmar.
+      </div>
+      <div class="tut-rule">
+        As cores dos blocos revelam o quão perto você chegou:
+      </div>
+
+      <div class="tut-sep"></div>
+
+      <!-- Correct -->
+      <div class="ex-row">
+        <div class="ex-tile et-c">C</div>
+        <div class="ex-tile et-n">H</div>
+        <div class="ex-tile et-n">A</div>
+        <div class="ex-tile et-n">V</div>
+        <div class="ex-tile et-n">E</div>
+      </div>
+      <div class="ex-label">
+        <strong>C</strong> — letra na <strong>posição correta</strong>
+        <span style="color:var(--correct-br)">■ verde</span>
+      </div>
+
+      <!-- Present -->
+      <div class="ex-row">
+        <div class="ex-tile et-n">S</div>
+        <div class="ex-tile et-p">O</div>
+        <div class="ex-tile et-n">N</div>
+        <div class="ex-tile et-n">H</div>
+        <div class="ex-tile et-n">O</div>
+      </div>
+      <div class="ex-label">
+        <strong>O</strong> — está na palavra mas em <strong>outra posição</strong>
+        <span style="color:var(--present-br)">■ amarelo</span>
+      </div>
+
+      <!-- Absent -->
+      <div class="ex-row">
+        <div class="ex-tile et-n">F</div>
+        <div class="ex-tile et-n">O</div>
+        <div class="ex-tile et-n">R</div>
+        <div class="ex-tile et-a">T</div>
+        <div class="ex-tile et-n">E</div>
+      </div>
+      <div class="ex-label">
+        <strong>T</strong> — <strong>não está</strong> na palavra em nenhuma posição
+        <span style="color:var(--text-dim)">■ escuro</span>
+      </div>
+
+      <div class="tut-sep"></div>
+
+      <button class="btn-play" onclick="closeTutorial()">▶ Jogar agora!</button>
+    </div>
+  </div>
+
+  <!-- RESULT OVERLAY -->
+  <div class="overlay" id="resOverlay">
+    <div class="res-modal" id="resModal">
+      <div class="res-icon"  id="resIcon"></div>
+      <div class="res-title" id="resTitle"></div>
+      <div class="res-msg"   id="resMsg"></div>
+      <div class="res-word"  id="resWord"></div>
+      <div class="res-btns">
+        <button class="btn-new"  onclick="newGame()">Nova palavra</button>
+        <button class="btn-back" onclick="window.location.href='index.html'">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  const WORDS = [
+    'ABRIR','ACIMA','ACASO','ADEUS','AGORA','AINDA','AJUDA','ALUNO','AMIGO','ANDAR',
+    'AREIA','ARMAS','AVISO','BEBER','BESTA','BLOCO','BOMBA','BRAVO','BRISA','BURRO',
+    'BUSCA','CABER','CAIXA','CANTO','CARRO','CARTA','CERTO','CHAVE','CIRCO','COBRA',
+    'COISA','CORES','CORTE','COURO','CRISE','CURVA','DENTE','DIETA','DIZER','DOIDO',
+    'DUELO','ELITE','ERRAR','ESTAR','ETAPA','FALAR','FALTA','FAVOR','FELIZ','FERRO',
+    'FESTA','FICAR','FILHO','FILME','FORTE','FRASE','FRUTO','FUGIR','GARRA','GERAL',
+    'GLOBO','GREVE','GRUPO','GUIAR','HOTEL','IDEIA','IGUAL','JOGAR','JURAR','LAZER',
+    'LEBRE','LIGAR','LINDO','LOCAL','LONGA','LUTAR','MAIOR','MATAR','MENOR','MENOS',
+    'METAL','MOEDA','MONTE','MORAR','MORTE','MOVER','MUNDO','NADAR','NARIZ','NEGRO',
+    'NOBRE','NOITE','NORTE','OBRAS','OLHAR','ONTEM','ORDEM','OUTRA','OUVIR','PAUSA',
+    'PEDRA','PEGAR','PIADA','PILAR','PISTA','PLANO','PODER','POLVO','PONTO','PRESO',
+    'PROVA','PULSO','PUXAR','QUEDA','QUILO','RAIVA','RAZAO','RECUO','REINO','RENDA',
+    'RISCO','RODAS','RONCO','SALTO','SAUDE','SENSO','SOBRA','SOLAR','SONHO','SORTE',
+    'SUAVE','SUSTO','TEMER','TEMPO','TERRA','TOCAR','TOQUE','TORTO','TOTAL','TOURO',
+    'TRACO','TREVO','TROCA','TRONO','TURNO','UNICO','VALOR','VAPOR','VERSO','VIRAR',
+    'VISAO','VISTA','VIVER','VOCAL','VOLTA','VOTAR','XEQUE','ZEBRA',
+    'ABUSO','AFETO','AGUDO','ALBUM','ALMAS','AMPLO','ANTES','ATIVO','ATUAR','AUDAZ',
+    'AVIAO','BANCO','BARRA','BOLSA','BOTAO','BUZIO','CAULE','CEDER','CERCO','CHATO',
+    'CHEIO','CHORO','CHUVA','CINTO','CLERO','CORDA','CORVO','CRIAR','CRIME','CULPA',
+    'CUNHA','CURSO','CURTO','DENSO','DESDE','DIGNO','DISCO','DUPLA','FAROL','FATOR',
+    'FEBRE','FIBRA','FICHA','FOGAO','FOLGA','FORUM','FOSSO','FRACO','FUNDO','GOLPE',
+    'GORDO','GRADE','GRAMA','GRATO','GRIPE','GRITO','HEROI','HIATO','HOMEM','HONRA',
+    'HUMOR','ICONE','IMPAR','INATA','INDIO','IRADO','JUIZO','LAPSO','LARGO','LASER',
+    'LEITE','LENTO','LIVRE','LIVRO','LOUCO','MALHA','MANSO','MASSA','MESMO','MOLDE',
+    'MULTA','MUSGO','NACAO','NAVIO','NOCAO','OPACO','PALCO','PALHA','PAPEL','PASSO',
+    'PECAS','PEDIR','PEITO','PERTO','POBRE','POLPA','POMBO','POUCO','PRECO','PRESA',
+    'PRIMO','PUDIM','RACAO','RASPA','RASTO','REDES','REGRA','REPOR','RESTO','RETRO',
+    'RIVAL','ROUPA','RUGIR','RUMOR','SABOR','SALDO','SALSA','SALVO','SAMBA','SAQUE',
+    'SECAO','SENHA','SERAO','SISAL','SOCIO','SODIO','SOPRO','SUBIR','SULCO','SUPER',
+    'TACHO','TALAO','TAMPO','TEDIO','TENSO','TRAGA','TRAVA','TROVA','TURMA','VAGAR',
+    'VALSA','VELOZ','VENTO','VERAO','VERME','VIDRO','VIGOR','VILAO','VINHO','DOBRA',
+    'TERNO','FRETE','GRAVE','LOMBO','PRELO','RIVAL','QUOTA','REGRA','MALHO','PAVIO',
+    'DUQUE','FACHO','LAPSO','LIMAO','MIRRA','MORSA','PALMO','PAPEL','PENNA','PILHA',
+    'ROMBO','RUIVA','SAGAZ','SALMO','TAPAS','TARJA','TREVO','TURFA','UMBRA','VALHA',
+    'VALES','VELAR','VELAS','VILMA','VIRIL','VISGO','VODCA','VULTO','XISTO','ZONAL',
+  ];
+
+  const WORD_LIST = [...new Set(WORDS.filter(w => /^[A-Z]{5}$/.test(w)))];
+
+  let answer      = '';
+  let curRow      = 0;
+  let curCol      = 0;
+  let grid        = [];
+  let keyMap      = {};
+  let isOver      = false;
+  let isRevealing = false;
+
+  function newGame() {
+    document.getElementById('resOverlay').classList.remove('open');
+    answer      = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)];
+    curRow      = 0; curCol = 0;
+    isOver      = false; isRevealing = false;
+    grid        = Array.from({length: 6}, () => Array(5).fill(''));
+    keyMap      = {};
+    buildBoard();
+    buildKeyboard();
+  }
+
+  function buildBoard() {
+    const boardEl = document.getElementById('board');
+    boardEl.innerHTML = '';
+    for (let r = 0; r < 6; r++) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'row'; rowEl.id = `r${r}`;
+      for (let c = 0; c < 5; c++) {
+        const t = document.createElement('div');
+        t.className = 'tile' + (r === 0 ? ' active-row' : '');
+        t.id = `t${r}${c}`;
+        rowEl.appendChild(t);
+      }
+      boardEl.appendChild(rowEl);
+    }
+  }
+
+  function buildKeyboard() {
+    const rows = [
+      ['Q','W','E','R','T','Y','U','I','O','P'],
+      ['A','S','D','F','G','H','J','K','L'],
+      ['ENTER','Z','X','C','V','B','N','M','⌫'],
+    ];
+    rows.forEach((keys, i) => {
+      const el = document.getElementById(`kb${i + 1}`);
+      el.innerHTML = '';
+      keys.forEach(k => {
+        const btn = document.createElement('button');
+        btn.className = 'kb-key' + (k.length > 1 ? ' wide' : '');
+        btn.textContent = k; btn.dataset.k = k;
+        btn.addEventListener('click', () => onKey(k));
+        el.appendChild(btn);
+      });
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Enter')     { onKey('ENTER');    return; }
+    if (e.key === 'Backspace') { onKey('⌫');        return; }
+    const l = e.key.toUpperCase();
+    if (/^[A-Z]$/.test(l))    onKey(l);
+  });
+
+  function onKey(k) {
+    if (isOver || isRevealing) return;
+    if (k === '⌫')     { doDelete(); return; }
+    if (k === 'ENTER') { doSubmit(); return; }
+    doType(k);
+  }
+
+  function doType(letter) {
+    if (curCol >= 5) return;
+    grid[curRow][curCol] = letter;
+    const t = getTile(curRow, curCol);
+    t.textContent = letter;
+    t.classList.add('filled');
+    curCol++;
+  }
+
+  function doDelete() {
+    if (curCol <= 0) return;
+    curCol--;
+    grid[curRow][curCol] = '';
+    const t = getTile(curRow, curCol);
+    t.textContent = '';
+    t.classList.remove('filled');
+  }
+
+  function doSubmit() {
+    if (curCol < 5) {
+      shakeRow();
+      showToast('Palavra incompleta!');
+      return;
+    }
+    const guess  = grid[curRow].join('');
+    const result = evaluate(guess);
+    isRevealing  = true;
+
+    revealRow(result, () => {
+      for (let c = 0; c < 5; c++) {
+        const l = guess[c], st = result[c];
+        if (!keyMap[l] || statePriority(st) > statePriority(keyMap[l])) {
+          keyMap[l] = st;
+        }
+      }
+      renderKeys();
+      isRevealing = false;
+
+      if (result.every(s => s === 'correct')) {
+        isOver = true;
+        bounceRow();
+        setTimeout(() => showResult(true), 750);
+        return;
+      }
+      curRow++;
+      if (curRow >= 6) {
+        isOver = true;
+        setTimeout(() => showResult(false), 350);
+        return;
+      }
+      curCol = 0;
+      for (let c = 0; c < 5; c++) getTile(curRow, c).classList.add('active-row');
+    });
+  }
+
+  function statePriority(s) {
+    return s === 'correct' ? 3 : s === 'present' ? 2 : s === 'absent' ? 1 : 0;
+  }
+
+  function evaluate(guess) {
+    const result    = Array(5).fill('absent');
+    const ansChars  = answer.split('');
+    const remaining = [...ansChars];
+
+    for (let i = 0; i < 5; i++) {
+      if (guess[i] === ansChars[i]) {
+        result[i]      = 'correct';
+        remaining[i]   = null;
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      if (result[i] === 'correct') continue;
+      const j = remaining.indexOf(guess[i]);
+      if (j !== -1) { result[i] = 'present'; remaining[j] = null; }
+    }
+    return result;
+  }
+
+  function getTile(r, c) { return document.getElementById(`t${r}${c}`); }
+
+  const FLIP_DUR  = 480;
+  const FLIP_STEP = 270;
+
+  function revealRow(result, callback) {
+    for (let c = 0; c < 5; c++) {
+      const t = getTile(curRow, c);
+      setTimeout(() => {
+        t.classList.add('flipping');
+
+        setTimeout(() => {
+          t.classList.remove('filled', 'active-row');
+          t.classList.add(result[c]);
+        }, FLIP_DUR * 0.5);
+
+        t.addEventListener('animationend', () => t.classList.remove('flipping'), { once: true });
+      }, c * FLIP_STEP);
+    }
+    const totalTime = 4 * FLIP_STEP + FLIP_DUR + 80;
+    setTimeout(callback, totalTime);
+  }
+
+  function shakeRow() {
+    for (let c = 0; c < 5; c++) {
+      const t = getTile(curRow, c);
+      t.classList.remove('shake');
+      void t.offsetWidth;
+      t.classList.add('shake');
+      t.addEventListener('animationend', () => t.classList.remove('shake'), { once: true });
+    }
+  }
+
+  function bounceRow() {
+    for (let c = 0; c < 5; c++) {
+      setTimeout(() => {
+        const t = getTile(curRow, c);
+        t.classList.add('bounce');
+        t.addEventListener('animationend', () => t.classList.remove('bounce'), { once: true });
+      }, c * 75);
+    }
+  }
+
+  function renderKeys() {
+    document.querySelectorAll('.kb-key').forEach(btn => {
+      const k = btn.dataset.k;
+      if (!k || k.length > 1) return;
+      btn.classList.remove('k-correct', 'k-present', 'k-absent');
+      if (keyMap[k]) btn.classList.add(`k-${keyMap[k]}`);
+    });
+  }
+
+  let _toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function showResult(won) {
+    const modal = document.getElementById('resModal');
+    modal.className = 'res-modal ' + (won ? 'r-win' : 'r-lose');
+    document.getElementById('resIcon').textContent  = won ? '🎉' : '💀';
+    document.getElementById('resTitle').textContent = won ? 'ACERTOU!' : 'FIM!';
+    document.getElementById('resMsg').textContent   = won
+      ? `${curRow + 1} tentativa${curRow !== 0 ? 's' : ''} — incrível!`
+      : 'Não foi dessa vez...';
+    document.getElementById('resWord').textContent  = answer;
+    document.getElementById('resOverlay').classList.add('open');
+  }
+
+  function openTutorial()  { document.getElementById('tutOverlay').classList.add('open'); }
+  function closeTutorial() {
+    document.getElementById('tutOverlay').classList.remove('open');
+    localStorage.setItem('termo_seen', '1');
+  }
+
+  newGame();
+  if (!localStorage.getItem('termo_seen')) openTutorial();
+  </script>
+</body>
+</html>

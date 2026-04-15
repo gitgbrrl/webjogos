@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Flappy</title>
+  <style>
+    :root {
+      --sky-top: #70d6ff;
+      --sky-bot: #c9f2ff;
+      --hud: rgba(0, 0, 0, 0.35);
+      --hud-brd: rgba(255, 255, 255, 0.25);
+      --text: rgba(255, 255, 255, 0.95);
+      --muted: rgba(255, 255, 255, 0.8);
+      --shadow: rgba(0, 0, 0, 0.25);
+      --pipe-top: #2ecc71;
+      --pipe-bot: #27ae60;
+      --pipe-border: rgba(0, 0, 0, 0.28);
+      --ground: #8b5a2b;
+      --ground-dark: #6f4521;
+      --bird: #ffd84d;
+      --bird2: #ffb31a;
+      --danger: #ff4d4d;
+      --glass: rgba(255, 255, 255, 0.08);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: Arial, Helvetica, sans-serif; background: #000; }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, var(--sky-top), var(--sky-bot));
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--hud);
+      border: 1px solid var(--hud-brd);
+      box-shadow: 0 10px 30px var(--shadow);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 20;
+      pointer-events: none;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      flex-wrap: wrap;
+      max-width: calc(100% - 20px);
+      justify-content: center;
+    }
+
+    .hudItem {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 92px;
+      align-items: center;
+    }
+    .hudLbl { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+    .hudVal { font-size: 16px; }
+    #timeBarTrack{
+      width: 92px;
+      height: 6px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    #timeBarFill{
+      height: 100%;
+      width: 0%;
+      background: rgba(255, 216, 77, 0.85);
+      border-radius: 999px;
+      transition: width .12s linear;
+    }
+    .btnBack{
+      flex: 0 1 190px;
+      min-width: 190px;
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.18);
+    }
+    .btnBackFloat{
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 40;
+      pointer-events: auto;
+      min-width: 160px;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      z-index: 30;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #overlay.vis { display: flex; }
+
+    .panel {
+      width: min(520px, 100%);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 18px;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.35);
+      padding: 16px;
+      color: var(--text);
+      backdrop-filter: blur(6px);
+    }
+
+    .titleRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+      width: 100%;
+    }
+    .fullBtn {
+      grid-column: 1 / -1;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .menuPanelScroll {
+      max-height: 92vh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .overPanel{
+      display: flex;
+      flex-direction: column;
+    }
+    .overBottom{
+      margin-top: auto;
+      display: flex;
+      justify-content: center;
+      padding-top: 10px;
+    }
+    .overBottomBtn{
+      width: 100%;
+      max-width: 340px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      padding: 12px 12px;
+      border-radius: 14px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      flex: 1 1 auto;
+      min-width: 160px;
+    }
+    button:active { transform: scale(0.98); }
+    button.sel {
+      background: rgba(255, 216, 77, 0.22);
+      border-color: rgba(255, 216, 77, 0.55);
+    }
+
+    .subText { color: var(--muted); font-size: 13px; line-height: 1.3; }
+
+    .fieldRow {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    input {
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(0,0,0,0.2);
+      color: var(--text);
+      font-weight: 800;
+      outline: none;
+    }
+
+    .btnPrimary {
+      background: linear-gradient(135deg, rgba(255, 216, 77, 0.95), rgba(255, 176, 26, 0.45));
+      border-color: rgba(255, 216, 77, 0.75);
+      color: rgba(0, 0, 0, 0.9);
+      box-shadow: 0 0 0 1px rgba(255, 216, 77, 0.25), 0 14px 40px rgba(255, 216, 77, 0.18);
+    }
+
+    .btnPrimary:hover{
+      box-shadow: 0 0 0 1px rgba(255, 216, 77, 0.28), 0 18px 55px rgba(255, 216, 77, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .btnPrimary:active{
+      transform: translateY(0px) scale(0.99);
+    }
+
+    .statsBig {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .statBox {
+      flex: 1 1 140px;
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .statLbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 900; }
+    .statVal { font-size: 22px; font-weight: 1000; margin-top: 6px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+      text-align: left;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    th { color: var(--muted); font-weight: 1000; letter-spacing: 0.5px; font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: rgba(255,255,255,0.85);
+    }
+    .hint kbd {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(0,0,0,0.18);
+      font-weight: 1000;
+    }
+
+    .soundToggleBtn{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(255, 216, 77, 0.12);
+      border-color: rgba(255, 216, 77, 0.45);
+    }
+    .soundToggleBtn:hover{
+      background: rgba(255, 216, 77, 0.18);
+      border-color: rgba(255, 216, 77, 0.65);
+    }
+
+    /* ── Loja (skins) ───────────────────────────────────────────── */
+    .shopGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+    .shopItem {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 96px;
+    }
+    .shopItemTop {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .shopItemName {
+      font-weight: 1000;
+      letter-spacing: .2px;
+      line-height: 1.15;
+    }
+    .shopItemMeta {
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 12px;
+      line-height: 1.2;
+      margin-top: 4px;
+    }
+    .shopIcon {
+      font-size: 22px;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.25));
+      flex: 0 0 auto;
+    }
+    .shopActions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: auto;
+    }
+    .btnTiny {
+      padding: 9px 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .shopLocked {
+      opacity: .65;
+    }
+    .tabsRow {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 10px 0 6px;
+    }
+    .tabBtn {
+      flex: 1 1 160px;
+      min-width: 160px;
+    }
+
+    @media (max-width: 520px) {
+      button { min-width: 0; padding: 12px 10px; }
+      .panel { padding: 14px; border-radius: 16px; }
+      .grid2 { gap: 8px; margin: 10px 0; }
+    }
+
+    @media (max-width: 380px) {
+      .grid2 { grid-template-columns: 1fr; }
+    }
+
+    .cheatsPanel input[type="range"]{
+      width: 100%;
+      accent-color: rgba(255,216,77,0.95);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud" aria-hidden="true">
+      <div class="hudItem">
+        <div class="hudLbl" id="hudModeLbl">Modo</div>
+        <div class="hudVal" id="hudModeVal">Clássico</div>
+      </div>
+      <div class="hudItem">
+        <div class="hudLbl">Score</div>
+        <div class="hudVal" id="hudScore">0</div>
+      </div>
+      <div class="hudItem" id="hudTimeBox">
+        <div class="hudLbl">Tempo</div>
+        <div class="hudVal" id="hudTime">—</div>
+        <div id="timeBarTrack" aria-hidden="true"><div id="timeBarFill"></div></div>
+      </div>
+      <div class="hudItem">
+        <div class="hudLbl">Recorde</div>
+        <div class="hudVal" id="hudBest">0</div>
+      </div>
+    </div>
+
+    <!-- MENU -->
+    <div id="menuOverlay" class="overlay" style="position:absolute;inset:0;display:none;z-index:30;align-items:center;justify-content:center;padding:18px;">
+      <div class="panel menuPanelScroll" id="menuPanel">
+        <div class="titleRow">
+          <div class="title">Flappy Bird (leve)</div>
+          <div class="badge" id="menuBadge">Toque / Clique / Espaço</div>
+        </div>
+        <div class="subText">
+          Física simples e desempenho leve. Evite os pipes e crie seu recorde.
+        </div>
+
+        <div class="fieldRow">
+          <input id="nameInput" type="text" maxlength="16" placeholder="Seu nome (ex: Ana)" autocomplete="off" />
+        </div>
+
+        <div class="grid2">
+          <button id="btnClassic" class="sel" type="button">Clássico</button>
+          <button id="btnTimeTrial" type="button">Ataque de Tempo</button>
+        </div>
+
+        <div class="grid2" id="timePickRow" style="display:none;">
+          <button id="btnTime30" class="" type="button">30s</button>
+          <button id="btnTime60" class="sel" type="button">60s</button>
+        </div>
+
+        <div class="grid2">
+          <button id="btnStart" class="btnPrimary" type="button">Jogar</button>
+          <button id="btnResetBest" class="btnBack" type="button">Resetar recordes</button>
+        </div>
+
+        <div class="grid2">
+          <button id="btnSoundToggle" class="btnBack fullBtn" type="button">Som: Ligado</button>
+        </div>
+
+        <div class="grid2">
+          <button id="btnOpenShop" class="btnBack fullBtn" type="button">🛍️ Loja de Skins</button>
+        </div>
+
+        <div class="grid2">
+          <button id="btnBackWebMenu" class="btnBack fullBtn" type="button">Voltar ao Web Jogos</button>
+        </div>
+
+        <div class="hint">
+          Dica: no modo <b>Ataque de Tempo</b>, a pontuação depende de quanto você passa os pipes.
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="overOverlay" class="overlay" style="position:absolute;inset:0;display:none;z-index:30;align-items:center;justify-content:center;padding:18px;">
+      <div class="panel overPanel">
+        <div class="titleRow">
+          <div class="title" id="overTitle">Fim de Jogo</div>
+          <div class="badge" id="overBadge">—</div>
+        </div>
+
+        <div class="statsBig">
+          <div class="statBox">
+            <div class="statLbl">Score</div>
+            <div class="statVal" id="overScore">0</div>
+          </div>
+          <div class="statBox">
+            <div class="statLbl">Tempo total</div>
+            <div class="statVal" id="overTime">0s</div>
+          </div>
+        </div>
+
+        <div class="subText" style="margin-top: 10px;">
+          Ranking local salvo no seu navegador.
+        </div>
+
+        <table aria-label="Leaderboard do flappy" id="lbTable">
+          <thead>
+            <tr>
+              <th style="width:52px;">#</th>
+              <th>Jogador</th>
+              <th style="width:92px;">Score</th>
+              <th style="width:100px;">Tempo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="row" style="margin-top: 12px;">
+          <button id="btnPlayAgain" class="btnPrimary" type="button">Jogar de novo</button>
+          <button id="btnBackMenu" type="button">Voltar ao menu</button>
+        </div>
+
+        <div class="overBottom">
+          <button id="btnSoundToggleOver" class="btnBack overBottomBtn soundToggleBtn" type="button">🔊 Som</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHEATS -->
+    <div id="cheatsOverlay" class="overlay" style="position:absolute;inset:0;display:none;z-index:40;align-items:center;justify-content:center;padding:18px;">
+      <div class="panel cheatsPanel" style="width:min(680px,100%);">
+        <div class="titleRow">
+          <div class="title">Cheats (master)</div>
+          <div class="badge">Apenas para testes</div>
+        </div>
+
+        <div class="subText">
+          Ajuste velocidade, colisão e pontos da loja. `Invisível` e `No clip` são aplicados imediatamente.
+        </div>
+
+        <div class="grid2" style="margin-top: 12px;">
+          <div class="shopItem" style="margin:0;">
+            <div class="shopItemTop">
+              <div>
+                <div class="shopItemName">Velocidade do jogo</div>
+                <div class="shopItemMeta" id="cheatPipeSpeedLabel">x1.00</div>
+              </div>
+              <div class="shopIcon">⏩</div>
+            </div>
+            <div>
+              <input id="cheatPipeSpeedMul" type="range" min="0.4" max="2.5" step="0.05" value="1" />
+            </div>
+          </div>
+
+          <div class="shopItem" style="margin:0;">
+            <div class="shopItemTop">
+              <div>
+                <div class="shopItemName">Gravidade</div>
+                <div class="shopItemMeta" id="cheatGravityLabel">x1.00</div>
+              </div>
+              <div class="shopIcon">🧲</div>
+            </div>
+            <div>
+              <input id="cheatGravityMul" type="range" min="0.4" max="2.2" step="0.05" value="1" />
+            </div>
+          </div>
+
+          <div class="shopItem" style="margin:0;">
+            <div class="shopItemTop">
+              <div>
+                <div class="shopItemName">Força do pulo</div>
+                <div class="shopItemMeta" id="cheatJumpLabel">x1.00</div>
+              </div>
+              <div class="shopIcon">🕊️</div>
+            </div>
+            <div>
+              <input id="cheatJumpMul" type="range" min="0.4" max="2.2" step="0.05" value="1" />
+            </div>
+          </div>
+
+          <div class="shopItem" style="margin:0;">
+            <div class="shopItemTop" style="align-items:center;">
+              <div>
+                <div class="shopItemName">Opções</div>
+                <div class="shopItemMeta">colisão e render</div>
+              </div>
+              <div class="shopIcon">🧪</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
+              <label style="display:flex;gap:10px;align-items:center;font-weight:900;cursor:pointer;">
+                <input id="cheatNoClip" type="checkbox" style="width:18px;height:18px;" />
+                No clip (sem colisão)
+              </label>
+              <label style="display:flex;gap:10px;align-items:center;font-weight:900;cursor:pointer;">
+                <input id="cheatInvis" type="checkbox" style="width:18px;height:18px;" />
+                Invisível (pássaro)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="shopItem" style="margin:12px 0 0 0;">
+          <div class="shopItemTop">
+            <div>
+              <div class="shopItemName">Pontos da loja</div>
+              <div class="shopItemMeta">Salvo no navegador (localStorage)</div>
+            </div>
+            <div class="shopIcon">💰</div>
+          </div>
+          <div style="margin-top:8px;">
+            <input id="cheatPoints" type="number" min="0" max="999999999" step="1" value="0"
+              style="width:100%;max-width:320px;padding:10px 12px;border-radius:12px;border:2px solid rgba(0,0,0,0.12);font-weight:800;font-size:16px;" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 14px;">
+          <button id="cheatsCloseBtn" class="btnBack" type="button" style="flex: 1 1 180px;">Fechar</button>
+          <button id="cheatsResetBtn" class="btnBack" type="button" style="flex: 1 1 180px;">Resetar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOP -->
+    <div id="shopOverlay" class="overlay" style="position:absolute;inset:0;display:none;z-index:30;align-items:center;justify-content:center;padding:18px;">
+      <div class="panel overPanel" style="width:min(680px,100%);">
+        <div class="titleRow">
+          <div class="title">Loja de Skins</div>
+          <div class="badge" id="shopBadge">Pontos: 0</div>
+        </div>
+
+        <div class="subText">
+          Ganhe pontos com o score e desbloqueie skins de passarinho, tubos e cenários.
+        </div>
+
+        <div class="tabsRow" role="tablist" aria-label="Categorias da loja">
+          <button id="shopTabBird" class="tabBtn sel" type="button">Passarinho</button>
+          <button id="shopTabPipes" class="tabBtn" type="button">Túbos</button>
+          <button id="shopTabSky" class="tabBtn" type="button">Cenário</button>
+        </div>
+
+        <div id="shopContent" style="margin-top: 12px;"></div>
+
+        <div class="row" style="margin-top: 14px;">
+          <button id="shopCloseBtn" class="btnBack" type="button">Voltar</button>
+          <button id="shopGoBackBtn" class="btnBack" type="button">Voltar ao menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================
+      // Config / constantes
+      // =========================
+      const STORAGE = {
+        classic: 'flappy_lb_classic_v1',
+        time: 'flappy_lb_time_v1'
+      };
+      const TOP_N = 10;
+
+      const SHOP = {
+        points: 'flappy_points_v1',
+        equip: 'flappy_equip_v1'
+      };
+
+      const AUDIO_KEY = 'flappy_sound_v1';
+      let audioEnabled = localStorage.getItem(AUDIO_KEY) !== '0';
+      let audioCtx = null;
+      const SFX = {
+        // Beeps no modo tempo: tocamos quando o contador inteiro muda.
+        timeBeepSecs: new Set([10, 5, 4, 3, 2, 1])
+      };
+
+      const MODE = {
+        classic: 'classic',
+        time_trial: 'time_trial'
+      };
+
+      // Catálogo de skins (desbloqueia com `state.points`).
+      // O "classic" puxa as cores do CSS já existentes.
+      const SKIN_CATALOG = {
+        birds: [
+          { id: 'bird_classic', name: 'Passarinho Clássico', icon: '🐦', cost: 0 },
+          { id: 'bird_blue', name: 'Passarinho Azul', icon: '🔵', cost: 60, bird: '#5dade2', beak: '#f39c12' },
+          { id: 'bird_pink', name: 'Passarinho Rosa', icon: '🌸', cost: 120, bird: '#f472b6', beak: '#ffb020' },
+          { id: 'bird_green', name: 'Passarinho Verde', icon: '🟢', cost: 180, bird: '#34d399', beak: '#fbbf24' }
+        ],
+        pipes: [
+          { id: 'pipe_classic', name: 'Tubos Clássicos', icon: '🟩', cost: 0 },
+          { id: 'pipe_neon', name: 'Tubos Neon', icon: '💚', cost: 80, top: '#5cffc8', bot: '#00e8a8', border: 'rgba(220, 255, 250, 0.75)' },
+          { id: 'pipe_lava', name: 'Tubos Lava', icon: '🟧', cost: 150, top: '#ff7a18', bot: '#ff3d00', border: 'rgba(0,0,0,0.30)' },
+          { id: 'pipe_ice', name: 'Tubos Gelo', icon: '🧊', cost: 220, top: '#67e8f9', bot: '#38bdf8', border: 'rgba(0,0,0,0.26)' }
+        ],
+        skies: [
+          { id: 'sky_classic', name: 'Céu Clássico', icon: '🌤️', cost: 0 },
+          { id: 'sky_dusk', name: 'Céu do Entardecer', icon: '🌇', cost: 120, skyTop: '#6d5cff', skyBot: '#ff5fd7', ground: '#5b2a6b', groundDark: '#3f163f' },
+          { id: 'sky_night', name: 'Céu da Noite', icon: '🌙', cost: 200, skyTop: '#05081a', skyBot: '#0b2a4a', ground: '#2a3a5a', groundDark: '#111b2f' },
+          { id: 'sky_forest', name: 'Céu da Floresta', icon: '🌿', cost: 260, skyTop: '#4ade80', skyBot: '#0ea5e9', ground: '#1f6b3f', groundDark: '#12492a' }
+        ]
+      };
+
+      const state = {
+        mode: MODE.classic,
+        timeLimitS: 60,
+
+        phase: 'MENU', // MENU | PLAY | OVER
+        running: false,
+
+        // world size em pixels CSS (não dpr)
+        W: 0,
+        H: 0,
+        dpr: 1,
+
+        // bird
+        birdX: 0,
+        birdY: 0,
+        birdR: 14,
+        birdVy: 0,
+
+        // pipe system
+        pipes: [],
+        pipeSpeed: 200, // px/s (leve)
+        pipeW: 70,
+        gap: 190, // px (ajustado no resize)
+        spawnEveryS: 1.6,
+        spawnTimer: 0,
+
+        // Background decorativo (leve)
+        clouds: [],
+        sunX: 0,
+        sunY: 0,
+        sunR: 0,
+
+        // physics
+        gravity: 1400, // px/s^2
+        jumpVy: -430, // px/s
+
+        // score/time
+        score: 0,
+        best: 0,
+        elapsedS: 0,
+        timeLeftS: 0,
+
+        // Loja / skins
+        points: 0,
+        equip: {
+          bird: 'bird_classic',
+          pipe: 'pipe_classic',
+          sky: 'sky_classic'
+        },
+
+        // input
+        lastJumpTs: -999,
+        lastTs: 0,
+
+        // animações leves
+        flapT: 1, // tempo desde o último pulo (pra desenhar a “asa”)
+        shakeT: 0, // intensidade de shake no game over
+        shakeSeed: 0,
+
+        // time trial feedback (evita beep repetido no mesmo segundo)
+        lastBeepSec: null,
+
+        // Cheats (master)
+        devActive: false,
+        dev: {
+          pipeSpeedMul: 1,
+          gravityMul: 1,
+          jumpMul: 1,
+          noclip: false,
+          invis: false
+        }
+      };
+
+      // Cache de cores para não ler CSS a cada frame.
+      const COLORS = {};
+      let SKY_GRAD = null;
+      let lastSkyH = -1, lastSkyW = -1;
+      let lastCloudSeed = -1;
+
+      function refreshColors() {
+        // Lê variáveis CSS uma vez (e só quando necessário).
+        const cs = getComputedStyle(document.documentElement);
+        COLORS.skyTop = cs.getPropertyValue('--sky-top').trim() || '#70d6ff';
+        COLORS.skyBot = cs.getPropertyValue('--sky-bot').trim() || '#c9f2ff';
+        COLORS.pipeTop = cs.getPropertyValue('--pipe-top').trim() || '#2ecc71';
+        COLORS.pipeBot = cs.getPropertyValue('--pipe-bot').trim() || '#27ae60';
+        COLORS.pipeBorder = cs.getPropertyValue('--pipe-border').trim() || 'rgba(0,0,0,0.28)';
+        COLORS.ground = cs.getPropertyValue('--ground').trim() || '#8b5a2b';
+        COLORS.groundDark = cs.getPropertyValue('--ground-dark').trim() || '#6f4521';
+        COLORS.bird = cs.getPropertyValue('--bird').trim() || '#ffd84d';
+      }
+
+      // Paleta ativa (skins aplicadas).
+      let ACTIVE = null;
+      function getCatalog(type, id) {
+        const arr = SKIN_CATALOG[type];
+        if (!arr) return null;
+        return arr.find(x => x.id === id) || null;
+      }
+
+      function updateActivePalette() {
+        // Garantia de que classic existe como fallback.
+        const bird = getCatalog('birds', state.equip.bird) || getCatalog('birds', 'bird_classic');
+        const pipe = getCatalog('pipes', state.equip.pipe) || getCatalog('pipes', 'pipe_classic');
+        const sky = getCatalog('skies', state.equip.sky) || getCatalog('skies', 'sky_classic');
+
+        const birdFill = bird.id === 'bird_classic' ? COLORS.bird : bird.bird;
+
+        ACTIVE = {
+          skyTop: sky.id === 'sky_classic' ? COLORS.skyTop : sky.skyTop,
+          skyBot: sky.id === 'sky_classic' ? COLORS.skyBot : sky.skyBot,
+          ground: sky.id === 'sky_classic' ? COLORS.ground : sky.ground,
+          groundDark: sky.id === 'sky_classic' ? COLORS.groundDark : sky.groundDark,
+
+          pipeTop: pipe.id === 'pipe_classic' ? COLORS.pipeTop : pipe.top,
+          pipeBot: pipe.id === 'pipe_classic' ? COLORS.pipeBot : pipe.bot,
+          pipeBorder: pipe.id === 'pipe_classic' ? COLORS.pipeBorder : pipe.border,
+          pipeNeon: pipe.id === 'pipe_neon',
+
+          bird: birdFill,
+          birdWing: colorToRgbaStringDarker(birdFill, 1, 0.74),
+          beak: bird.id === 'bird_classic' ? '#ffb31a' : bird.beak
+        };
+      }
+
+      function hexToRgb(hex) {
+        const h = String(hex || '').trim();
+        const m = /^#?([0-9a-f]{6})$/i.exec(h);
+        if (!m) return { r: 0, g: 0, b: 0 };
+        const v = parseInt(m[1], 16);
+        return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
+      }
+
+      /** Converte cor CSS (hex, rgb, nome…) em rgba para a asa acompanhar o corpo. */
+      function colorToRgbaString(color, alpha) {
+        const a = clamp(Number(alpha), 0, 1);
+        const s = String(color || '').trim();
+        if (!s) return `rgba(255, 179, 26, ${a})`;
+
+        const m3 = /^#([0-9a-f]{3})$/i.exec(s);
+        if (m3) {
+          const x = m3[1];
+          const r = parseInt(x[0] + x[0], 16);
+          const g = parseInt(x[1] + x[1], 16);
+          const b = parseInt(x[2] + x[2], 16);
+          return `rgba(${r},${g},${b},${a})`;
+        }
+        const m6 = /^#?([0-9a-f]{6})$/i.exec(s);
+        if (m6) {
+          const v = parseInt(m6[1], 16);
+          const r = (v >> 16) & 255;
+          const g = (v >> 8) & 255;
+          const b = v & 255;
+          return `rgba(${r},${g},${b},${a})`;
+        }
+
+        const cnv = document.createElement('canvas');
+        const c = cnv.getContext('2d');
+        if (!c) return `rgba(255, 179, 26, ${a})`;
+        c.fillStyle = '#000';
+        c.fillStyle = s;
+        const out = String(c.fillStyle);
+        const hx = /^#([0-9a-f]{6})$/i.exec(out);
+        if (hx) {
+          const v = parseInt(hx[1], 16);
+          const r = (v >> 16) & 255;
+          const g = (v >> 8) & 255;
+          const b = v & 255;
+          return `rgba(${r},${g},${b},${a})`;
+        }
+        const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(out);
+        if (rgb) return `rgba(${rgb[1]},${rgb[2]},${rgb[3]},${a})`;
+        return `rgba(255, 179, 26, ${a})`;
+      }
+
+      /** RGB parseado (via colorToRgbaString) para derivar tons da asa. */
+      function colorToRgbComponents(color) {
+        const s = colorToRgbaString(color, 1);
+        const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(s);
+        if (m) return { r: +m[1], g: +m[2], b: +m[3] };
+        return { r: 255, g: 216, b: 77 };
+      }
+
+      function colorToRgbaStringDarker(color, alpha, darken) {
+        const k = clamp(Number(darken), 0, 1);
+        const a = clamp(Number(alpha), 0, 1);
+        const { r, g, b } = colorToRgbComponents(color);
+        return `rgba(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)},${a})`;
+      }
+
+      function rgbStr(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      // =========================
+      // Elements
+      // =========================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const hudModeVal = document.getElementById('hudModeVal');
+      const hudScore = document.getElementById('hudScore');
+      const hudTime = document.getElementById('hudTime');
+      const hudTimeBox = document.getElementById('hudTimeBox');
+      const hudBest = document.getElementById('hudBest');
+      const hudEl = document.getElementById('hud');
+      const timeBarFill = document.getElementById('timeBarFill');
+
+      const menuOverlay = document.getElementById('menuOverlay');
+      const overOverlay = document.getElementById('overOverlay');
+
+      const nameInput = document.getElementById('nameInput');
+      const btnClassic = document.getElementById('btnClassic');
+      const btnTimeTrial = document.getElementById('btnTimeTrial');
+      const timePickRow = document.getElementById('timePickRow');
+      const btnTime30 = document.getElementById('btnTime30');
+      const btnTime60 = document.getElementById('btnTime60');
+      const btnStart = document.getElementById('btnStart');
+      const btnResetBest = document.getElementById('btnResetBest');
+      const btnSoundToggle = document.getElementById('btnSoundToggle');
+      const btnOpenShop = document.getElementById('btnOpenShop');
+
+      const overTitle = document.getElementById('overTitle');
+      const overBadge = document.getElementById('overBadge');
+      const overScore = document.getElementById('overScore');
+      const overTime = document.getElementById('overTime');
+      const btnPlayAgain = document.getElementById('btnPlayAgain');
+      const btnBackMenu = document.getElementById('btnBackMenu');
+      const btnBackWebMenu = document.getElementById('btnBackWebMenu');
+      const btnSoundToggleOver = document.getElementById('btnSoundToggleOver');
+      const lbTableBody = document.querySelector('#lbTable tbody');
+
+      // Cheats elements
+      const cheatsOverlay = document.getElementById('cheatsOverlay');
+      const cheatPipeSpeedMul = document.getElementById('cheatPipeSpeedMul');
+      const cheatGravityMul = document.getElementById('cheatGravityMul');
+      const cheatJumpMul = document.getElementById('cheatJumpMul');
+      const cheatNoClip = document.getElementById('cheatNoClip');
+      const cheatInvis = document.getElementById('cheatInvis');
+      const cheatPipeSpeedLabel = document.getElementById('cheatPipeSpeedLabel');
+      const cheatGravityLabel = document.getElementById('cheatGravityLabel');
+      const cheatJumpLabel = document.getElementById('cheatJumpLabel');
+      const cheatPoints = document.getElementById('cheatPoints');
+      const cheatsCloseBtn = document.getElementById('cheatsCloseBtn');
+      const cheatsResetBtn = document.getElementById('cheatsResetBtn');
+
+      const shopOverlay = document.getElementById('shopOverlay');
+      const shopBadge = document.getElementById('shopBadge');
+      const shopContent = document.getElementById('shopContent');
+      const shopCloseBtn = document.getElementById('shopCloseBtn');
+      const shopGoBackBtn = document.getElementById('shopGoBackBtn');
+      const shopTabBird = document.getElementById('shopTabBird');
+      const shopTabPipes = document.getElementById('shopTabPipes');
+      const shopTabSky = document.getElementById('shopTabSky');
+
+      // =========================
+      // Helpers
+      // =========================
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+      function fmtTimeS(s) {
+        s = Math.max(0, s);
+        if (s >= 60) {
+          const m = Math.floor(s / 60);
+          const r = Math.floor(s % 60);
+          return `${m}m${String(r).padStart(2,'0')}s`;
+        }
+        return `${Math.round(s)}s`;
+      }
+
+      function setSoundEnabled(enabled) {
+        audioEnabled = !!enabled;
+        localStorage.setItem(AUDIO_KEY, audioEnabled ? '1' : '0');
+        const icon = audioEnabled ? '🔊' : '🔇';
+        if (btnSoundToggle) btnSoundToggle.textContent = `${icon} Som`;
+        if (btnSoundToggleOver) btnSoundToggleOver.textContent = `${icon} Som`;
+      }
+
+      function ensureAudio() {
+        if (!audioEnabled) return null;
+        if (audioCtx) return audioCtx;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          // Alguns navegadores exigem resume após interação.
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch {
+          return null;
+        }
+      }
+
+      function playToneAt({ startIn = 0, freq = 440, dur = 0.08, type = 'sine', gain = 0.12, slideTo = null }) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const t0 = ac.currentTime + startIn;
+
+        const osc = ac.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(Math.max(1, freq), t0);
+        if (slideTo !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+        }
+
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.03);
+
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.06);
+      }
+
+      function playNoiseAt({ startIn = 0, dur = 0.08, gain = 0.12, freq = 260 }) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const t0 = ac.currentTime + startIn;
+
+        const bufferSize = Math.floor(ac.sampleRate * dur);
+        const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+
+        const src = ac.createBufferSource();
+        src.buffer = buffer;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(freq, t0);
+        filter.Q.setValueAtTime(0.7, t0);
+
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.03);
+
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(ac.destination);
+        src.start(t0);
+        src.stop(t0 + dur + 0.05);
+      }
+
+      // =========================
+      // SFX (WebAudio leve)
+      // =========================
+      function sfxJump() {
+        playToneAt({ freq: 520, slideTo: 320, dur: 0.07, gain: 0.14, type: 'square' });
+      }
+
+      function sfxScore() {
+        playToneAt({ startIn: 0.00, freq: 880, dur: 0.05, gain: 0.10, type: 'sine' });
+        playToneAt({ startIn: 0.05, freq: 1175, dur: 0.05, gain: 0.10, type: 'sine' });
+        playToneAt({ startIn: 0.10, freq: 1400, dur: 0.06, gain: 0.08, type: 'sine' });
+      }
+
+      function sfxStart() {
+        playToneAt({ startIn: 0.00, freq: 440, dur: 0.06, gain: 0.10, type: 'triangle' });
+        playToneAt({ startIn: 0.07, freq: 554, dur: 0.06, gain: 0.10, type: 'triangle' });
+        playToneAt({ startIn: 0.14, freq: 659, dur: 0.07, gain: 0.10, type: 'triangle' });
+      }
+
+      function sfxTimeBeep(sec) {
+        // Mais agudo nos últimos segundos.
+        const isLast = sec <= 3;
+        playToneAt({ freq: isLast ? 1240 : 980, dur: isLast ? 0.07 : 0.06, gain: 0.10, type: 'sine' });
+      }
+
+      function sfxDead() {
+        playToneAt({ freq: 240, slideTo: 120, dur: 0.16, gain: 0.12, type: 'sawtooth' });
+        playNoiseAt({ dur: 0.08, gain: 0.10, freq: 180, startIn: 0.02 });
+      }
+
+      function loadLeaderboard(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveLeaderboard(key, arr) {
+        localStorage.setItem(key, JSON.stringify(arr));
+      }
+
+      function modeToKey(mode) {
+        return mode === MODE.time_trial ? STORAGE.time : STORAGE.classic;
+      }
+
+      function modeLabel(mode) {
+        return mode === MODE.time_trial ? 'Ataque de Tempo' : 'Clássico';
+      }
+
+      function getBestForMode(mode) {
+        const arr = loadLeaderboard(modeToKey(mode));
+        let best = 0;
+        for (const e of arr) best = Math.max(best, e.score || 0);
+        return best;
+      }
+
+      function resetBest(mode) {
+        localStorage.removeItem(modeToKey(mode));
+      }
+
+      function updateHUD() {
+        hudModeVal.textContent = modeLabel(state.mode) + (state.mode === MODE.time_trial ? ` (${state.timeLimitS}s)` : '');
+        hudScore.textContent = String(state.score);
+        if (state.mode === MODE.time_trial) {
+          hudTimeBox.style.display = 'flex';
+          hudTime.textContent = `${Math.ceil(state.timeLeftS)}s`;
+          timeBarFill.style.width = '100%';
+        } else {
+          hudTimeBox.style.display = 'none';
+          timeBarFill.style.width = '0%';
+        }
+        hudBest.textContent = String(state.best);
+      }
+
+      // =========================
+      // Resize / world mapping
+      // =========================
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        state.W = rect.width;
+        state.H = rect.height;
+        state.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+
+        canvas.width = Math.max(320, Math.floor(state.W * state.dpr));
+        canvas.height = Math.max(480, Math.floor(state.H * state.dpr));
+
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+
+        // ajuste leve de gap e tamanho do bird baseado na altura
+        const h = state.H;
+        state.birdR = clamp(Math.round(h * 0.03), 12, 18);
+        state.gap = clamp(Math.round(h * 0.33), 150, 230);
+
+        // world anchors
+        state.birdX = state.W * 0.28;
+
+        // se ainda está no menu, reposiciona o pássaro
+        if (state.phase !== 'PLAY') {
+          state.birdY = state.H * 0.45;
+          state.birdVy = 0;
+        }
+
+        refreshColors();
+        updateActivePalette();
+        if (state.W !== lastSkyW || state.H !== lastSkyH) {
+          lastSkyW = state.W;
+          lastSkyH = state.H;
+          SKY_GRAD = ctx.createLinearGradient(0, 0, 0, state.H);
+          SKY_GRAD.addColorStop(0, ACTIVE.skyTop);
+          SKY_GRAD.addColorStop(1, ACTIVE.skyBot);
+        }
+
+        // (re)cria background leve
+        const seed = Math.floor(state.W * 10 + state.H);
+        if (seed !== lastCloudSeed) {
+          lastCloudSeed = seed;
+          initBackground();
+        } else {
+          // mesmo seed, só ajusta posições/escala com o novo tamanho
+          initBackground(true);
+        }
+      }
+
+      // ground/pipes layout
+      function groundY() {
+        return state.H * 0.86;
+      }
+
+      function pipeSpawnX() {
+        return state.W + 20;
+      }
+
+      function pipeMinGapTop() {
+        // evita pipes grudando no topo
+        return 40;
+      }
+
+      function pipeMaxGapTop(gap) {
+        const gY = groundY();
+        return gY - gap - 40;
+      }
+
+      function getDifficulty() {
+        // Ajustes baseados no score: mais score => mais velocidade, menos gap, spawn um pouco mais rápido.
+        const s = state.score;
+        const speedMul = 1 + Math.min(1.25, s * 0.035);
+        const gapReduce = Math.min(92, s * 2.25);
+        const spawnMul = clamp(1 - Math.min(0.45, s * 0.012), 0.65, 1);
+        return { speedMul, gapReduce, spawnMul };
+      }
+
+      function getDynamicSpeed() {
+        const d = getDifficulty();
+        const mul = state.devActive ? (state.dev.pipeSpeedMul || 1) : 1;
+        return state.pipeSpeed * mul * d.speedMul;
+      }
+
+      function getDynamicGap() {
+        const d = getDifficulty();
+        return clamp(state.gap - d.gapReduce, 112, state.gap);
+      }
+
+      function getDynamicSpawnEvery() {
+        const d = getDifficulty();
+        const mul = state.devActive ? (state.dev.pipeSpeedMul || 1) : 1;
+        return (state.spawnEveryS * d.spawnMul) / Math.max(0.001, mul);
+      }
+
+      function makePipe() {
+        const gap = getDynamicGap();
+        const minTop = pipeMinGapTop();
+        const maxTop = pipeMaxGapTop(gap);
+        const gapTop = minTop + Math.random() * Math.max(10, (maxTop - minTop));
+
+        const x = pipeSpawnX();
+        const w = state.pipeW;
+        const gY = groundY();
+
+        const pipe = {
+          x,
+          w,
+          gapTop,
+          gap,
+          passed: false
+        };
+        // Precalcula bottomTop (mais barato em render)
+        pipe.gapBottom = pipe.gapTop + pipe.gap;
+        pipe.bottomStart = pipe.gapBottom;
+        pipe.bottomEnd = gY;
+        return pipe;
+      }
+
+      // =========================
+      // Input
+      // =========================
+      function doJump() {
+        // Jump leve com cooldown para evitar spam em touch
+        const now = performance.now();
+        if (now - state.lastJumpTs < 70) return;
+        state.lastJumpTs = now;
+        state.flapT = 0;
+
+        if (state.phase === 'MENU') {
+          startGame();
+        }
+        if (state.phase !== 'PLAY') return;
+        const jMul = state.devActive ? (state.dev.jumpMul || 1) : 1;
+        state.birdVy = state.jumpVy * jMul;
+        sfxJump();
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key;
+        if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp') {
+          e.preventDefault();
+          doJump();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        doJump();
+      }, { passive: false });
+
+      // =========================
+      // Game control
+      // =========================
+      function setMode(mode) {
+        state.mode = mode;
+        btnClassic.classList.toggle('sel', mode === MODE.classic);
+        btnTimeTrial.classList.toggle('sel', mode === MODE.time_trial);
+        timePickRow.style.display = (mode === MODE.time_trial) ? 'grid' : 'none';
+
+        state.best = getBestForMode(state.mode);
+        updateHUD();
+      }
+
+      btnClassic.addEventListener('click', () => setMode(MODE.classic));
+      btnTimeTrial.addEventListener('click', () => setMode(MODE.time_trial));
+      btnTime30.addEventListener('click', () => {
+        state.timeLimitS = 30;
+        btnTime30.classList.add('sel');
+        btnTime60.classList.remove('sel');
+        if (state.mode === MODE.time_trial) updateHUD();
+      });
+      btnTime60.addEventListener('click', () => {
+        state.timeLimitS = 60;
+        btnTime60.classList.add('sel');
+        btnTime30.classList.remove('sel');
+        if (state.mode === MODE.time_trial) updateHUD();
+      });
+
+      function startGame() {
+        state.phase = 'PLAY';
+        state.running = true;
+        state.score = 0;
+        state.elapsedS = 0;
+        state.spawnTimer = 0;
+        state.pipes = [];
+        state.flapT = 1;
+        state.shakeT = 0;
+        state.shakeSeed = 0;
+        state.lastBeepSec = null;
+
+        state.timeLeftS = (state.mode === MODE.time_trial) ? state.timeLimitS : 999999;
+
+        // reposiciona bird no início do play
+        state.birdY = state.H * 0.45;
+        state.birdVy = 0;
+
+        menuOverlay.style.display = 'none';
+        overOverlay.style.display = 'none';
+        const isMaster = (nameInput.value || '').trim().toLowerCase() === 'master';
+        setCheatsActive(isMaster);
+        if (cheatsOverlay) cheatsOverlay.style.display = 'none';
+        if (hudEl) hudEl.style.pointerEvents = isMaster ? 'auto' : 'none';
+        if (isMaster) syncCheatsUIFromState();
+        updateHUD();
+        sfxStart();
+      }
+
+      function endGame(reason) {
+        if (state.phase !== 'PLAY') return;
+        state.phase = 'OVER';
+        state.running = false;
+        state.shakeT = 0.28;
+        state.shakeSeed = Math.random() * 1000;
+        sfxDead();
+        if (cheatsOverlay) cheatsOverlay.style.display = 'none';
+        if (hudEl) hudEl.style.pointerEvents = 'none';
+
+        // Pontos para a loja de skins (persistido no navegador).
+        state.points = Math.max(0, (state.points || 0) + Math.max(0, state.score || 0));
+        try { localStorage.setItem(SHOP.points, String(Math.floor(state.points))); } catch {}
+        if (shopOverlay && shopOverlay.style.display === 'flex') {
+          renderShop();
+        }
+
+        const name = (nameInput.value || 'Jogador').trim().slice(0, 16) || 'Jogador';
+        const entry = {
+          name,
+          score: state.score,
+          timeS: state.elapsedS,
+          ts: Date.now()
+        };
+
+        const key = modeToKey(state.mode);
+        const arr = loadLeaderboard(key);
+        arr.push(entry);
+
+        // score desc, depois tempo desc
+        arr.sort((a, b) => {
+          const sa = a.score || 0, sb = b.score || 0;
+          if (sb !== sa) return sb - sa;
+          return (b.timeS || 0) - (a.timeS || 0);
+        });
+
+        const sliced = arr.slice(0, TOP_N);
+        saveLeaderboard(key, sliced);
+
+        state.best = getBestForMode(state.mode);
+        updateHUD(); // atualiza recorde também
+
+        // UI over
+        overScore.textContent = String(state.score);
+        overTime.textContent = fmtTimeS(state.elapsedS);
+        overTitle.textContent = (reason === 'time') ? 'Tempo esgotado' : 'Game Over';
+        overBadge.textContent = state.mode === MODE.time_trial ? `Modo: ${state.timeLimitS}s` : 'Modo: Clássico';
+
+        renderLeaderboard();
+
+        menuOverlay.style.display = 'none';
+        overOverlay.style.display = 'flex';
+      }
+
+      function renderLeaderboard() {
+        const key = modeToKey(state.mode);
+        const arr = loadLeaderboard(key);
+        lbTableBody.innerHTML = '';
+
+        if (!arr.length) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td colspan="4" style="color:rgba(255,255,255,0.75);font-weight:900;">Sem pontuações ainda. Seja o primeiro.</td>`;
+          lbTableBody.appendChild(tr);
+          return;
+        }
+
+        const top = arr.slice(0, TOP_N);
+        for (let i = 0; i < top.length; i++) {
+          const e = top[i];
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td>${escapeHtml(String(e.name || 'Jogador'))}</td>
+            <td>${Number(e.score || 0)}</td>
+            <td>${fmtTimeS(e.timeS || 0)}</td>
+          `;
+          lbTableBody.appendChild(tr);
+        }
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        }[c]));
+      }
+
+      btnStart.addEventListener('click', () => {
+        state.best = getBestForMode(state.mode);
+        updateHUD();
+        startGame();
+      });
+
+      btnPlayAgain.addEventListener('click', () => startGame());
+      btnBackMenu.addEventListener('click', () => {
+        state.phase = 'MENU';
+        state.running = false;
+        overOverlay.style.display = 'none';
+        menuOverlay.style.display = 'flex';
+        setCheatsActive(false);
+        if (cheatsOverlay) cheatsOverlay.style.display = 'none';
+        if (hudEl) hudEl.style.pointerEvents = 'none';
+        state.best = getBestForMode(state.mode);
+        updateHUD();
+      });
+
+      function goWebJogos() {
+        // Mesmo diretório: webjogos/flappy.html -> webjogos/index.html
+        window.location.href = 'index.html';
+      }
+
+      btnBackWebMenu.addEventListener('click', goWebJogos);
+
+      btnResetBest.addEventListener('click', () => {
+        const ok = confirm('Resetar recordes locais do Flappy neste modo?');
+        if (!ok) return;
+        resetBest(state.mode);
+        state.best = getBestForMode(state.mode);
+        updateHUD();
+        renderLeaderboard();
+      });
+
+      function showMenu() {
+        state.phase = 'MENU';
+        state.running = false;
+        menuOverlay.style.display = 'flex';
+        overOverlay.style.display = 'none';
+        setCheatsActive(false);
+        if (cheatsOverlay) cheatsOverlay.style.display = 'none';
+        if (hudEl) hudEl.style.pointerEvents = 'none';
+        state.best = getBestForMode(state.mode);
+        updateHUD();
+      }
+
+      // =========================
+      // Cheats (master)
+      // =========================
+      function setCheatsActive(active) {
+        state.devActive = !!active;
+        state.dev.noclip = !!state.dev.noclip;
+        state.dev.invis = !!state.dev.invis;
+      }
+
+      function openCheatsFromHud() {
+        if (!state.devActive) return;
+        if (state.phase !== 'PLAY') return;
+        if (!cheatsOverlay) return;
+        state.phase = 'CHEATS';
+        cheatsOverlay.style.display = 'flex';
+        // Mantém UI sincronizada mesmo que o usuário clique no HUD rápido.
+        syncCheatsUIFromState();
+      }
+
+      function closeCheats() {
+        if (!cheatsOverlay) return;
+        persistCheatPointsFieldOnClose();
+        cheatsOverlay.style.display = 'none';
+        // Como as cheats só podem ser abertas durante PLAY,
+        // a volta é sempre para PLAY.
+        state.phase = 'PLAY';
+      }
+
+      if (hudEl) {
+        hudEl.addEventListener('click', () => {
+          openCheatsFromHud();
+        });
+      }
+
+      function syncCheatsUIFromState() {
+        if (cheatPipeSpeedMul) {
+          cheatPipeSpeedMul.value = String(state.dev.pipeSpeedMul || 1);
+          cheatGravityMul.value = String(state.dev.gravityMul || 1);
+          cheatJumpMul.value = String(state.dev.jumpMul || 1);
+          cheatNoClip.checked = !!state.dev.noclip;
+          cheatInvis.checked = !!state.dev.invis;
+
+          if (cheatPipeSpeedLabel) cheatPipeSpeedLabel.textContent = `x${Number(state.dev.pipeSpeedMul || 1).toFixed(2)}`;
+          if (cheatGravityLabel) cheatGravityLabel.textContent = `x${Number(state.dev.gravityMul || 1).toFixed(2)}`;
+          if (cheatJumpLabel) cheatJumpLabel.textContent = `x${Number(state.dev.jumpMul || 1).toFixed(2)}`;
+        }
+        if (cheatPoints) {
+          cheatPoints.value = String(Math.max(0, Math.floor(state.points || 0)));
+        }
+      }
+
+      const CHEAT_POINTS_MAX = 999999999;
+      function applyCheatPointsValue(p) {
+        const n = clamp(Math.floor(Number(p) || 0), 0, CHEAT_POINTS_MAX);
+        state.points = n;
+        if (cheatPoints) cheatPoints.value = String(n);
+        try { localStorage.setItem(SHOP.points, String(n)); } catch {}
+        if (shopBadge) shopBadge.textContent = `Pontos: ${n}`;
+      }
+
+      /** Enquanto digita, ignora campo vazio para não “puxar” o valor antigo. */
+      function persistCheatPointsField() {
+        if (!cheatPoints) return;
+        const raw = String(cheatPoints.value ?? '').trim();
+        if (raw === '' || raw === '-') return;
+        const p = parseInt(raw, 10);
+        if (!Number.isFinite(p)) return;
+        applyCheatPointsValue(p);
+      }
+
+      /** Ao fechar o painel, aplica número válido ou mantém o que já estava no estado. */
+      function persistCheatPointsFieldOnClose() {
+        if (!cheatPoints) return;
+        const raw = String(cheatPoints.value ?? '').trim();
+        const p = parseInt(raw, 10);
+        if (!Number.isFinite(p)) applyCheatPointsValue(state.points);
+        else applyCheatPointsValue(p);
+      }
+
+      function syncStateFromCheatsUI() {
+        if (!cheatPipeSpeedMul) return;
+        state.dev.pipeSpeedMul = parseFloat(cheatPipeSpeedMul.value || '1') || 1;
+        state.dev.gravityMul = parseFloat(cheatGravityMul.value || '1') || 1;
+        state.dev.jumpMul = parseFloat(cheatJumpMul.value || '1') || 1;
+        state.dev.noclip = !!cheatNoClip.checked;
+        state.dev.invis = !!cheatInvis.checked;
+
+        if (cheatPipeSpeedLabel) cheatPipeSpeedLabel.textContent = `x${Number(state.dev.pipeSpeedMul || 1).toFixed(2)}`;
+        if (cheatGravityLabel) cheatGravityLabel.textContent = `x${Number(state.dev.gravityMul || 1).toFixed(2)}`;
+        if (cheatJumpLabel) cheatJumpLabel.textContent = `x${Number(state.dev.jumpMul || 1).toFixed(2)}`;
+      }
+
+      if (cheatsResetBtn) {
+        cheatsResetBtn.addEventListener('click', () => {
+          state.dev.pipeSpeedMul = 1;
+          state.dev.gravityMul = 1;
+          state.dev.jumpMul = 1;
+          state.dev.noclip = false;
+          state.dev.invis = false;
+          syncCheatsUIFromState();
+        });
+      }
+
+      if (cheatsCloseBtn) {
+        cheatsCloseBtn.addEventListener('click', () => {
+          closeCheats();
+        });
+      }
+
+      if (cheatPipeSpeedMul) {
+        cheatPipeSpeedMul.addEventListener('input', () => {
+          syncStateFromCheatsUI();
+        });
+      }
+      if (cheatGravityMul) {
+        cheatGravityMul.addEventListener('input', () => {
+          syncStateFromCheatsUI();
+        });
+      }
+      if (cheatJumpMul) {
+        cheatJumpMul.addEventListener('input', () => {
+          syncStateFromCheatsUI();
+        });
+      }
+      if (cheatNoClip) cheatNoClip.addEventListener('change', () => syncStateFromCheatsUI());
+      if (cheatInvis) cheatInvis.addEventListener('change', () => syncStateFromCheatsUI());
+      if (cheatPoints) {
+        cheatPoints.addEventListener('change', () => persistCheatPointsField());
+        cheatPoints.addEventListener('input', () => persistCheatPointsField());
+      }
+
+      // =========================
+      // SHOP (skins)
+      // =========================
+      let shopTab = 'birds';
+
+      function isUnlocked(def) {
+        return state.points >= (def.cost || 0);
+      }
+
+      function saveEquip() {
+        try {
+          localStorage.setItem(SHOP.equip, JSON.stringify(state.equip));
+        } catch {}
+      }
+
+      function rebuildSkyGradient() {
+        if (!state.H) return;
+        SKY_GRAD = ctx.createLinearGradient(0, 0, 0, state.H);
+        SKY_GRAD.addColorStop(0, ACTIVE.skyTop);
+        SKY_GRAD.addColorStop(1, ACTIVE.skyBot);
+      }
+
+      function equip(cat, id) {
+        state.equip[cat] = id;
+        saveEquip();
+        updateActivePalette();
+        rebuildSkyGradient();
+        renderShop(); // atualiza labels "equipada"
+      }
+
+      function shopSetTab(tab) {
+        shopTab = tab;
+        shopTabBird.classList.toggle('sel', tab === 'birds');
+        shopTabPipes.classList.toggle('sel', tab === 'pipes');
+        shopTabSky.classList.toggle('sel', tab === 'skies');
+        renderShop();
+      }
+
+      function renderShop() {
+        if (!shopBadge || !shopContent) return;
+        shopBadge.textContent = `Pontos: ${Math.floor(state.points)}`;
+        const list = SKIN_CATALOG[shopTab] || [];
+        const current = state.equip[shopTab === 'birds' ? 'bird' : shopTab === 'pipes' ? 'pipe' : 'sky'];
+
+        const html = list
+          .map(def => {
+            const unlocked = isUnlocked(def);
+            const equipped = current === def.id;
+            const lockedText = `Bloqueada (${def.cost} pts)`;
+
+            const actionLabel = equipped ? 'Equipada' : unlocked ? 'Equipar' : 'Bloqueado';
+            const actionDisabled = equipped || !unlocked;
+
+            return `
+              <div class="shopItem ${unlocked ? '' : 'shopLocked'}">
+                <div class="shopItemTop">
+                  <div>
+                    <div class="shopItemName">${def.name}</div>
+                    <div class="shopItemMeta">${unlocked ? 'Desbloqueada' : lockedText}</div>
+                  </div>
+                  <div class="shopIcon">${def.icon || '🎨'}</div>
+                </div>
+                <div class="shopActions">
+                  <button
+                    class="btnTiny btnBack"
+                    type="button"
+                    ${actionDisabled ? 'disabled' : ''}
+                    data-action="equip"
+                    data-id="${def.id}"
+                    data-cat="${shopTab}">
+                    ${actionLabel}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        shopContent.innerHTML = `<div class="shopGrid">${html}</div>`;
+
+        shopContent.querySelectorAll('button[data-action="equip"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const cat = btn.getAttribute('data-cat');
+            if (!id || !cat) return;
+            if (cat === 'birds') equip('bird', id);
+            else if (cat === 'pipes') equip('pipe', id);
+            else equip('sky', id);
+          });
+        });
+      }
+
+      function openShop() {
+        // Só faz sentido enquanto não está jogando.
+        if (state.phase === 'PLAY') return;
+        state.phase = 'SHOP';
+        menuOverlay.style.display = 'none';
+        overOverlay.style.display = 'none';
+        shopOverlay.style.display = 'flex';
+        shopTab = 'birds';
+        shopTabBird.classList.add('sel');
+        shopTabPipes.classList.remove('sel');
+        shopTabSky.classList.remove('sel');
+        updateActivePalette();
+        renderShop();
+      }
+
+      function closeShop() {
+        shopOverlay.style.display = 'none';
+        showMenu();
+      }
+
+      if (btnOpenShop) btnOpenShop.addEventListener('click', openShop);
+      if (shopCloseBtn) shopCloseBtn.addEventListener('click', closeShop);
+      if (shopGoBackBtn) shopGoBackBtn.addEventListener('click', closeShop);
+      if (shopTabBird) shopTabBird.addEventListener('click', () => shopSetTab('birds'));
+      if (shopTabPipes) shopTabPipes.addEventListener('click', () => shopSetTab('pipes'));
+      if (shopTabSky) shopTabSky.addEventListener('click', () => shopSetTab('skies'));
+
+      // =========================
+      // Collision helpers
+      // =========================
+      function circleRectCollide(cx, cy, r, rx, ry, rw, rh) {
+        // caixa alinhada: clampa ponto do centro no retângulo
+        const x = clamp(cx, rx, rx + rw);
+        const y = clamp(cy, ry, ry + rh);
+        const dx = cx - x;
+        const dy = cy - y;
+        return (dx * dx + dy * dy) <= (r * r);
+      }
+
+      // =========================
+      // Update / Render
+      // =========================
+      function update(dt) {
+        state.elapsedS += dt;
+        if (state.mode === MODE.time_trial) {
+          state.timeLeftS -= dt;
+          if (state.timeLeftS <= 0) {
+            state.timeLeftS = 0;
+            endGame('time');
+            return;
+          }
+
+          // Beep nos segundos inteiros selecionados.
+          const sec = Math.ceil(state.timeLeftS);
+          if (sec !== state.lastBeepSec) {
+            state.lastBeepSec = sec;
+            if (SFX.timeBeepSecs.has(sec)) sfxTimeBeep(sec);
+          }
+        }
+
+        state.flapT = Math.min(1, state.flapT + dt);
+
+        const speed = getDynamicSpeed();
+        const spawnEvery = getDynamicSpawnEvery();
+
+        // background: nuvens com parallax bem leve
+        if (state.clouds && state.clouds.length) {
+          const cloudMul = 0.35 + Math.min(0.35, speed / 1000);
+          for (const c of state.clouds) {
+            c.x -= c.speed * dt * cloudMul;
+            if (c.x + c.w < -80) {
+              c.x = state.W + 80;
+              // ligeira variação vertical evita padrão repetitivo
+              c.y = c.baseY + (Math.sin(c.phase + state.elapsedS * 0.4) * 6);
+            }
+          }
+        }
+
+        // bird physics
+        const gMul = state.devActive ? (state.dev.gravityMul || 1) : 1;
+        state.birdVy += state.gravity * gMul * dt;
+        state.birdY += state.birdVy * dt;
+
+        const gy = groundY();
+        if (!(state.devActive && state.dev.noclip)) {
+          if (state.birdY + state.birdR >= gy) {
+            state.birdY = gy - state.birdR;
+            endGame('dead');
+            return;
+          }
+        }
+
+        // spawn pipes
+        state.spawnTimer += dt;
+        if (state.spawnTimer >= spawnEvery) {
+          state.spawnTimer = 0;
+          state.pipes.push(makePipe());
+        }
+
+        // move pipes and check scoring/collision
+        for (const p of state.pipes) {
+          p.x -= speed * dt;
+
+          // score when passed the bird
+          if (!p.passed && p.x + p.w < state.birdX) {
+            p.passed = true;
+            state.score += 1;
+            // HUD pode atualizar aqui sem pesar
+            hudScore.textContent = String(state.score);
+            sfxScore();
+            if (state.score > state.best) {
+              state.best = state.score;
+              hudBest.textContent = String(state.best);
+            }
+          }
+
+          // collision:
+          // top pipe rect: [p.x, 0] -> [p.x+p.w, p.gapTop]
+          // bottom pipe rect: [p.x, p.gapBottom] -> [p.x+p.w, gy]
+          const topW = p.w, botW = p.w;
+          const topH = p.gapTop;
+          const botY = p.gapBottom;
+          const botH = gy - p.gapBottom;
+          if (!(state.devActive && state.dev.noclip)) {
+            if (topH > 0 && circleRectCollide(state.birdX, state.birdY, state.birdR, p.x, 0, topW, topH)) {
+              endGame('dead');
+              return;
+            }
+            if (botH > 0 && circleRectCollide(state.birdX, state.birdY, state.birdR, p.x, botY, botW, botH)) {
+              endGame('dead');
+              return;
+            }
+          }
+        }
+
+        // remove offscreen pipes (o mais cedo possível)
+        const leftCut = -120;
+        state.pipes = state.pipes.filter(p => p.x + p.w > leftCut);
+      }
+
+      function render() {
+        const W = state.W, H = state.H;
+        const gy = groundY();
+        const speed = getDynamicSpeed();
+
+        ctx.save();
+        if (state.shakeT > 0) {
+          const amp = 10 * state.shakeT;
+          const t = performance.now() / 1000 + state.shakeSeed;
+          ctx.translate(Math.sin(t * 55) * amp, Math.cos(t * 43) * amp);
+        }
+
+        ctx.fillStyle = SKY_GRAD || ('#70d6ff');
+        ctx.fillRect(0, 0, W, H);
+
+        // Sun + montanhas distantes + nuvens (tudo leve)
+        drawSun(W, H);
+        drawMountains(gy);
+        drawClouds();
+
+        // ground stripes (leve)
+        ctx.fillStyle = ACTIVE.ground;
+        ctx.fillRect(0, gy, W, H - gy);
+        ctx.fillStyle = ACTIVE.groundDark;
+        for (let i = 0; i < 10; i++) {
+          const x = ((i * 90) - (state.elapsedS * speed * 0.6)) % (W + 180);
+          ctx.fillRect(x, gy + 10, 60, 6);
+        }
+
+        // Highlight do próximo gap (ajuda um pouco sem custo alto)
+        let nextPipe = null;
+        for (const p of state.pipes) {
+          if (p.x + p.w > state.birdX - state.birdR) {
+            if (!nextPipe || p.x < nextPipe.x) nextPipe = p;
+          }
+        }
+        if (nextPipe) {
+          ctx.save();
+          ctx.globalAlpha = 0.14;
+          ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+          ctx.lineWidth = 4;
+          const rr = Math.min(18, nextPipe.w * 0.25);
+          roundRectPath(nextPipe.x, nextPipe.gapTop, nextPipe.w, nextPipe.gap, rr);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.06;
+          ctx.fillStyle = 'rgba(255, 216, 77, 1)';
+          roundRectPath(nextPipe.x, nextPipe.gapTop, nextPipe.w, nextPipe.gap, rr);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // pipes
+        for (const p of state.pipes) {
+          // top pipe
+          drawPipeRect(p.x, 0, p.w, p.gapTop, true);
+          // bottom pipe
+          drawPipeRect(p.x, p.gapBottom, p.w, gy - p.gapBottom, false);
+          // gap highlight (opcional leve)
+        }
+
+        // bird (simples: círculo e detalhes)
+        if (!(state.devActive && state.dev.invis)) drawBird(state.birdX, state.birdY, state.birdR);
+
+        // HUD tempo/score (atualiza por frame para time trial, mas sem mexer em DOM demais)
+        if (state.mode === MODE.time_trial) {
+          hudTime.textContent = `${Math.ceil(state.timeLeftS)}s`;
+          const ratio = state.timeLeftS / Math.max(1, state.timeLimitS);
+          timeBarFill.style.width = `${clamp(ratio, 0, 1) * 100}%`;
+        } else {
+          timeBarFill.style.width = '0%';
+        }
+
+        ctx.restore();
+      }
+
+      function initBackground(keepSeedOnly) {
+        // keepSeedOnly: mantém a forma relativa, mas ajusta ao novo tamanho
+        // (o objetivo é evitar recriar tudo em resize pequeno)
+        const W = state.W, H = state.H;
+
+        // Sol
+        state.sunR = clamp(H * 0.06, 18, 48);
+        state.sunX = W * 0.78;
+        state.sunY = H * 0.18;
+
+        // Nuvens: quantidade proporcional ao tamanho
+        const desired = clamp(Math.round(W / 230), 5, 10);
+        const clouds = state.clouds;
+
+        // se não existia, cria
+        if (!clouds || clouds.length === 0 || !keepSeedOnly) {
+          state.clouds = [];
+          for (let i = 0; i < desired; i++) {
+            const s = 0.7 + Math.random() * 1.05; // escala
+            const r = clamp(H * 0.06 * s, 16, 62);
+            const w = r * (2.2 + Math.random() * 0.8);
+            state.clouds.push({
+              x: Math.random() * W,
+              y: H * (0.10 + Math.random() * 0.38),
+              baseY: 0,
+              w,
+              r,
+              a: 0.06 + Math.random() * 0.12,
+              speed: 10 + Math.random() * 26,
+              phase: Math.random() * 10
+            });
+          }
+        }
+
+        // ajuste / recalibra para o tamanho atual
+        for (const c of state.clouds) {
+          c.x = ((c.x % (W + 240)) + (W + 240)) % (W + 240);
+          c.y = clamp(c.y || H * 0.25, 0, H * 0.6);
+          c.baseY = c.y;
+          // manter proporção, mas ajusta levemente ao novo H
+          if (!keepSeedOnly) {
+            c.r = clamp(c.r, 14, 78);
+            c.w = c.w * (H / Math.max(1, H));
+          }
+        }
+      }
+
+      function drawSun(W, H) {
+        const x = state.sunX, y = state.sunY, r = state.sunR;
+        if (!r) return;
+
+        // glow simples (sem shadowBlur caro)
+        ctx.globalAlpha = 0.18;
+        ctx.fillStyle = 'rgba(255, 216, 77, 0.95)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = 0.08;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawMountains(gy) {
+        // silhuetas distantes no fim do céu
+        const W = state.W;
+        const base = gy - clamp(state.H * 0.14, 40, 110);
+        const amp1 = clamp(state.H * 0.03, 16, 50);
+        const amp2 = amp1 * 1.55;
+
+        // camada 1 (longe)
+        ctx.globalAlpha = 0.11;
+        ctx.fillStyle = rgbStr(ACTIVE.skyBot);
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        for (let x = 0; x <= W; x += W / 6) {
+          const t = x / W;
+          const y = base + Math.sin((t * 3.5 + 0.12) * Math.PI) * amp2;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, gy);
+        ctx.closePath();
+        ctx.fill();
+
+        // camada 2 (mais perto)
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = rgbStr(ACTIVE.skyTop);
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        for (let x = 0; x <= W; x += W / 5) {
+          const t = x / W;
+          const y = base + Math.cos((t * 4.2 + 0.05) * Math.PI) * amp1;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, gy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawClouds() {
+        if (!state.clouds || state.clouds.length === 0) return;
+        for (const c of state.clouds) {
+          drawCloud(c);
+        }
+      }
+
+      function drawCloud(c) {
+        // nuvem como blob de 3-4 círculos (bem leve)
+        const x = c.x;
+        const y = c.y;
+        const r = c.r;
+        const a = c.a;
+        if (!r) return;
+
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(255,255,255,1)';
+
+        const rr1 = r * 0.55;
+        const rr2 = r * 0.75;
+        const rr3 = r * 0.6;
+
+        ctx.beginPath();
+        ctx.arc(x, y, rr2, 0, Math.PI * 2);
+        ctx.arc(x + rr2 * 0.55, y - rr1 * 0.25, rr1, 0, Math.PI * 2);
+        ctx.arc(x - rr2 * 0.55, y - rr3 * 0.15, rr3, 0, Math.PI * 2);
+        ctx.arc(x + rr2 * 0.9, y + rr1 * 0.10, rr1 * 0.85, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // brilho mínimo
+        ctx.globalAlpha = a * 0.45;
+        ctx.fillStyle = 'rgba(255, 255, 255, 1)';
+        ctx.beginPath();
+        ctx.arc(x - rr2 * 0.15, y - rr2 * 0.25, rr1 * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function roundRectPath(x, y, w, h, r) {
+        const rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawPipeRect(x, y, w, h, top) {
+        if (h <= 0) return;
+        ctx.save();
+
+        const rr = Math.min(18, Math.max(6, w * 0.22));
+        const base = top ? ACTIVE.pipeTop : ACTIVE.pipeBot;
+        const neon = ACTIVE.pipeNeon;
+
+        // Halo neon (atrás do preenchimento)
+        if (neon) {
+          ctx.save();
+          ctx.shadowColor = '#00ffc8';
+          ctx.shadowBlur = 22;
+          ctx.strokeStyle = 'rgba(0, 255, 200, 0.55)';
+          ctx.lineWidth = 6;
+          roundRectPath(x, y, w, h, rr);
+          ctx.stroke();
+          ctx.shadowBlur = 10;
+          ctx.strokeStyle = 'rgba(180, 255, 255, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // corpo + borda
+        ctx.fillStyle = base;
+        roundRectPath(x, y, w, h, rr);
+        ctx.fill();
+
+        ctx.strokeStyle = ACTIVE.pipeBorder;
+        ctx.lineWidth = neon ? 2.5 : 2;
+        roundRectPath(x, y, w, h, rr);
+        ctx.stroke();
+
+        if (neon) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = 1.25;
+          roundRectPath(x + 2, y + 2, w - 4, h - 4, Math.max(4, rr - 2));
+          ctx.stroke();
+        }
+
+        // faixa interna (leve)
+        ctx.globalAlpha = neon ? 0.32 : 0.18;
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.fillRect(x + w * 0.18, y + 10, w * 0.12, Math.max(0, h - 20));
+        ctx.globalAlpha = 1;
+
+        // detalhe diagonal (baixo custo)
+        ctx.globalAlpha = neon ? 0.55 : 0.35;
+        ctx.beginPath();
+        ctx.moveTo(x + 10, y + (top ? h - 18 : 18));
+        ctx.lineTo(x + w - 14, y + (top ? h - 18 : 18));
+        ctx.lineTo(x + w - 30, y + (top ? h - 36 : 36));
+        ctx.strokeStyle = neon ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = neon ? 3.5 : 3;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /** Elipse da asa (ellipse nativo ou arc+scale se não existir). */
+      function wingEllipsePath(ctx, cx, cy, rx, ry, rot) {
+        if (typeof ctx.ellipse === 'function') {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2);
+          return;
+        }
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.scale(rx, ry);
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.restore();
+      }
+
+      function drawBird(x, y, r) {
+        // Inclinação e asas: pulso após o pulo + oscilação leve enquanto voa
+        const angle = clamp(state.birdVy / 650, -1, 1) * 0.75;
+        const flapPulse = clamp(1 - state.flapT / 0.35, 0, 1);
+        const idle = Math.sin(state.elapsedS * 14) * 0.12;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        const wx = -r * 0.48;
+        const wy = r * 0.06;
+        const rx = r * (0.44 + flapPulse * 0.14 + Math.abs(idle) * 0.07);
+        const ry = r * (0.30 + flapPulse * 0.20 + Math.abs(idle) * 0.06);
+        const rot = -0.62 + flapPulse * 0.95 + idle * 0.38;
+
+        // Corpo primeiro; asa por cima (se a asa for antes, o círculo cobre quase tudo e só “sobra” a ponta)
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = ACTIVE.bird;
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        ctx.stroke();
+
+        ctx.fillStyle = ACTIVE.birdWing;
+        wingEllipsePath(ctx, wx, wy, rx, ry, rot);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = Math.max(1, r * 0.07);
+        wingEllipsePath(ctx, wx, wy, rx, ry, rot);
+        ctx.stroke();
+
+        // olho
+        ctx.beginPath();
+        ctx.arc(r * 0.25, -r * 0.25, Math.max(3, r * 0.18), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(r * 0.29, -r * 0.27, Math.max(2, r * 0.09), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fill();
+
+        // bico (triângulo simples)
+        ctx.beginPath();
+        ctx.moveTo(r * 0.85, 0);
+        ctx.lineTo(r * 1.28, -r * 0.35);
+        ctx.lineTo(r * 1.28, r * 0.35);
+        ctx.closePath();
+        ctx.fillStyle = ACTIVE.beak;
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!state.lastTs) state.lastTs = ts;
+        const rawDt = (ts - state.lastTs) / 1000;
+        const dt = clamp(rawDt, 0, 0.04); // evita saltos em frames lentos
+        state.lastTs = ts;
+
+        if (state.phase === 'PLAY') update(dt);
+        else if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - dt);
+        render();
+
+        requestAnimationFrame(loop);
+      }
+
+      // =========================
+      // Init / event setup
+      // =========================
+      function loadShopState() {
+        const pts = parseInt(localStorage.getItem(SHOP.points) || '0', 10);
+        state.points = Number.isFinite(pts) ? pts : 0;
+
+        try {
+          const saved = JSON.parse(localStorage.getItem(SHOP.equip) || '{}') || {};
+          if (saved && typeof saved === 'object') {
+            state.equip = { ...state.equip, ...saved };
+          }
+        } catch {}
+
+        // Se a equip salva estiver bloqueada, volta pro classic.
+        const birdDef = SKIN_CATALOG.birds.find(x => x.id === state.equip.bird) || SKIN_CATALOG.birds[0];
+        const pipeDef = SKIN_CATALOG.pipes.find(x => x.id === state.equip.pipe) || SKIN_CATALOG.pipes[0];
+        const skyDef = SKIN_CATALOG.skies.find(x => x.id === state.equip.sky) || SKIN_CATALOG.skies[0];
+
+        if (state.points < (birdDef.cost || 0)) state.equip.bird = 'bird_classic';
+        if (state.points < (pipeDef.cost || 0)) state.equip.pipe = 'pipe_classic';
+        if (state.points < (skyDef.cost || 0)) state.equip.sky = 'sky_classic';
+      }
+
+      function initUI() {
+        nameInput.value = localStorage.getItem('flappy_name') || '';
+        nameInput.addEventListener('input', () => {
+          localStorage.setItem('flappy_name', nameInput.value);
+        });
+
+        // Som (WebAudio) - precisa de interação do usuário para iniciar.
+        setSoundEnabled(audioEnabled);
+        if (btnSoundToggle) {
+          btnSoundToggle.addEventListener('click', () => setSoundEnabled(!audioEnabled));
+        }
+        if (btnSoundToggleOver) {
+          btnSoundToggleOver.addEventListener('click', () => setSoundEnabled(!audioEnabled));
+        }
+
+        // default viz
+        setMode(state.mode);
+        showMenu();
+      }
+
+      window.addEventListener('resize', () => {
+        const wasPlaying = state.phase === 'PLAY';
+        resize();
+        if (!wasPlaying) updateHUD();
+      });
+
+      // resize e começa loop
+      loadShopState();
+      resize();
+      initUI();
+      state.lastTs = 0;
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

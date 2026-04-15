@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CYBER DINO — Neon Runner</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none; }
+
+        body {
+            margin: 0; padding: 0;
+            background: #02020d;
+            color: #d8f0ff;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            height: 100dvh; overflow: hidden;
+        }
+
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse at 18% 55%, rgba(0,55,180,.17) 0%, transparent 52%),
+                radial-gradient(ellipse at 82% 45%, rgba(0,110,255,.12) 0%, transparent 52%);
+            pointer-events: none; z-index: -1;
+        }
+
+        .back-btn {
+            position: fixed; top: 16px; left: 16px;
+            padding: 9px 17px; font-size: 13px; font-weight: 600;
+            background: rgba(0,8,28,.65); color: #c8e8ff;
+            border: 1px solid rgba(0,200,255,.22); border-radius: 50px;
+            cursor: pointer; z-index: 1000; backdrop-filter: blur(12px);
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+            box-shadow: 0 0 14px rgba(0,200,255,.1);
+            transition: box-shadow .3s;
+        }
+        .back-btn:hover { box-shadow: 0 0 26px rgba(0,200,255,.38); }
+
+        .hud {
+            display: flex; align-items: center; gap: 14px;
+            margin-bottom: 14px; z-index: 10;
+        }
+
+        .score-panel {
+            background: rgba(0,8,30,.65);
+            border: 1px solid rgba(0,200,255,.22);
+            backdrop-filter: blur(16px);
+            padding: 10px 30px; border-radius: 14px; text-align: center;
+            box-shadow: 0 0 24px rgba(0,200,255,.1), inset 0 0 35px rgba(0,70,255,.04);
+            transition: box-shadow .3s, transform .25s;
+            min-width: 170px;
+        }
+        .score-panel.flash {
+            transform: scale(1.07);
+            box-shadow: 0 0 42px rgba(0,200,255,.55), inset 0 0 30px rgba(0,200,255,.1);
+        }
+        .sc-label { font-size: 10px; letter-spacing: 3px; opacity: .45; }
+        .sc-val {
+            font-family: 'Courier New', monospace;
+            font-size: 30px; color: #00d4ff; letter-spacing: 5px;
+            text-shadow: 0 0 12px #00d4ff, 0 0 28px rgba(0,212,255,.35);
+        }
+        .hi-row { display: flex; gap: 16px; justify-content: center; margin-top: 4px; }
+        .hi-item { font-size: 11px; font-family: monospace; color: rgba(0,200,255,.52); letter-spacing: 1px; }
+
+        .icon-btn {
+            width: 44px; height: 44px;
+            background: rgba(0,8,28,.65); border: 1px solid rgba(0,200,255,.2);
+            color: #c8e8ff; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; backdrop-filter: blur(12px);
+            box-shadow: 0 0 10px rgba(0,200,255,.08);
+            transition: box-shadow .2s, transform .1s;
+        }
+        .icon-btn:hover { box-shadow: 0 0 20px rgba(0,200,255,.38); }
+        .icon-btn:active { transform: scale(.9); }
+
+        .arena {
+            position: relative; width: 95vw; max-width: 800px;
+            aspect-ratio: 16/5; border-radius: 20px; overflow: hidden;
+            box-shadow: 0 0 60px rgba(0,90,255,.25), 0 22px 60px rgba(0,0,0,.8),
+                        inset 0 0 0 1px rgba(0,200,255,.18);
+        }
+
+        canvas { display: block; width: 100%; height: 100%; }
+
+        .overlay {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: rgba(1,2,20,.88); backdrop-filter: blur(10px);
+            z-index: 100; padding: 20px; text-align: center;
+        }
+        .ov-title {
+            font-family: 'Courier New', monospace;
+            font-size: 46px; letter-spacing: 8px; margin: 0 0 5px;
+            color: #00d4ff;
+            text-shadow: 0 0 28px #00d4ff, 0 0 55px rgba(0,212,255,.32);
+        }
+        .ov-sub { font-size: 12px; letter-spacing: 4px; opacity: .38; margin-bottom: 24px; }
+        .ov-hint { font-size: 11px; letter-spacing: 2px; opacity: .32; margin-top: 15px; }
+        .ov-score { font-family: monospace; margin: 10px 0 20px; }
+        .ov-score .val { font-size: 38px; color: #00d4ff; text-shadow: 0 0 15px #00d4ff; }
+        .ov-score .lbl { font-size: 11px; letter-spacing: 3px; opacity: .48; }
+        .ov-score .new-rec { font-size: 12px; color: #ffcc00; letter-spacing: 2px; text-shadow: 0 0 10px #ffcc00; margin-top: 4px; }
+
+        .btn-neon {
+            background: transparent; color: #00d4ff;
+            border: 2px solid #00d4ff; padding: 11px 34px;
+            border-radius: 8px; font-weight: 700;
+            font-size: 14px; letter-spacing: 3px; cursor: pointer;
+            box-shadow: 0 0 20px rgba(0,212,255,.26), inset 0 0 20px rgba(0,212,255,.04);
+            font-family: 'Courier New', monospace; transition: all .2s;
+        }
+        .btn-neon:hover { background: rgba(0,212,255,.1); box-shadow: 0 0 32px rgba(0,212,255,.55); }
+        .btn-row { display: flex; gap: 14px; }
+        .btn-dim {
+            color: rgba(255,255,255,.38); border-color: rgba(255,255,255,.18);
+            box-shadow: none;
+        }
+        .btn-dim:hover { color: rgba(255,255,255,.65); border-color: rgba(255,255,255,.32); background: rgba(255,255,255,.04); box-shadow: none; }
+
+        .ctrl {
+            display: flex; gap: 22px; margin-top: 18px;
+        }
+        .ctrl-btn {
+            width: 72px; height: 72px;
+            background: rgba(0,8,28,.65); border: 1px solid rgba(0,200,255,.2);
+            border-radius: 50%; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 700; letter-spacing: 1px; cursor: pointer;
+            backdrop-filter: blur(12px); color: rgba(0,200,255,.82);
+            box-shadow: 0 0 14px rgba(0,200,255,.08); transition: box-shadow .15s;
+        }
+        .ctrl-btn:active { box-shadow: 0 0 30px rgba(0,200,255,.48); }
+        .ctrl-btn span { font-size: 22px; line-height: 1.2; }
+
+        @media (max-width: 799px) {
+            /* Não encolhe: alinha pelo lado esquerdo para o dino ficar visível */
+            body { align-items: flex-start; }
+            /* HUD e controles permanecem centralizados na tela */
+            .hud, .ctrl { align-self: center; }
+            /* Arena mantém tamanho mínimo — não espreme */
+            .arena { width: max(95vw, 600px); }
+            /* Overlay limitado à largura visível — conteúdo centralizado dentro dela */
+            .overlay {
+                right: auto;
+                width: 100vw;
+            }
+            /* Título menor para não quebrar linha */
+            .ov-title { font-size: 30px; letter-spacing: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+<a class="back-btn" href="index.html">← Voltar</a>
+
+<div class="hud">
+    <button class="icon-btn" id="pause-btn">⏸</button>
+    <div class="score-panel" id="score-panel">
+        <div class="sc-label">PONTOS</div>
+        <div class="sc-val" id="sc-val">00000</div>
+        <div class="hi-row">
+            <div class="hi-item">HI <span id="hi-val">00000</span></div>
+            <div class="hi-item">NV <span id="lv-val">1</span></div>
+        </div>
+    </div>
+    <button class="icon-btn" id="mute-btn">🔊</button>
+</div>
+
+<div class="arena" id="arena">
+    <canvas id="c"></canvas>
+
+    <div id="ov-start" class="overlay">
+        <div class="ov-title">CYBER DINO</div>
+        <div class="ov-sub">NEON RUNNER · 2099</div>
+        <button class="btn-neon" id="start-btn">INICIAR MISSÃO</button>
+        <div class="ov-hint">ESPAÇO / ↑ PARA PULAR &nbsp;·&nbsp; ↓ PARA AGACHAR</div>
+    </div>
+
+    <div id="ov-dead" class="overlay" style="display:none">
+        <div class="ov-title" style="font-size:34px;letter-spacing:6px">SISTEMA FALHOU</div>
+        <div class="ov-score">
+            <div class="lbl">PONTUAÇÃO FINAL</div>
+            <div class="val" id="dead-val">00000</div>
+            <div class="new-rec" id="new-rec" style="display:none">★ NOVO RECORDE ★</div>
+        </div>
+        <div class="btn-row">
+            <button class="btn-neon" id="retry-btn">TENTAR NOVAMENTE</button>
+        </div>
+    </div>
+
+    <div id="ov-pause" class="overlay" style="display:none">
+        <div class="ov-title" style="font-size:38px;letter-spacing:6px">PAUSADO</div>
+        <div class="btn-row" style="margin-top:10px">
+            <button class="btn-neon" id="resume-btn">CONTINUAR</button>
+            <button class="btn-neon btn-dim" id="restart-btn">REINICIAR</button>
+        </div>
+    </div>
+</div>
+
+<div class="ctrl">
+    <div class="ctrl-btn" id="jump-btn"><span>▲</span>PULAR</div>
+    <div class="ctrl-btn" id="duck-btn"><span>▼</span>BAIXAR</div>
+</div>
+
+<script>
+// ── CANVAS SETUP ──────────────────────────────────────────────────────────────
+const CV = document.getElementById('c');
+const X  = CV.getContext('2d');
+const W = 1600, H = 500, GY = H - 55; // GY = 445 (ground Y)
+CV.width = W; CV.height = H;
+
+const BLUE  = '#00d4ff';
+const BLUE2 = '#0066cc';
+const PINK  = '#ff0080';
+const AMBER = '#ffaa00';
+
+// ── AUDIO ─────────────────────────────────────────────────────────────────────
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+let muted = false;
+
+function beep(f, d, type = 'square', vol = 0.07) {
+    if (muted) return;
+    try {
+        if (AC.state === 'suspended') AC.resume();
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(vol, AC.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + d);
+        o.connect(g); g.connect(AC.destination);
+        o.start(); o.stop(AC.currentTime + d);
+    } catch(e) {}
+}
+
+// ── GAME STATE ────────────────────────────────────────────────────────────────
+let running = false, paused = false;
+let score = 0, hi = +localStorage.getItem('cnHi') || 0;
+let milestone = 0, spd = 7, frame = 0, lastSpawn = 0;
+let jumpHeld = false, animId;
+
+// ── PARTICLES ─────────────────────────────────────────────────────────────────
+const P = [];
+
+function emit(x, y, n, clr, s = 4, life = 30) {
+    for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const v = (Math.random() + 0.5) * s;
+        P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - Math.random() * 2.5,
+            life, ml: life, sz: Math.random() * 4 + 1.5, clr });
+    }
+}
+
+function tickP() {
+    for (let i = P.length - 1; i >= 0; i--) {
+        const p = P[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life--;
+        if (p.life <= 0) { P.splice(i, 1); continue; }
+        X.save();
+        X.globalAlpha = p.life / p.ml;
+        X.fillStyle = p.clr; X.shadowBlur = 5; X.shadowColor = p.clr;
+        X.fillRect(p.x, p.y, p.sz, p.sz);
+        X.restore();
+    }
+}
+
+// ── STARS ─────────────────────────────────────────────────────────────────────
+const STARS = Array.from({ length: 50 }, () => ({
+    x: Math.random() * W, y: Math.random() * (H * 0.72),
+    r: Math.random() * 1.4 + 0.3, ph: Math.random() * Math.PI * 2
+}));
+
+// ── CITY GENERATOR ────────────────────────────────────────────────────────────
+function mkStrip(n, minW, maxW, minH, maxH, hasWins) {
+    const arr = []; let x = 0;
+    for (let i = 0; i < n; i++) {
+        const bw = minW + Math.random() * (maxW - minW);
+        const bh = minH + Math.random() * (maxH - minH);
+        const ws = [];
+        if (hasWins) {
+            for (let j = 0; j < 10; j++) {
+                ws.push({
+                    dx: 8 + Math.random() * (bw - 22),
+                    dy: 8 + Math.random() * (bh - 22),
+                    on: Math.random() > 0.3,
+                    clr: Math.random() > 0.75 ? 'rgba(255,210,55,.82)' : 'rgba(0,160,255,.65)'
+                });
+            }
+        }
+        arr.push({ x, w: bw, h: bh, ws });
+        x += bw + Math.random() * 28 + 5;
+    }
+    return { arr, tot: x };
+}
+
+const FAR  = mkStrip(32, 30, 88, 14, 85, false);
+const NEAR = mkStrip(22, 50, 138, 52, 200, true);
+
+// ── BACKGROUND DRAW ───────────────────────────────────────────────────────────
+function drawBg() {
+    // Sky gradient
+    const sg = X.createLinearGradient(0, 0, 0, GY);
+    sg.addColorStop(0, '#01010a'); sg.addColorStop(0.55, '#020316'); sg.addColorStop(1, '#040a2c');
+    X.fillStyle = sg; X.fillRect(0, 0, W, GY);
+
+    // Stars
+    for (const s of STARS) {
+        const t = 0.3 + 0.7 * Math.abs(Math.sin(frame * 0.018 + s.ph));
+        X.globalAlpha = t; X.fillStyle = '#fff';
+        X.beginPath(); X.arc(s.x, s.y, s.r, 0, Math.PI * 2); X.fill();
+    }
+    X.globalAlpha = 1;
+
+    // Horizon glow
+    const hg = X.createLinearGradient(0, GY - 75, 0, GY);
+    hg.addColorStop(0, 'transparent'); hg.addColorStop(1, 'rgba(0,65,200,.24)');
+    X.fillStyle = hg; X.fillRect(0, GY - 75, W, 75);
+
+    // Far city
+    const fo = (frame * spd * 0.1) % FAR.tot;
+    X.fillStyle = 'rgba(2,5,22,.92)';
+    for (const b of FAR.arr) {
+        for (let c = 0; c < 2; c++) {
+            const bx = Math.round(b.x - fo + c * FAR.tot);
+            if (bx + b.w < 0 || bx > W) continue;
+            X.fillRect(bx, GY - b.h, b.w, b.h);
+        }
+    }
+
+    // Near city
+    const no = (frame * spd * 0.28) % NEAR.tot;
+    for (const b of NEAR.arr) {
+        for (let c = 0; c < 2; c++) {
+            const bx = Math.round(b.x - no + c * NEAR.tot);
+            if (bx + b.w < 0 || bx > W) continue;
+            X.fillStyle = 'rgba(2,6,22,.97)';
+            X.fillRect(bx, GY - b.h, b.w, b.h);
+            // Windows
+            for (const wn of b.ws) {
+                if (wn.on) { X.fillStyle = wn.clr; X.fillRect(bx + wn.dx, GY - b.h + wn.dy, 6, 8); }
+            }
+            // Rooftop antenna on tall buildings
+            if (b.h > 130) {
+                const blink = frame % 30 < 15;
+                X.shadowBlur = blink ? 10 : 0; X.shadowColor = PINK;
+                X.fillStyle = blink ? PINK : 'rgba(255,0,128,.28)';
+                X.fillRect(bx + b.w / 2 - 1, GY - b.h - 14, 2, 14);
+                X.beginPath(); X.arc(bx + b.w / 2, GY - b.h - 14, 3, 0, Math.PI * 2); X.fill();
+                X.shadowBlur = 0;
+            }
+        }
+    }
+}
+
+function drawGround() {
+    // Ground fill
+    const gg = X.createLinearGradient(0, GY, 0, H);
+    gg.addColorStop(0, '#050922'); gg.addColorStop(1, '#020510');
+    X.fillStyle = gg; X.fillRect(0, GY, W, H - GY);
+
+    // Neon top line
+    X.strokeStyle = BLUE; X.lineWidth = 2;
+    X.shadowBlur = 15; X.shadowColor = BLUE;
+    X.beginPath(); X.moveTo(0, GY); X.lineTo(W, GY); X.stroke();
+    X.shadowBlur = 0;
+
+    // Vertical grid (scrolling)
+    const goff = (frame * spd) % 80;
+    X.strokeStyle = 'rgba(0,120,255,.14)'; X.lineWidth = 1;
+    for (let x = -80 + goff; x < W + 80; x += 80) {
+        X.beginPath(); X.moveTo(x, GY); X.lineTo(x, H); X.stroke();
+    }
+    // Horizontal grid
+    X.strokeStyle = 'rgba(0,80,180,.1)';
+    for (let y = GY + 14; y < H; y += 14) {
+        X.beginPath(); X.moveTo(0, y); X.lineTo(W, y); X.stroke();
+    }
+}
+
+// ── DINO ──────────────────────────────────────────────────────────────────────
+const dino = {
+    x: 120, y: GY - 82, w: 68, h: 82,
+    dy: 0, grav: .74, jForce: -14, extraJ: .55, maxExtra: 9,
+    jTimer: 0, onGround: true, ducking: false, legAnim: 0,
+
+    top()  { return this.ducking ? GY - 44 : this.y; },
+
+    jump() {
+        if (this.onGround && !this.ducking) {
+            this.dy = this.jForce; this.onGround = false; this.jTimer = 0;
+            beep(380, .07, 'sine');
+            emit(this.x + 30, GY - 2, 7, BLUE, 3, 18);
+        }
+    },
+
+    update() {
+        if (jumpHeld && !this.onGround && this.dy < 0 && this.jTimer < this.maxExtra) {
+            this.dy -= this.extraJ; this.jTimer += this.extraJ;
+        }
+        this.dy += this.grav; this.y += this.dy;
+        if (this.y >= GY - this.h) { this.y = GY - this.h; this.dy = 0; this.onGround = true; }
+    },
+
+    draw() {
+        const x = this.x, y = this.top(), dk = this.ducking;
+        if (this.onGround && running && !paused) this.legAnim = Math.floor(frame / 7) % 2;
+
+        X.save();
+        X.shadowBlur = 14; X.shadowColor = BLUE; X.fillStyle = BLUE;
+
+        if (!dk) {
+            // Tail (darker blue)
+            X.fillStyle = BLUE2; X.shadowColor = BLUE2;
+            X.fillRect(x - 14, y + 50, 10, 26);
+            X.fillRect(x - 14, y + 50, 22, 10);
+
+            X.fillStyle = BLUE; X.shadowColor = BLUE;
+
+            // Body
+            X.fillRect(x + 8,  y + 23, 44, 53);
+            // Chest nub
+            X.fillRect(x + 8,  y + 18, 44, 16);
+            // Neck
+            X.fillRect(x + 30, y + 7,  22, 25);
+            // Head
+            X.fillRect(x + 26, y - 12, 50, 32);
+
+            // Lower jaw
+            X.fillStyle = BLUE2; X.shadowColor = BLUE2;
+            X.fillRect(x + 26, y + 16, 42, 8);
+
+            X.fillStyle = BLUE; X.shadowColor = BLUE;
+
+            // Eye socket
+            X.fillStyle = '#000818';
+            X.fillRect(x + 57, y - 5, 12, 12);
+            X.fillStyle = BLUE; X.shadowBlur = 10;
+            X.fillRect(x + 60, y - 2, 7, 7);
+            X.shadowBlur = 14;
+
+            // Tiny arm
+            X.fillStyle = BLUE2; X.shadowColor = BLUE2;
+            X.fillRect(x + 12, y + 34, 14, 7);
+            X.fillRect(x + 12, y + 41, 6, 11);
+
+            X.fillStyle = BLUE; X.shadowColor = BLUE;
+
+            // Legs
+            const l1 = this.legAnim === 0 ? -8 : 0;
+            const l2 = this.legAnim === 1 ? -8 : 0;
+            X.fillRect(x + 15, y + 74 + l1, 14, 16);
+            X.fillRect(x + 34, y + 74 + l2, 14, 16);
+            // Feet
+            X.fillStyle = BLUE2; X.shadowColor = BLUE2;
+            X.fillRect(x + 10, y + 90 + l1, 22, 7);
+            X.fillRect(x + 29, y + 90 + l2, 22, 7);
+        } else {
+            // Ducking pose
+            X.fillRect(x + 5, y + 5, 56, 32);
+            // Head (pushed forward)
+            X.fillRect(x + 40, y + 2, 50, 28);
+            // Eye
+            X.fillStyle = '#000818';
+            X.fillRect(x + 74, y + 8, 10, 10);
+            X.fillStyle = BLUE; X.shadowBlur = 10;
+            X.fillRect(x + 76, y + 10, 6, 6);
+            X.shadowBlur = 14;
+            // Short tail
+            X.fillStyle = BLUE2; X.shadowColor = BLUE2;
+            X.fillRect(x - 10, y + 8, 18, 10);
+            X.fillStyle = BLUE; X.shadowColor = BLUE;
+            // Stubby legs
+            X.fillRect(x + 15, y + 33, 14, 9);
+            X.fillRect(x + 33, y + 33, 14, 9);
+        }
+        X.restore();
+    },
+
+    hitbox() {
+        if (this.ducking) return { x: this.x + 5, y: GY - 40, w: 82, h: 36 };
+        return { x: this.x + 12, y: this.y + 12, w: 52, h: 66 };
+    }
+};
+
+// ── OBSTACLES ─────────────────────────────────────────────────────────────────
+const OBS = [];
+
+class Obstacle {
+    constructor() {
+        // 38% chance drone, rest wall
+        this.type = Math.random() < 0.38 ? 'drone' : 'wall';
+        if (this.type === 'wall') {
+            const v = Math.floor(Math.random() * 3);
+            if (v === 0)      { this.w = 28; this.h = 68; }
+            else if (v === 1) { this.w = 58; this.h = 40; }
+            else              { this.w = 20; this.h = 90; }
+            this.y = GY - this.h;
+        } else {
+            // Drone: standing dino collides (y≈363–445 overlaps 362–384), ducking clears
+            this.w = 78; this.h = 36;
+            this.y = GY - 90; // = 355
+        }
+        this.x = W + 60;
+    }
+
+    draw() {
+        X.save();
+        if (this.type === 'wall') {
+            X.fillStyle = PINK; X.shadowBlur = 16; X.shadowColor = PINK;
+            X.fillRect(this.x, this.y, this.w, this.h);
+            // Inner scan lines
+            X.fillStyle = 'rgba(255,0,128,.22)'; X.shadowBlur = 0;
+            for (let gy = this.y + 12; gy < this.y + this.h - 4; gy += 14) {
+                X.fillRect(this.x + 2, gy, this.w - 4, 2);
+            }
+            // Bright top/left edge
+            X.fillStyle = 'rgba(255,110,190,.9)';
+            X.fillRect(this.x, this.y, this.w, 3);
+            X.fillRect(this.x, this.y, 3, this.h);
+        } else {
+            // Drone body
+            X.fillStyle = AMBER; X.shadowBlur = 12; X.shadowColor = AMBER;
+            X.fillRect(this.x + 12, this.y + 8, this.w - 24, this.h - 16);
+            // Arms
+            X.fillRect(this.x,            this.y + 11, this.w, 8);
+            // Rotor mounts
+            X.fillRect(this.x - 12, this.y,           24, 5);
+            X.fillRect(this.x + this.w - 12, this.y,  24, 5);
+            // Spinning rotors (alternating H/V)
+            const rv = frame % 10 < 5;
+            X.fillStyle = 'rgba(255,170,0,.65)'; X.shadowBlur = 0;
+            if (rv) {
+                X.fillRect(this.x - 14, this.y + 1, 20, 4);
+                X.fillRect(this.x + this.w - 6, this.y + 1, 20, 4);
+            } else {
+                X.fillRect(this.x - 7, this.y - 5, 6, 16);
+                X.fillRect(this.x + this.w + 1, this.y - 5, 6, 16);
+            }
+            // Blinking LED
+            const blink = frame % 24 < 12;
+            X.fillStyle = blink ? PINK : 'rgba(255,0,128,.2)';
+            X.shadowBlur = blink ? 18 : 0; X.shadowColor = PINK;
+            X.beginPath();
+            X.arc(this.x + this.w / 2, this.y + this.h / 2, 4.5, 0, Math.PI * 2);
+            X.fill();
+        }
+        X.restore();
+    }
+
+    hb() {
+        const pad = 7;
+        return { x: this.x + pad, y: this.y + pad, w: this.w - pad * 2, h: this.h - pad * 2 };
+    }
+}
+
+// ── COLLISION ─────────────────────────────────────────────────────────────────
+function collides(o) {
+    const { x: ox, y: oy, w: ow, h: oh } = o.hb();
+    const { x: dx, y: dy, w: dw, h: dh } = dino.hitbox();
+    return dx < ox + ow && dx + dw > ox && dy < oy + oh && dy + dh > oy;
+}
+
+// ── HUD UPDATE ────────────────────────────────────────────────────────────────
+function updateHUD() {
+    score += 0.15;
+    const s = Math.floor(score);
+    document.getElementById('sc-val').textContent = s.toString().padStart(5, '0');
+    if (s > 0 && s % 100 === 0 && s !== milestone) {
+        milestone = s;
+        spd = Math.min(18, 7 + (s / 100) * 0.85);
+        document.getElementById('lv-val').textContent = Math.floor(s / 100) + 1;
+        beep(660, .15, 'sine');
+        const sp = document.getElementById('score-panel');
+        sp.classList.add('flash');
+        setTimeout(() => sp.classList.remove('flash'), 600);
+    }
+}
+
+// ── GAME OVER ─────────────────────────────────────────────────────────────────
+function die() {
+    running = false;
+    cancelAnimationFrame(animId);
+    const s = Math.floor(score);
+    const isNew = s > hi;
+    if (isNew) { hi = s; localStorage.setItem('cnHi', hi); }
+    document.getElementById('hi-val').textContent = hi.toString().padStart(5, '0');
+    beep(180, .4, 'sawtooth');
+    setTimeout(() => beep(120, .35, 'sawtooth'), 160);
+    emit(dino.x + 30, dino.top() + 35, 28, BLUE, 6, 50);
+    emit(dino.x + 30, dino.top() + 35, 12, PINK, 4, 38);
+
+    let df = 0;
+    (function deathFx() {
+        if (df++ > 24 || P.length === 0) {
+            document.getElementById('dead-val').textContent = s.toString().padStart(5, '0');
+            document.getElementById('new-rec').style.display = isNew ? 'block' : 'none';
+            document.getElementById('ov-dead').style.display = 'flex';
+            return;
+        }
+        X.clearRect(0, 0, W, H); drawBg(); drawGround();
+        dino.draw(); OBS.forEach(o => o.draw()); tickP();
+        requestAnimationFrame(deathFx);
+    })();
+}
+
+// ── START / PAUSE ─────────────────────────────────────────────────────────────
+function startGame() {
+    if (AC.state === 'suspended') AC.resume();
+    score = 0; milestone = 0; spd = 7; frame = 0; lastSpawn = 0;
+    OBS.length = 0; P.length = 0; running = true; paused = false;
+    dino.y = GY - dino.h; dino.dy = 0; dino.onGround = true; dino.ducking = false;
+    document.getElementById('sc-val').textContent = '00000';
+    document.getElementById('hi-val').textContent = hi.toString().padStart(5, '0');
+    document.getElementById('lv-val').textContent = '1';
+    ['ov-start', 'ov-dead', 'ov-pause'].forEach(id =>
+        document.getElementById(id).style.display = 'none');
+    requestAnimationFrame(loop);
+}
+
+function togglePause() {
+    if (!running) return;
+    paused = !paused;
+    document.getElementById('ov-pause').style.display = paused ? 'flex' : 'none';
+    document.getElementById('pause-btn').textContent = paused ? '▶' : '⏸';
+    if (!paused) requestAnimationFrame(loop);
+}
+
+// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+function loop() {
+    if (!running || paused) return;
+    X.clearRect(0, 0, W, H);
+    frame++;
+
+    drawBg();
+    drawGround();
+    dino.update();
+    dino.draw();
+
+    // Spawn obstacles
+    const si = Math.max(52, 140 - spd * 4.2);
+    if (frame - lastSpawn > si) {
+        const no = new Obstacle();
+        const last = OBS[OBS.length - 1];
+        if (!last || no.x - last.x > 460) { OBS.push(no); lastSpawn = frame; }
+    }
+
+    // Update + check obstacles
+    for (let i = OBS.length - 1; i >= 0; i--) {
+        const o = OBS[i];
+        o.x -= spd; o.draw();
+        if (collides(o)) { die(); return; }
+        if (o.x < -200) OBS.splice(i, 1);
+    }
+
+    tickP();
+    updateHUD();
+    animId = requestAnimationFrame(loop);
+}
+
+// ── CONTROLS ──────────────────────────────────────────────────────────────────
+function tryJump() {
+    jumpHeld = true;
+    if (running && !paused) dino.jump();
+    else if (!running) startGame();
+}
+
+window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { togglePause(); return; }
+    if (paused) return;
+    if ([' ', 'ArrowUp', 'w'].includes(e.key)) { e.preventDefault(); tryJump(); }
+    if (['ArrowDown', 's'].includes(e.key)) { e.preventDefault(); dino.ducking = true; }
+});
+window.addEventListener('keyup', e => {
+    if ([' ', 'ArrowUp', 'w'].includes(e.key)) jumpHeld = false;
+    if (['ArrowDown', 's'].includes(e.key)) dino.ducking = false;
+});
+
+document.getElementById('jump-btn').addEventListener('pointerdown', e => { e.preventDefault(); tryJump(); });
+document.getElementById('jump-btn').addEventListener('pointerup', () => jumpHeld = false);
+document.getElementById('duck-btn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) dino.ducking = true; });
+document.getElementById('duck-btn').addEventListener('pointerup', () => dino.ducking = false);
+window.addEventListener('pointerup', e => {
+    if (e.target.id !== 'jump-btn') jumpHeld = false;
+    if (e.target.id !== 'duck-btn') dino.ducking = false;
+});
+
+document.getElementById('pause-btn').addEventListener('click', togglePause);
+document.getElementById('resume-btn').addEventListener('click', togglePause);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('retry-btn').addEventListener('click', startGame);
+document.getElementById('mute-btn').addEventListener('click', function () {
+    muted = !muted; this.textContent = muted ? '🔇' : '🔊';
+});
+
+// Init hi-score display
+document.getElementById('hi-val').textContent = hi.toString().padStart(5, '0');
+</script>
+</body>
+</html>

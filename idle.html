@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Idle Planet</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background: #06060e;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        /* ── Background layers ── */
+        #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .nebula {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse 60% 50% at 15% 25%, rgba(0,60,200,.20) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 55% at 85% 75%, rgba(140,30,220,.15) 0%, transparent 65%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0,80,160,.08) 0%, transparent 70%);
+        }
+
+        /* ── Fixed nav ── */
+        .back-btn {
+            position: fixed; top: 16px; left: 16px; z-index: 300;
+            padding: 9px 17px; font-size: 14px; font-weight: 600;
+            background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
+            border-radius: 50px; cursor: pointer;
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            text-decoration: none; color: #f2f2f7;
+            box-shadow: 0 2px 14px rgba(0,0,0,.4);
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: opacity .2s;
+        }
+        .back-btn:active { opacity: .7; }
+        .theme-btn {
+            position: fixed; top: 16px; right: 16px; z-index: 300;
+            width: 44px; height: 44px;
+            background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
+            border-radius: 50%; cursor: pointer;
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            box-shadow: 0 2px 14px rgba(0,0,0,.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; transition: opacity .2s;
+        }
+        .theme-btn:active { opacity: .7; }
+        .reset-btn {
+            position: fixed; top: 16px; right: 68px; z-index: 300;
+            padding: 9px 14px; font-size: 12px; font-weight: 700;
+            background: rgba(22,22,38,.88); border: 1px solid rgba(255,68,102,.35);
+            border-radius: 50px; cursor: pointer;
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            color: #ff4466;
+            box-shadow: 0 2px 14px rgba(0,0,0,.4);
+            transition: opacity .2s, background .15s;
+        }
+        .reset-btn:hover { background: rgba(255,68,102,.15); }
+        .reset-btn:active { opacity: .7; }
+
+        /* ── 3-column layout ── */
+        .layout {
+            position: relative; z-index: 1;
+            display: grid;
+            grid-template-columns: 195px 1fr 195px;
+            gap: 10px;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 62px 10px 16px;
+            align-items: start;
+        }
+
+        /* ── Glass panels ── */
+        .panel {
+            background: rgba(16,16,28,.80);
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 22px;
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            box-shadow: 0 8px 32px rgba(0,0,0,.35);
+            padding: 12px;
+            display: flex; flex-direction: column; gap: 7px;
+            position: sticky; top: 68px;
+            max-height: calc(100dvh - 80px);
+            overflow-y: auto; overflow-x: hidden;
+            min-width: 0;
+        }
+        .panel::-webkit-scrollbar { width: 3px; }
+        .panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 2px; }
+
+        .sec-title {
+            font-size: 10px; font-weight: 700;
+            letter-spacing: .10em; color: rgba(255,255,255,.36);
+            text-transform: uppercase;
+            padding: 5px 2px 4px;
+            border-bottom: 1px solid rgba(255,255,255,.07);
+            flex-shrink: 0;
+        }
+        .sec-spacer { height: 4px; flex-shrink: 0; }
+
+        /* ── Center ── */
+        .panel-center {
+            background: none; border: none; box-shadow: none;
+            backdrop-filter: none; position: static;
+            max-height: none; overflow-y: visible;
+            gap: 14px; padding: 0;
+        }
+
+        /* ── Stats bar ── */
+        .stats-bar { display: flex; gap: 8px; width: 100%; }
+        .stat-pill {
+            flex: 1; padding: 10px 6px; text-align: center;
+            background: rgba(20,20,34,.82); border: 1px solid rgba(255,255,255,.10);
+            border-radius: 16px;
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 4px 18px rgba(0,0,0,.25);
+        }
+        .stat-lbl { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.36); text-transform: uppercase; margin-bottom: 2px; }
+        .stat-val { font-size: 18px; font-weight: 800; color: #f2f2f7; letter-spacing: -.02em; line-height: 1; }
+
+        /* ── Planet zone ── */
+        .planet-zone {
+            position: relative;
+            width: 220px; height: 220px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; align-self: center;
+        }
+        .orbit-r1 {
+            position: absolute; width: 198px; height: 198px;
+            border-radius: 50%; border: 1.5px solid rgba(255,255,255,.10);
+            pointer-events: none;
+        }
+        .orbit-r2 {
+            position: absolute; width: 220px; height: 220px;
+            border-radius: 50%; border: 1px solid rgba(255,255,255,.05);
+            pointer-events: none;
+        }
+        .orbit-sat {
+            position: absolute; width: 198px; height: 198px;
+            animation: satOrbit 5s linear infinite; pointer-events: none;
+        }
+        .orbit-sat2 {
+            position: absolute; width: 220px; height: 220px;
+            animation: satOrbit 13s linear infinite reverse; pointer-events: none;
+        }
+        @keyframes satOrbit { to { transform: rotate(360deg); } }
+        .sat-dot {
+            position: absolute; top: -5px; left: calc(50% - 5px);
+            width: 10px; height: 10px;
+            background: #fff; border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255,255,255,.95), 0 0 20px var(--pc, #00d2ff);
+        }
+        .sat-dot2 {
+            position: absolute; bottom: -3px; left: calc(50% - 3px);
+            width: 6px; height: 6px;
+            background: rgba(255,255,255,.7); border-radius: 50%;
+            box-shadow: 0 0 6px rgba(255,255,255,.6);
+        }
+        .planet {
+            width: 168px; height: 168px;
+            border-radius: 50%; cursor: pointer;
+            touch-action: manipulation; position: relative;
+            animation: planetFloat 4.5s ease-in-out infinite;
+            transition: background .7s ease, box-shadow .7s ease;
+        }
+        @keyframes planetFloat {
+            0%,100% { transform: translateY(0); }
+            50%      { transform: translateY(-10px); }
+        }
+        .planet:active { transform: scale(.94) !important; animation-play-state: paused; }
+        .p-gloss {
+            position: absolute; top: 8%; left: 12%;
+            width: 33%; height: 28%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,.50) 0%, transparent 75%);
+            pointer-events: none;
+        }
+        .p-spec {
+            position: absolute; bottom: 19%; right: 17%;
+            width: 16%; height: 16%; border-radius: 50%;
+            background: rgba(255,255,255,.20); pointer-events: none;
+        }
+
+        /* Click float */
+        .click-float {
+            position: fixed; pointer-events: none; z-index: 600;
+            font-weight: 800; font-size: 22px;
+            animation: clickFloat .85s ease-out forwards;
+            text-shadow: 0 2px 10px rgba(0,0,0,.65);
+            white-space: nowrap;
+        }
+        @keyframes clickFloat {
+            0%   { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-62px) scale(.72); opacity: 0; }
+        }
+
+        /* ── Click upgrade grid ── */
+        .cu-section { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+        .cu-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.38); text-transform: uppercase; }
+        .cu-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+        .cu-card {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 7px 10px; border-radius: 13px; border: 1.5px solid;
+            cursor: pointer; min-width: 54px; gap: 2px;
+            transition: transform .1s, opacity .15s, box-shadow .2s;
+        }
+        .cu-card:active { transform: scale(.92); }
+        .cu-owned  { background: rgba(255,255,255,.07);  border-color: rgba(255,255,255,.18); opacity: .5; cursor: default; }
+        .cu-active { background: rgba(255,255,255,.14);  cursor: default; }
+        .cu-next   { background: rgba(255,255,255,.09); }
+        .cu-locked { background: rgba(255,255,255,.03);  border-color: rgba(255,255,255,.07); opacity: .30; cursor: default; }
+        .cu-mult   { font-size: 14px; font-weight: 800; color: #f2f2f7; line-height: 1; }
+        .cu-sub    { font-size: 9px; font-weight: 600; color: rgba(255,255,255,.50); }
+
+        /* ── Building cards ── */
+        .building-card {
+            display: grid;
+            grid-template-columns: 24px minmax(0,1fr) 62px;
+            gap: 3px 6px; align-items: center;
+            padding: 8px 8px;
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: 13px; cursor: pointer;
+            overflow: hidden;
+            transition: background .1s, opacity .15s, transform .08s;
+        }
+        .building-card:hover:not(.b-off) { background: rgba(255,255,255,.09); }
+        .building-card:active:not(.b-off) { transform: scale(.97); }
+        .building-card.b-off { opacity: .40; cursor: not-allowed; }
+        .b-icon  { font-size: 18px; text-align: center; line-height: 1; }
+        .b-name  { font-size: 11px; font-weight: 700; color: #f2f2f7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .b-prod  { font-size: 9px; color: rgba(255,255,255,.40); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .b-right { text-align: right; min-width: 0; overflow: hidden; }
+        .b-count { font-size: 17px; font-weight: 800; color: #f2f2f7; line-height: 1; }
+        .b-cost  { font-size: 9px; color: rgba(255,255,255,.48); white-space: nowrap; font-weight: 600; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ── Boost & perm cards ── */
+        .boost-card, .perm-card {
+            padding: 8px 10px;
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: 13px; cursor: pointer;
+            transition: background .1s, opacity .15s;
+        }
+        .boost-card:hover:not(.bp-off), .perm-card:hover:not(.bp-off) { background: rgba(255,255,255,.09); }
+        .boost-card.bp-off, .perm-card.bp-off { opacity: .38; cursor: not-allowed; }
+        .perm-card.p-owned { opacity: .30; cursor: default; background: rgba(255,255,255,.03); }
+        .bp-name { font-size: 12px; font-weight: 700; color: #f2f2f7; margin-bottom: 2px; }
+        .bp-desc { font-size: 9px; color: rgba(255,255,255,.44); margin-bottom: 4px; line-height: 1.3; }
+        .bp-cost { font-size: 11px; font-weight: 700; }
+        .c-gold  { color: #ffd700; }
+        .c-cyan  { color: #33d8ff; }
+
+        /* Active boost card */
+        .boost-active-card {
+            padding: 9px 10px;
+            background: rgba(255,200,0,.12); border: 1px solid rgba(255,200,0,.28);
+            border-radius: 13px; text-align: center; display: none;
+        }
+        .boost-active-card.on { display: block; }
+        .ba-name  { font-size: 11px; font-weight: 700; color: #ffd700; margin-bottom: 2px; }
+        .ba-timer { font-size: 26px; font-weight: 800; color: #ffd700; letter-spacing: -.03em; line-height: 1; }
+
+        /* ── Desktop: grid maior para ver nomes dos geradores e upgrades ── */
+        @media (min-width: 1000px) {
+            .layout {
+                max-width: 1280px;
+                grid-template-columns: 260px 1fr 340px;
+                gap: 14px;
+                padding: 62px 16px 20px;
+            }
+            .panel { padding: 14px; gap: 9px; }
+            .sec-title { font-size: 11px; padding: 6px 4px 5px; }
+            .building-card {
+                grid-template-columns: 28px minmax(0,1fr) 78px;
+                gap: 6px 10px;
+                padding: 10px 12px;
+            }
+            .b-icon { font-size: 20px; }
+            .b-name { font-size: 13px; white-space: normal; line-height: 1.25; overflow: visible; text-overflow: unset; }
+            .b-prod { font-size: 10px; }
+            .b-count { font-size: 18px; }
+            .b-cost { font-size: 10px; }
+            .b-right { min-width: 0; }
+            .boost-card, .perm-card { padding: 10px 12px; }
+            .bp-name { font-size: 13px; }
+            .bp-desc { font-size: 10px; }
+            .bp-cost { font-size: 12px; }
+            .cu-card { min-width: 62px; padding: 9px 12px; }
+            .cu-mult { font-size: 15px; }
+            .cu-sub { font-size: 10px; }
+            .cu-label { font-size: 11px; }
+        }
+
+        /* ── Mobile ── */
+        @media (max-width: 660px) {
+            .layout {
+                grid-template-columns: 1fr;
+                gap: 8px;
+                padding: 62px 10px 20px;
+            }
+            .panel { position: static; max-height: none; overflow-y: visible; }
+            .panel-left  { order: 3; }
+            .panel-center { order: 1; }
+            .panel-right { order: 2; }
+            .planet-zone { width: 200px; height: 200px; }
+            .planet { width: 152px; height: 152px; }
+            .orbit-r1 { width: 182px; height: 182px; }
+            .orbit-r2 { width: 200px; height: 200px; }
+            .orbit-sat  { width: 182px; height: 182px; }
+            .orbit-sat2 { width: 200px; height: 200px; }
+        }
+
+        /* ── Cheat modal ── */
+        .cheat-overlay {
+            position: fixed; inset: 0; z-index: 900;
+            background: rgba(0,0,0,.72);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity .22s;
+        }
+        .cheat-overlay.open { opacity: 1; pointer-events: all; }
+
+        .cheat-box {
+            width: min(340px, 90vw);
+            background: rgba(12,12,26,.96);
+            border: 1px solid rgba(255,255,255,.14);
+            border-radius: 22px;
+            padding: 24px 22px 20px;
+            box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 20px 60px rgba(0,0,0,.7);
+            transform: translateY(18px) scale(.96);
+            transition: transform .22s;
+        }
+        .cheat-overlay.open .cheat-box { transform: translateY(0) scale(1); }
+
+        .cheat-title {
+            font-size: 11px; font-weight: 800; letter-spacing: .14em;
+            color: rgba(255,255,255,.36); text-transform: uppercase;
+            margin-bottom: 14px; text-align: center;
+        }
+
+        .cheat-input-row {
+            display: flex; gap: 8px;
+        }
+        .cheat-input {
+            flex: 1; padding: 11px 14px;
+            background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 12px; color: #f2f2f7;
+            font-size: 15px; font-family: inherit;
+            outline: none; transition: border-color .15s;
+            caret-color: #33d8ff;
+        }
+        .cheat-input::placeholder { color: rgba(255,255,255,.28); }
+        .cheat-input:focus { border-color: rgba(51,216,255,.55); }
+
+        .cheat-go {
+            padding: 11px 16px;
+            background: rgba(51,216,255,.18);
+            border: 1px solid rgba(51,216,255,.38);
+            border-radius: 12px; color: #33d8ff;
+            font-size: 14px; font-weight: 700; font-family: inherit;
+            cursor: pointer; transition: background .15s;
+            white-space: nowrap;
+        }
+        .cheat-go:hover { background: rgba(51,216,255,.28); }
+        .cheat-go:active { transform: scale(.95); }
+
+        .cheat-msg {
+            min-height: 20px; margin-top: 12px;
+            font-size: 12px; font-weight: 600;
+            text-align: center; line-height: 1.4;
+        }
+        .cheat-msg.ok  { color: #00ff88; }
+        .cheat-msg.err { color: #ff4466; }
+        .cheat-msg.inf { color: #33d8ff; }
+
+        .cheat-close {
+            display: block; margin-top: 14px; width: 100%;
+            padding: 9px; background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 11px; color: rgba(255,255,255,.44);
+            font-size: 12px; font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: background .15s;
+        }
+        .cheat-close:hover { background: rgba(255,255,255,.10); color: #f2f2f7; }
+
+        /* Admin code list */
+        .admin-list {
+            display: none; flex-direction: column; gap: 7px;
+            margin-top: 12px;
+        }
+        .admin-list.visible { display: flex; }
+        .admin-row {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 11px; padding: 9px 10px;
+        }
+        .admin-row-info { flex: 1; min-width: 0; }
+        .admin-row-code {
+            font-size: 12px; font-weight: 800;
+            color: #33d8ff; letter-spacing: .04em;
+            margin-bottom: 2px;
+        }
+        .admin-row-desc {
+            font-size: 10px; color: rgba(255,255,255,.42);
+            line-height: 1.3;
+        }
+        .admin-use-btn {
+            flex-shrink: 0;
+            padding: 6px 12px;
+            background: rgba(51,216,255,.14);
+            border: 1px solid rgba(51,216,255,.32);
+            border-radius: 8px; color: #33d8ff;
+            font-size: 11px; font-weight: 700; font-family: inherit;
+            cursor: pointer; transition: background .15s, transform .1s;
+            white-space: nowrap;
+        }
+        .admin-use-btn:hover  { background: rgba(51,216,255,.26); }
+        .admin-use-btn:active { transform: scale(.93); }
+
+        /* Pip indicator on persec pill */
+        #pill-persec { cursor: pointer; position: relative; }
+        #persec-pips {
+            display: flex; gap: 3px; justify-content: center;
+            margin-top: 4px; height: 5px;
+        }
+        .persec-pip {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: rgba(255,255,255,.18);
+            transition: background .2s;
+        }
+        .persec-pip.lit { background: #33d8ff; box-shadow: 0 0 5px #33d8ff; }
+
+        /* ── Shop ── */
+        .shop-btn-wrap {
+            width: 100%; max-width: 260px; margin: 14px auto 0;
+            padding: 14px 16px 22px;
+            background: rgba(16,16,28,.75);
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 18px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 4px 20px rgba(0,0,0,.25);
+            display: flex; justify-content: center; align-items: center;
+        }
+        .shop-btn {
+            width: 100%; max-width: 240px;
+            padding: 12px 14px;
+            background: rgba(255,200,80,.12);
+            border: 1px solid rgba(255,200,80,.35);
+            border-radius: 14px;
+            color: #ffc850; font-size: 14px; font-weight: 700;
+            cursor: pointer;
+            transition: background .15s, transform .1s;
+        }
+        .shop-btn:hover { background: rgba(255,200,80,.22); }
+        .shop-btn:active { transform: scale(.97); }
+        .shop-overlay { position: fixed; inset: 0; z-index: 899; background: rgba(0,0,0,.72); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .22s; }
+        .shop-overlay.open { opacity: 1; pointer-events: all; }
+        .shop-box { width: min(380px, 92vw); max-height: 85vh; background: rgba(12,12,26,.96); border: 1px solid rgba(255,255,255,.14); border-radius: 22px; padding: 20px 18px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.7); transform: translateY(18px) scale(.96); transition: transform .22s; display: flex; flex-direction: column; overflow: hidden; }
+        .shop-overlay.open .shop-box { transform: translateY(0) scale(1); }
+        .shop-title { font-size: 13px; font-weight: 800; letter-spacing: .1em; color: rgba(255,255,255,.5); margin-bottom: 14px; text-align: center; }
+        .shop-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+        .shop-tab { flex: 1; padding: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; color: rgba(255,255,255,.5); font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+        .shop-tab:hover { background: rgba(255,255,255,.1); color: #f2f2f7; }
+        .shop-tab.active { background: rgba(255,200,80,.2); border-color: rgba(255,200,80,.4); color: #ffc850; }
+        .shop-content { flex: 1; overflow-y: auto; min-height: 0; }
+        .shop-pane { display: flex; flex-direction: column; gap: 8px; }
+        .shop-pane.hidden { display: none; }
+        .shop-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; transition: border-color .15s; }
+        .shop-item.equipped { border-color: rgba(0,255,136,.5); background: rgba(0,255,136,.08); }
+        .shop-item .shop-item-icon { font-size: 24px; }
+        .shop-item .shop-item-info { flex: 1; min-width: 0; }
+        .shop-item .shop-item-name { font-size: 13px; font-weight: 700; color: #f2f2f7; }
+        .shop-item .shop-item-desc { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 2px; }
+        .shop-item .shop-item-cost { font-size: 12px; font-weight: 700; color: #33d8ff; white-space: nowrap; }
+        .shop-item .shop-item-actions { display: flex; gap: 6px; }
+        .shop-item .shop-item-btn { padding: 8px 12px; background: rgba(51,216,255,.2); border: 1px solid rgba(51,216,255,.4); border-radius: 10px; color: #33d8ff; font-size: 11px; font-weight: 700; cursor: pointer; transition: background .15s; }
+        .shop-item .shop-item-btn:hover { background: rgba(51,216,255,.35); }
+        .shop-item .shop-item-btn.equip { background: rgba(0,255,136,.2); border-color: rgba(0,255,136,.45); color: #00ff88; }
+        .shop-item .shop-item-btn.equip:hover { background: rgba(0,255,136,.35); }
+        .shop-item .shop-item-btn:disabled { opacity: .5; cursor: not-allowed; }
+        /* Temas: paleta completa (body + nebula + painéis + textos + órbitas) */
+        body.shop-theme-ocean {
+            background: #051318;
+        }
+        body.shop-theme-ocean .nebula {
+            background: radial-gradient(ellipse 60% 50% at 15% 25%, rgba(0,150,220,.28) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 55% at 85% 75%, rgba(0,200,240,.22) 0%, transparent 65%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0,100,180,.12) 0%, transparent 70%);
+        }
+        body.shop-theme-ocean .back-btn, body.shop-theme-ocean .theme-btn {
+            background: rgba(0,40,60,.88); border-color: rgba(0,180,220,.35); color: #7dd3fc;
+        }
+        body.shop-theme-ocean .panel {
+            background: rgba(0,30,45,.82); border-color: rgba(0,180,220,.18);
+            box-shadow: 0 8px 32px rgba(0,0,0,.4);
+        }
+        body.shop-theme-ocean .stat-pill {
+            background: rgba(0,50,70,.85); border-color: rgba(0,180,220,.2);
+        }
+        body.shop-theme-ocean .stat-val { color: #a5f3fc; }
+        body.shop-theme-ocean .stat-lbl { color: rgba(125,211,252,.5); }
+        body.shop-theme-ocean .sec-title { color: rgba(125,211,252,.45); border-color: rgba(0,180,220,.12); }
+        body.shop-theme-ocean .shop-btn {
+            background: rgba(0,180,220,.18); border-color: rgba(0,200,255,.45); color: #67e8f9;
+        }
+        body.shop-theme-ocean .building-card, body.shop-theme-ocean .boost-card, body.shop-theme-ocean .perm-card {
+            background: rgba(0,80,120,.12); border-color: rgba(0,180,220,.15);
+        }
+        body.shop-theme-ocean .b-name, body.shop-theme-ocean .b-count, body.shop-theme-ocean .bp-name, body.shop-theme-ocean .cu-mult { color: #e0f2fe; }
+        body.shop-theme-ocean .b-prod, body.shop-theme-ocean .bp-desc, body.shop-theme-ocean .cu-sub { color: rgba(165,243,252,.55); }
+        body.shop-theme-ocean .orbit-r1, body.shop-theme-ocean .orbit-r2 { border-color: rgba(0,200,255,.25); }
+        body.shop-theme-ocean .sat-dot { box-shadow: 0 0 10px #fff, 0 0 22px #22d3ee; }
+        body.shop-theme-ocean .cu-next { background: rgba(0,180,220,.12); }
+        body.shop-theme-ocean .cu-active { background: rgba(0,200,255,.2); }
+        body.shop-theme-ocean .boost-active-card.on { background: rgba(0,180,220,.25); border-color: rgba(0,200,255,.4); }
+        body.shop-theme-ocean .shop-btn-wrap { background: rgba(0,30,45,.78); border-color: rgba(0,180,220,.18); }
+
+        body.shop-theme-fire {
+            background: #1a0a06;
+        }
+        body.shop-theme-fire .nebula {
+            background: radial-gradient(ellipse 60% 50% at 15% 25%, rgba(220,50,20,.3) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 55% at 85% 75%, rgba(255,100,40,.25) 0%, transparent 65%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(180,40,10,.14) 0%, transparent 70%);
+        }
+        body.shop-theme-fire .back-btn, body.shop-theme-fire .theme-btn {
+            background: rgba(60,20,10,.9); border-color: rgba(255,120,60,.4); color: #fdba74;
+        }
+        body.shop-theme-fire .panel {
+            background: rgba(45,15,8,.85); border-color: rgba(255,100,50,.2);
+            box-shadow: 0 8px 32px rgba(0,0,0,.5);
+        }
+        body.shop-theme-fire .stat-pill {
+            background: rgba(70,25,10,.88); border-color: rgba(255,120,60,.25);
+        }
+        body.shop-theme-fire .stat-val { color: #fed7aa; }
+        body.shop-theme-fire .stat-lbl { color: rgba(254,215,170,.5); }
+        body.shop-theme-fire .sec-title { color: rgba(253,186,116,.5); border-color: rgba(255,100,50,.15); }
+        body.shop-theme-fire .shop-btn {
+            background: rgba(255,100,50,.22); border-color: rgba(255,140,80,.5); color: #fdba74;
+        }
+        body.shop-theme-fire .building-card, body.shop-theme-fire .boost-card, body.shop-theme-fire .perm-card {
+            background: rgba(120,40,20,.15); border-color: rgba(255,100,50,.2);
+        }
+        body.shop-theme-fire .b-name, body.shop-theme-fire .b-count, body.shop-theme-fire .bp-name, body.shop-theme-fire .cu-mult { color: #ffedd5; }
+        body.shop-theme-fire .b-prod, body.shop-theme-fire .bp-desc, body.shop-theme-fire .cu-sub { color: rgba(254,215,170,.55); }
+        body.shop-theme-fire .orbit-r1, body.shop-theme-fire .orbit-r2 { border-color: rgba(255,120,60,.3); }
+        body.shop-theme-fire .sat-dot { box-shadow: 0 0 10px #fff, 0 0 22px #fb923c; }
+        body.shop-theme-fire .cu-next { background: rgba(255,100,50,.15); }
+        body.shop-theme-fire .cu-active { background: rgba(255,120,60,.25); }
+        body.shop-theme-fire .boost-active-card.on { background: rgba(255,80,40,.28); border-color: rgba(255,120,60,.45); }
+        body.shop-theme-fire .shop-btn-wrap { background: rgba(45,15,8,.8); border-color: rgba(255,100,50,.2); }
+
+        body.shop-theme-forest {
+            background: #051508;
+        }
+        body.shop-theme-forest .nebula {
+            background: radial-gradient(ellipse 60% 50% at 15% 25%, rgba(20,140,70,.26) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 55% at 85% 75%, rgba(0,200,120,.22) 0%, transparent 65%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(20,100,60,.12) 0%, transparent 70%);
+        }
+        body.shop-theme-forest .back-btn, body.shop-theme-forest .theme-btn {
+            background: rgba(10,45,25,.9); border-color: rgba(74,222,128,.4); color: #86efac;
+        }
+        body.shop-theme-forest .panel {
+            background: rgba(15,50,30,.82); border-color: rgba(74,222,128,.18);
+            box-shadow: 0 8px 32px rgba(0,0,0,.45);
+        }
+        body.shop-theme-forest .stat-pill {
+            background: rgba(20,60,35,.86); border-color: rgba(74,222,128,.22);
+        }
+        body.shop-theme-forest .stat-val { color: #bbf7d0; }
+        body.shop-theme-forest .stat-lbl { color: rgba(134,239,172,.5); }
+        body.shop-theme-forest .sec-title { color: rgba(134,239,172,.48); border-color: rgba(74,222,128,.12); }
+        body.shop-theme-forest .shop-btn {
+            background: rgba(34,197,94,.2); border-color: rgba(74,222,128,.5); color: #86efac;
+        }
+        body.shop-theme-forest .building-card, body.shop-theme-forest .boost-card, body.shop-theme-forest .perm-card {
+            background: rgba(20,80,45,.14); border-color: rgba(74,222,128,.18);
+        }
+        body.shop-theme-forest .b-name, body.shop-theme-forest .b-count, body.shop-theme-forest .bp-name, body.shop-theme-forest .cu-mult { color: #dcfce7; }
+        body.shop-theme-forest .b-prod, body.shop-theme-forest .bp-desc, body.shop-theme-forest .cu-sub { color: rgba(187,247,208,.55); }
+        body.shop-theme-forest .orbit-r1, body.shop-theme-forest .orbit-r2 { border-color: rgba(74,222,128,.28); }
+        body.shop-theme-forest .sat-dot { box-shadow: 0 0 10px #fff, 0 0 22px #4ade80; }
+        body.shop-theme-forest .cu-next { background: rgba(34,197,94,.14); }
+        body.shop-theme-forest .cu-active { background: rgba(74,222,128,.22); }
+        body.shop-theme-forest .boost-active-card.on { background: rgba(34,197,94,.25); border-color: rgba(74,222,128,.45); }
+        body.shop-theme-forest .shop-btn-wrap { background: rgba(15,50,30,.78); border-color: rgba(74,222,128,.18); }
+
+        body.shop-theme-sunset {
+            background: #1a0f14;
+        }
+        body.shop-theme-sunset .nebula {
+            background: radial-gradient(ellipse 60% 50% at 15% 25%, rgba(220,80,130,.28) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 55% at 85% 75%, rgba(255,180,100,.24) 0%, transparent 65%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(190,60,110,.12) 0%, transparent 70%);
+        }
+        body.shop-theme-sunset .back-btn, body.shop-theme-sunset .theme-btn {
+            background: rgba(55,25,45,.9); border-color: rgba(251,191,36,.45); color: #fde047;
+        }
+        body.shop-theme-sunset .panel {
+            background: rgba(45,25,40,.84); border-color: rgba(251,191,36,.2);
+            box-shadow: 0 8px 32px rgba(0,0,0,.45);
+        }
+        body.shop-theme-sunset .stat-pill {
+            background: rgba(60,30,50,.86); border-color: rgba(251,191,36,.25);
+        }
+        body.shop-theme-sunset .stat-val { color: #fef08a; }
+        body.shop-theme-sunset .stat-lbl { color: rgba(253,224,71,.5); }
+        body.shop-theme-sunset .sec-title { color: rgba(253,224,71,.48); border-color: rgba(251,191,36,.15); }
+        body.shop-theme-sunset .shop-btn {
+            background: rgba(251,191,36,.22); border-color: rgba(253,224,71,.5); color: #fde047;
+        }
+        body.shop-theme-sunset .building-card, body.shop-theme-sunset .boost-card, body.shop-theme-sunset .perm-card {
+            background: rgba(100,50,80,.15); border-color: rgba(251,191,36,.2);
+        }
+        body.shop-theme-sunset .b-name, body.shop-theme-sunset .b-count, body.shop-theme-sunset .bp-name, body.shop-theme-sunset .cu-mult { color: #fef9c3; }
+        body.shop-theme-sunset .b-prod, body.shop-theme-sunset .bp-desc, body.shop-theme-sunset .cu-sub { color: rgba(254,240,138,.55); }
+        body.shop-theme-sunset .orbit-r1, body.shop-theme-sunset .orbit-r2 { border-color: rgba(251,191,36,.3); }
+        body.shop-theme-sunset .sat-dot { box-shadow: 0 0 10px #fff, 0 0 22px #facc15; }
+        body.shop-theme-sunset .cu-next { background: rgba(251,191,36,.14); }
+        body.shop-theme-sunset .cu-active { background: rgba(253,224,71,.25); }
+        body.shop-theme-sunset .boost-active-card.on { background: rgba(251,191,36,.28); border-color: rgba(253,224,71,.5); }
+        body.shop-theme-sunset .shop-btn-wrap { background: rgba(45,25,40,.8); border-color: rgba(251,191,36,.2); }
+
+        /* Efeitos melhorados */
+        #click-effects-container { position: fixed; inset: 0; pointer-events: none; z-index: 500; }
+        .click-particle {
+            position: absolute; font-size: 16px; pointer-events: none;
+            animation: clickParticle 1.1s ease-out forwards;
+            filter: drop-shadow(0 0 4px rgba(255,255,255,.8));
+        }
+        @keyframes clickParticle {
+            0% { transform: translate(0,0) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--dx,0), var(--dy,-70px)) scale(0.2) rotate(var(--rot,0deg)); opacity: 0; }
+        }
+        .click-particle.trail {
+            font-size: 12px;
+            animation: clickTrail 0.8s ease-out forwards;
+        }
+        @keyframes clickTrail {
+            0% { transform: translate(0,0) scale(1); opacity: 0.9; }
+            100% { transform: translate(var(--dx,0), var(--dy,-45px)) scale(0.4); opacity: 0; }
+        }
+        .planet-glow-extra {
+            box-shadow: 0 0 60px rgba(255,255,255,.5), 0 0 120px rgba(150,200,255,.35),
+                0 0 180px rgba(100,180,255,.2) !important;
+            animation: planetGlowPulse 2.5s ease-in-out infinite;
+        }
+        @keyframes planetGlowPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.15); }
+        }
+
+        @keyframes bannerFade {
+            0%   { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+            12%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+            75%  { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+        }
+
+        /* ── Light mode ── */
+        body.light { background: #edf2ff; }
+        body.light .nebula {
+            background:
+                radial-gradient(ellipse 60% 50% at 15% 25%, rgba(0,80,220,.08) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 55% at 85% 75%, rgba(140,30,220,.06) 0%, transparent 65%);
+        }
+        body.light #stars { opacity: .22; }
+        body.light .back-btn, body.light .theme-btn {
+            background: rgba(255,255,255,.82); border-color: rgba(255,255,255,.96);
+            color: #1c1c1e; box-shadow: 0 2px 14px rgba(0,0,0,.09);
+        }
+        body.light .shop-btn-wrap { background: rgba(255,255,255,.7); border-color: rgba(0,0,0,.08); box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+        body.light .shop-btn { background: rgba(255,200,80,.15); border-color: rgba(180,83,9,.4); color: #b45309; }
+        body.light .stat-pill {
+            background: rgba(255,255,255,.82); border-color: rgba(255,255,255,.96);
+            box-shadow: 0 4px 18px rgba(0,0,0,.07);
+        }
+        body.light .stat-val  { color: #1c1c1e; }
+        body.light .stat-lbl  { color: #8e8e93; }
+        body.light .panel {
+            background: rgba(255,255,255,.76); border-color: rgba(255,255,255,.96);
+            box-shadow: 0 8px 32px rgba(0,0,0,.07);
+        }
+        body.light .sec-title { color: #8e8e93; border-color: rgba(0,0,0,.07); }
+        body.light .building-card, body.light .boost-card, body.light .perm-card {
+            background: rgba(255,255,255,.65); border-color: rgba(0,0,0,.06);
+        }
+        body.light .b-name, body.light .b-count, body.light .bp-name, body.light .cu-mult { color: #1c1c1e; }
+        body.light .b-prod, body.light .b-cost, body.light .bp-desc, body.light .cu-sub { color: #8e8e93; }
+        body.light .cu-owned, body.light .cu-next, body.light .cu-active { background: rgba(0,0,0,.06); }
+        body.light .cu-locked { background: rgba(0,0,0,.03); }
+    </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div class="nebula"></div>
+
+<a href="index.html" class="back-btn">← Voltar</a>
+<button class="theme-btn" id="theme-btn" onclick="toggleTheme()"></button>
+<button class="reset-btn" onclick="if(confirm('Resetar o jogo? Todo progresso será perdido!')){localStorage.removeItem('idlePlanetV3');location.reload();}">🗑️ Reset</button>
+
+<div class="layout">
+
+    <!-- LEFT: Boosts + Permanent Upgrades -->
+    <aside class="panel panel-left">
+        <div class="sec-title">⚡ Power-Up Ativo</div>
+        <div class="boost-active-card" id="boost-active">
+            <div class="ba-name"  id="ba-name">—</div>
+            <div class="ba-timer" id="ba-timer">0.0s</div>
+        </div>
+
+        <div class="sec-title">🚀 Boosts</div>
+        <div id="boosts-list"></div>
+
+        <div id="rebirth-panel" style="display:none;"></div>
+
+        <div class="sec-spacer"></div>
+        <div class="sec-title">🌟 Melhorias</div>
+        <div id="perm-list"></div>
+    </aside>
+
+    <!-- CENTER: Stats + Planet + Click upgrades -->
+    <main class="panel panel-center">
+
+        <div id="level-bar" style="text-align:center;font-size:11px;letter-spacing:.06em;padding:2px 0 4px;min-height:18px;"></div>
+
+        <div class="stats-bar">
+            <div class="stat-pill">
+                <div class="stat-lbl">Quantium</div>
+                <div class="stat-val" id="st-total">0</div>
+            </div>
+            <div class="stat-pill" id="pill-persec" onclick="persecClick()">
+                <div class="stat-lbl">Por Seg.</div>
+                <div class="stat-val" id="st-persec">+0/s</div>
+                <div id="persec-pips">
+                    <div class="persec-pip" id="pip0"></div>
+                    <div class="persec-pip" id="pip1"></div>
+                    <div class="persec-pip" id="pip2"></div>
+                    <div class="persec-pip" id="pip3"></div>
+                    <div class="persec-pip" id="pip4"></div>
+                </div>
+            </div>
+            <div class="stat-pill">
+                <div class="stat-lbl">Clique</div>
+                <div class="stat-val" id="st-click">×1</div>
+            </div>
+        </div>
+
+        <div class="planet-zone">
+            <div class="orbit-r2"></div>
+            <div class="orbit-r1"></div>
+            <div class="orbit-sat2"><div class="sat-dot2"></div></div>
+            <div class="orbit-sat"><div class="sat-dot"></div></div>
+            <div class="planet" id="planet">
+                <div class="p-gloss"></div>
+                <div class="p-spec"></div>
+            </div>
+        </div>
+
+        <div class="cu-section">
+            <div class="cu-label">Upgrades de Clique</div>
+            <div class="cu-grid" id="cu-grid"></div>
+        </div>
+
+        <div class="shop-btn-wrap">
+            <button class="shop-btn" onclick="openShop()">🛒 Loja</button>
+        </div>
+    </main>
+
+    <!-- RIGHT: Buildings -->
+    <aside class="panel panel-right">
+        <div class="sec-title">🏗️ Geradores</div>
+        <div id="buildings-list"></div>
+    </aside>
+
+</div>
+
+<!-- Cheat modal -->
+<div class="cheat-overlay" id="cheat-overlay" onclick="cheatOverlayClick(event)">
+    <div class="cheat-box">
+        <div class="cheat-title">⌨️ &nbsp;Console de Códigos</div>
+        <div class="cheat-input-row">
+            <input class="cheat-input" id="cheat-input" type="text" placeholder="Digite o código..." autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')applyCode()">
+            <button class="cheat-go" onclick="applyCode()">OK</button>
+        </div>
+        <div class="cheat-msg" id="cheat-msg"></div>
+
+        <!-- Admin list (shown only for 'admin' code) -->
+        <div class="admin-list" id="admin-list">
+            <div class="admin-row">
+                <div class="admin-row-info">
+                    <div class="admin-row-code">master</div>
+                    <div class="admin-row-desc">⭐ Ativa/desativa Modo Master – compras sem custo</div>
+                </div>
+                <button class="admin-use-btn" onclick="runCode('master')">Usar</button>
+            </div>
+            <div class="admin-row">
+                <div class="admin-row-info">
+                    <div class="admin-row-code">gabriel</div>
+                    <div class="admin-row-desc">🔥 400× produção por 30 segundos</div>
+                </div>
+                <button class="admin-use-btn" onclick="runCode('gabriel')">Usar</button>
+            </div>
+            <div class="admin-row">
+                <div class="admin-row-info">
+                    <div class="admin-row-code">felipe</div>
+                    <div class="admin-row-desc">🌠 +2 do melhor gerador do nível atual</div>
+                </div>
+                <button class="admin-use-btn" onclick="runCode('felipe')">Usar</button>
+            </div>
+            <div class="admin-row">
+                <div class="admin-row-info">
+                    <div class="admin-row-code">dominioX</div>
+                    <div class="admin-row-desc">🌠 +X geradores do melhor do nível atual (ex: dominio100)</div>
+                </div>
+                <button class="admin-use-btn" disabled title="Digite no campo acima, ex: dominio10">Usar</button>
+            </div>
+            <div class="admin-row">
+                <div class="admin-row-info">
+                    <div class="admin-row-code">boostX / boost1</div>
+                    <div class="admin-row-desc">⚡ Multiplicador ×X em tudo (indefinido). boost1 = normal</div>
+                </div>
+                <button class="admin-use-btn" disabled title="Digite no campo, ex: boost100 ou boost1">Usar</button>
+            </div>
+            <div class="admin-row">
+                <div class="admin-row-info">
+                    <div class="admin-row-code">reset</div>
+                    <div class="admin-row-desc">🗑️ Reseta todo o progresso do jogo</div>
+                </div>
+                <button class="admin-use-btn" style="border-color:rgba(255,68,102,.4);color:#ff4466;background:rgba(255,68,102,.12)" onclick="runCode('reset')">Usar</button>
+            </div>
+        </div>
+
+        <button class="cheat-close" onclick="closeCheat()">Fechar</button>
+    </div>
+</div>
+
+<!-- Shop overlay -->
+<div class="shop-overlay" id="shop-overlay" onclick="shopOverlayClick(event)">
+    <div class="shop-box">
+        <div class="shop-title">🛒 Loja</div>
+        <div class="shop-tabs">
+            <button class="shop-tab active" data-tab="themes" onclick="switchShopTab('themes')">Temas</button>
+            <button class="shop-tab" data-tab="effects" onclick="switchShopTab('effects')">Efeitos</button>
+        </div>
+        <div class="shop-content">
+            <div class="shop-pane" id="shop-themes"></div>
+            <div class="shop-pane hidden" id="shop-effects"></div>
+        </div>
+        <button class="cheat-close" onclick="closeShop()">Fechar</button>
+    </div>
+</div>
+<div id="click-effects-container"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+// ── Nível 1 ── (preços justos: passar em poucos minutos, sem ficar trivial)
+const BUILDINGS_L1 = [
+    { id:'solar',    icon:'🌞', name:'Coletor Solar',        baseProd:.2,      baseCost:8,        mult:1.16 },
+    { id:'reactor',  icon:'⚡', name:'Reator de Fusão',      baseProd:1,       baseCost:35,       mult:1.19 },
+    { id:'miner',    icon:'🚀', name:'Nave Mineradora',      baseProd:5,       baseCost:200,      mult:1.22 },
+    { id:'orbital',  icon:'🛸', name:'Estação Orbital',      baseProd:20,      baseCost:1000,     mult:1.25 },
+    { id:'warp',     icon:'🌀', name:'Motor de Dobra',       baseProd:80,      baseCost:5000,     mult:1.28 },
+    { id:'portal',   icon:'🌌', name:'Portal Dimensional',   baseProd:300,     baseCost:30000,    mult:1.30 },
+    { id:'temporal', icon:'⏳', name:'Fenda Temporal',       baseProd:1500,    baseCost:180000,   mult:1.32 },
+    { id:'stellar',  icon:'⭐', name:'Núcleo Estelar',       baseProd:8000,    baseCost:1.2e6,    mult:1.34 },
+    { id:'quantum',  icon:'🔮', name:'Motor Quântico',       baseProd:40000,   baseCost:8e6,     mult:1.36 },
+    { id:'cosmos',   icon:'🌠', name:'Domínio Cósmico',      baseProd:250000,  baseCost:5e7,     mult:1.40 },
+];
+const PERM_UPGRADES_L1 = [
+    { id:'p1', icon:'🔆', name:'Acelerador',     desc:'Produção ×2',   mult:2,   cost:800 },
+    { id:'p2', icon:'🌪️', name:'Mega Boost',     desc:'Produção ×4',   mult:4,   cost:80000 },
+    { id:'p3', icon:'🚀', name:'Hiperdrive',     desc:'Produção ×8',   mult:8,   cost:800000 },
+    { id:'p4', icon:'🌌', name:'Dobra Espacial', desc:'Produção ×16',  mult:16,  cost:8e6 },
+    { id:'p5', icon:'🔮', name:'Singularidade',  desc:'Produção ×32',  mult:32,  cost:80e6 },
+    { id:'p6', icon:'🌠', name:'Omega Supremo',  desc:'Produção ×64',  mult:64,  cost:800e6 },
+    { id:'p7', icon:'💫', name:'Núcleo Infinito',desc:'Produção ×128', mult:128, cost:8e9 },
+    { id:'p8', icon:'👑', name:'Supremacia Q',   desc:'Produção ×256', mult:256, cost:80e9 },
+];
+const CLICK_STAGES_L1 = [
+    { mult:1,    cost:0,    color:'#00d2ff', glow:'rgba(0,210,255,.55)',   glowFar:'rgba(0,210,255,.12)',   grad:'linear-gradient(145deg,#1e3a8a,#0369a1,#00d2ff)' },
+    { mult:2,    cost:150,  color:'#00ffd5', glow:'rgba(0,255,213,.55)',   glowFar:'rgba(0,255,213,.12)',   grad:'linear-gradient(145deg,#134e4a,#0f766e,#00ffd5)' },
+    { mult:4,    cost:1.5e3, color:'#00ff7f', glow:'rgba(0,255,127,.55)',   glowFar:'rgba(0,255,127,.12)',   grad:'linear-gradient(145deg,#065f46,#047857,#00ff7f)' },
+    { mult:8,    cost:15e3, color:'#ffd700', glow:'rgba(255,215,0,.55)',   glowFar:'rgba(255,215,0,.12)',   grad:'linear-gradient(145deg,#713f12,#a16207,#ffd700)' },
+    { mult:16,   cost:150e3, color:'#ff9900', glow:'rgba(255,153,0,.55)',   glowFar:'rgba(255,153,0,.12)',   grad:'linear-gradient(145deg,#7c2d12,#c2410c,#ff9900)' },
+    { mult:32,   cost:1.5e6, color:'#ff4500', glow:'rgba(255,69,0,.55)',    glowFar:'rgba(255,69,0,.12)',    grad:'linear-gradient(145deg,#7f1d1d,#b91c1c,#ff4500)' },
+    { mult:64,   cost:15e6, color:'#ff00c8', glow:'rgba(255,0,200,.55)',   glowFar:'rgba(255,0,200,.12)',   grad:'linear-gradient(145deg,#701a75,#a21caf,#ff00c8)' },
+    { mult:128,  cost:150e6, color:'#c000ff', glow:'rgba(192,0,255,.55)',   glowFar:'rgba(192,0,255,.12)',   grad:'linear-gradient(145deg,#3b0764,#7e22ce,#c000ff)' },
+    { mult:256,  cost:700e6, color:'#ff80ff', glow:'rgba(255,128,255,.65)', glowFar:'rgba(255,128,255,.14)', grad:'linear-gradient(145deg,#4a044e,#86198f,#a855f7,#ff80ff)' },
+    { mult:512,  cost:7e9, color:'#00ffff', glow:'rgba(0,255,255,.6)',    glowFar:'rgba(0,255,255,.15)',   grad:'linear-gradient(145deg,#0e7490,#06b6d4,#00ffff)' },
+    { mult:1024, cost:3e11, color:'#fff700', glow:'rgba(255,247,0,.65)',   glowFar:'rgba(255,247,0,.16)',   grad:'linear-gradient(145deg,#854d0e,#a16207,#fff700)' },
+];
+
+// ── Nível 2 ──
+const BUILDINGS_L2 = [
+    { id:'galcore',   icon:'🌌', name:'Núcleo Galáctico',        baseProd:2e6,   baseCost:6e18,  mult:1.40 },
+    { id:'blackhole', icon:'⚫', name:'Buraco Negro Controlado',  baseProd:1.5e7, baseCost:6e19,  mult:1.43 },
+    { id:'multiforge',icon:'🔥', name:'Forja de Multiverso',     baseProd:1e8,   baseCost:6e20,  mult:1.46 },
+    { id:'nexus',     icon:'🧬', name:'Nexo Dimensional',         baseProd:8e8,   baseCost:6e21,  mult:1.48 },
+    { id:'qcollapse', icon:'💠', name:'Colapso Quântico',         baseProd:7e9,   baseCost:6e22,  mult:1.51 },
+    { id:'omegastar', icon:'🌟', name:'Estrela Omega',            baseProd:6e10,  baseCost:6e24,  mult:1.55 },
+];
+const PERM_UPGRADES_L2 = [
+    { id:'p9',  icon:'🌀', name:'Ruptura Cósmica',   desc:'Produção ×512',  mult:512,  cost:2.8e21 },
+    { id:'p10', icon:'🔱', name:'Ascensão Total',    desc:'Produção ×1024', mult:1024, cost:2.8e24 },
+    { id:'p11', icon:'⚜️', name:'Nexo Supremo',      desc:'Produção ×2048', mult:2048, cost:2.8e27 },
+    { id:'p12', icon:'🌠', name:'Infinito Absoluto', desc:'Produção ×4096', mult:4096, cost:2.8e30 },
+];
+const CLICK_STAGES_L2 = [
+    { mult:2048,  cost:0,    color:'#c084fc', glow:'rgba(192,132,252,.6)',  glowFar:'rgba(192,132,252,.15)', grad:'linear-gradient(145deg,#3b0764,#7e22ce,#c084fc)' },
+    { mult:4096,  cost:6e21, color:'#a855f7', glow:'rgba(168,85,247,.6)',   glowFar:'rgba(168,85,247,.15)',  grad:'linear-gradient(145deg,#4a044e,#7c3aed,#a855f7)' },
+    { mult:8192,  cost:6e22, color:'#818cf8', glow:'rgba(129,140,248,.6)',  glowFar:'rgba(129,140,248,.15)', grad:'linear-gradient(145deg,#1e1b4b,#3730a3,#818cf8)' },
+    { mult:16384, cost:6e23, color:'#60a5fa', glow:'rgba(96,165,250,.6)',   glowFar:'rgba(96,165,250,.15)',  grad:'linear-gradient(145deg,#1e3a8a,#1d4ed8,#60a5fa)' },
+    { mult:32768, cost:6e24, color:'#38bdf8', glow:'rgba(56,189,248,.6)',   glowFar:'rgba(56,189,248,.15)',  grad:'linear-gradient(145deg,#0c4a6e,#0369a1,#38bdf8)' },
+    { mult:65536, cost:6e25, color:'#22d3ee', glow:'rgba(34,211,238,.6)',   glowFar:'rgba(34,211,238,.15)',  grad:'linear-gradient(145deg,#083344,#0e7490,#22d3ee)' },
+];
+
+// ── Nível 3 ──
+const BUILDINGS_L3 = [
+    { id:'voidcore',   icon:'🕳️', name:'Núcleo do Vazio',         baseProd:5e11,  baseCost:6e24,  mult:1.46 },
+    { id:'darkmat',    icon:'🌑', name:'Reator de Matéria Negra', baseProd:4e12,  baseCost:6e25,  mult:1.49 },
+    { id:'tachyon',    icon:'⚡', name:'Motor Taquiônico',         baseProd:3e13,  baseCost:6e26,  mult:1.52 },
+    { id:'dimrift',    icon:'🌀', name:'Fissura Dimensional',      baseProd:2e14,  baseCost:6e27,  mult:1.55 },
+    { id:'astralweave',icon:'🪐', name:'Tear Astral',             baseProd:2e15,  baseCost:6e28,  mult:1.58 },
+    { id:'cosmicengine',icon:'🔮',name:'Motor Cósmico',           baseProd:2e16,  baseCost:6e30,  mult:1.62 },
+];
+const PERM_UPGRADES_L3 = [
+    { id:'p13', icon:'🕳️', name:'Núcleo Sombrio',   desc:'Produção ×8192',   mult:8192,   cost:2.8e27 },
+    { id:'p14', icon:'🌌', name:'Ondas do Vazio',    desc:'Produção ×16384',  mult:16384,  cost:2.8e30 },
+    { id:'p15', icon:'💫', name:'Entidade Estelar',  desc:'Produção ×32768',  mult:32768,  cost:2.8e33 },
+    { id:'p16', icon:'🌠', name:'Colapso Total',     desc:'Produção ×65536',  mult:65536,  cost:2.8e36 },
+];
+const CLICK_STAGES_L3 = [
+    { mult:131072,  cost:0,    color:'#f472b6', glow:'rgba(244,114,182,.6)', glowFar:'rgba(244,114,182,.15)', grad:'linear-gradient(145deg,#500724,#9d174d,#f472b6)' },
+    { mult:262144,  cost:6e27, color:'#fb7185', glow:'rgba(251,113,133,.6)', glowFar:'rgba(251,113,133,.15)', grad:'linear-gradient(145deg,#4c0519,#be123c,#fb7185)' },
+    { mult:524288,  cost:6e28, color:'#f97316', glow:'rgba(249,115,22,.6)',  glowFar:'rgba(249,115,22,.15)',  grad:'linear-gradient(145deg,#431407,#c2410c,#f97316)' },
+    { mult:1048576, cost:6e29, color:'#fbbf24', glow:'rgba(251,191,36,.6)',  glowFar:'rgba(251,191,36,.15)',  grad:'linear-gradient(145deg,#451a03,#b45309,#fbbf24)' },
+    { mult:2097152, cost:6e30, color:'#a3e635', glow:'rgba(163,230,53,.6)',  glowFar:'rgba(163,230,53,.15)',  grad:'linear-gradient(145deg,#1a2e05,#4d7c0f,#a3e635)' },
+    { mult:4194304, cost:6e31, color:'#34d399', glow:'rgba(52,211,153,.6)',  glowFar:'rgba(52,211,153,.15)',  grad:'linear-gradient(145deg,#022c22,#065f46,#34d399)' },
+];
+
+// ── Nível 4 ──
+const BUILDINGS_L4 = [
+    { id:'omncore',   icon:'♾️', name:'Núcleo Omniversal',      baseProd:4e17,  baseCost:6e27,  mult:1.51 },
+    { id:'realityf',  icon:'🌐', name:'Forja da Realidade',     baseProd:3e18,  baseCost:6e28,  mult:1.54 },
+    { id:'timeloop',  icon:'🔁', name:'Loop Temporal Infinito', baseProd:2e19,  baseCost:6e29,  mult:1.57 },
+    { id:'godpart',   icon:'✨', name:'Partícula Divina',        baseProd:2e20,  baseCost:6e30,  mult:1.60 },
+    { id:'multiv',    icon:'🌌', name:'Gerador Multiversal',    baseProd:2e21,  baseCost:6e31,  mult:1.63 },
+    { id:'bigcrunch', icon:'💥', name:'Máquina do Big Crunch',  baseProd:2e22,  baseCost:6e33,  mult:1.66 },
+];
+const PERM_UPGRADES_L4 = [
+    { id:'p17', icon:'♾️', name:'Omnipotência',     desc:'Produção ×131072',  mult:131072,  cost:2.8e30 },
+    { id:'p18', icon:'🌐', name:'Onisciência',       desc:'Produção ×262144',  mult:262144,  cost:2.8e33 },
+    { id:'p19', icon:'🌌', name:'Onipresença',       desc:'Produção ×524288',  mult:524288,  cost:2.8e36 },
+    { id:'p20', icon:'💥', name:'Criador de Mundos', desc:'Produção ×1048576', mult:1048576, cost:2.8e39 },
+];
+const CLICK_STAGES_L4 = [
+    { mult:8388608,   cost:0,    color:'#fde047', glow:'rgba(253,224,71,.65)',  glowFar:'rgba(253,224,71,.18)',  grad:'linear-gradient(145deg,#713f12,#ca8a04,#fde047)' },
+    { mult:16777216,  cost:6e30, color:'#fb923c', glow:'rgba(251,146,60,.65)',  glowFar:'rgba(251,146,60,.18)',  grad:'linear-gradient(145deg,#431407,#ea580c,#fb923c)' },
+    { mult:33554432,  cost:6e31, color:'#f87171', glow:'rgba(248,113,113,.65)', glowFar:'rgba(248,113,113,.18)', grad:'linear-gradient(145deg,#450a0a,#b91c1c,#f87171)' },
+    { mult:67108864,  cost:6e32, color:'#e879f9', glow:'rgba(232,121,249,.65)', glowFar:'rgba(232,121,249,.18)', grad:'linear-gradient(145deg,#3b0764,#a21caf,#e879f9)' },
+    { mult:134217728, cost:6e33, color:'#f0abfc', glow:'rgba(240,171,252,.65)', glowFar:'rgba(240,171,252,.18)', grad:'linear-gradient(145deg,#4a044e,#c026d3,#f0abfc)' },
+    { mult:268435456, cost:6e34, color:'#ffffff', glow:'rgba(255,255,255,.7)',   glowFar:'rgba(255,255,255,.2)',  grad:'linear-gradient(145deg,#1e1b4b,#4338ca,#ffffff)' },
+];
+
+// Maps by level
+const ALL_BUILDINGS  = { 1: BUILDINGS_L1, 2: BUILDINGS_L2, 3: BUILDINGS_L3, 4: BUILDINGS_L4 };
+const ALL_PERMS      = { 1: PERM_UPGRADES_L1, 2: PERM_UPGRADES_L2, 3: PERM_UPGRADES_L3, 4: PERM_UPGRADES_L4 };
+const ALL_CLICKS     = { 1: CLICK_STAGES_L1, 2: CLICK_STAGES_L2, 3: CLICK_STAGES_L3, 4: CLICK_STAGES_L4 };
+
+// Helpers for current level
+function curBuildings() { return ALL_BUILDINGS[S.level] || BUILDINGS_L1; }
+function curPerms()     { return ALL_PERMS[S.level]     || PERM_UPGRADES_L1; }
+function curClicks()    { return ALL_CLICKS[S.level]    || CLICK_STAGES_L1; }
+
+// All unique building/perm IDs (for state init)
+const ALL_BLD_IDS  = [...BUILDINGS_L1,...BUILDINGS_L2,...BUILDINGS_L3,...BUILDINGS_L4].map(b=>b.id);
+const ALL_PERM_IDS = [...PERM_UPGRADES_L1,...PERM_UPGRADES_L2,...PERM_UPGRADES_L3,...PERM_UPGRADES_L4].map(p=>p.id);
+
+const BOOSTS = [
+    { id:'frenzy',  icon:'⚡', name:'Frenesi',          desc:'Clique ×10 por 30s',   clickM:10,  prodM:1,   dur:30,  cost:1.2e6 },
+    { id:'meteor',  icon:'🌠', name:'Meteoros',          desc:'Produção ×5 por 15s',  clickM:1,   prodM:5,   dur:15,  cost:3.2e6 },
+    { id:'quasar',  icon:'✨', name:'Quasar',            desc:'Tudo ×8 por 10s',      clickM:8,   prodM:8,   dur:10,  cost:32e6 },
+    { id:'bigbang', icon:'💥', name:'Big Bang',          desc:'Tudo ×50 por 8s',      clickM:50,  prodM:50,  dur:8,   cost:280e6 },
+    { id:'vortex',  icon:'🌀', name:'Vórtice Cósmico',  desc:'Tudo ×200 por 5s',     clickM:200, prodM:200, dur:5,   cost:2.8e9 },
+    { id:'supernova', icon:'💥', name:'Supernova',       desc:'Tudo ×500 por 4s',     clickM:500, prodM:500, dur:4,   cost:28e9 },
+];
+
+// Loja: temas e efeitos cosméticos (comprados com Quantium)
+const SHOP_THEMES = [
+    { id: 'default', icon: '🌌', name: 'Padrão', desc: 'Visual clássico do jogo', cost: 0 },
+    { id: 'ocean',   icon: '🌊', name: 'Oceano', desc: 'Tons azul e ciano', cost: 6e6 },
+    { id: 'fire',    icon: '🔥', name: 'Inferno', desc: 'Tons vermelho e laranja', cost: 28e6 },
+    { id: 'forest',  icon: '🌲', name: 'Floresta', desc: 'Verde e esmeralda', cost: 1.2e8 },
+    { id: 'sunset',  icon: '🌅', name: 'Pôr do Sol', desc: 'Rosa e dourado', cost: 6e8 },
+];
+const SHOP_EFFECTS = [
+    { id: 'none',      icon: '➖', name: 'Nenhum', desc: 'Sem efeito extra', cost: 0 },
+    { id: 'particles', icon: '✨', name: 'Partículas', desc: 'Estrelinhas no clique', cost: 1.8e6 },
+    { id: 'glow',      icon: '💫', name: 'Brilho', desc: 'Aura no planeta', cost: 6e6 },
+    { id: 'trail',     icon: '🌠', name: 'Rastro', desc: 'Rastro ao clicar', cost: 28e6 },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const S = {
+    q: 0,
+    bld:  Object.fromEntries(ALL_BLD_IDS.map(id => [id, 0])),
+    clvl: 0,
+    perm: Object.fromEntries(ALL_PERM_IDS.map(id => [id, false])),
+    boostCode: 1,
+    shop: { themes: { default: true }, effects: { none: true }, activeTheme: 'default', activeEffect: 'none' },
+    level:        1,
+    rebirths:     0,
+    rebirthsL1:   0,
+    rebirthsL3:   0,
+    bestQ:        0,
+    master:       false,
+};
+let boost = { clickM:1, prodM:1, end:0, name:'', icon:'' };
+
+// ── STARS ─────────────────────────────────────────────────────────────────────
+(function() {
+    const cv = document.getElementById('stars');
+    const cx = cv.getContext('2d');
+    const stars = [];
+    let t = 0;
+
+    function resize() {
+        cv.width  = window.innerWidth;
+        cv.height = window.innerHeight;
+        stars.length = 0;
+        const n = Math.min(300, Math.floor(cv.width * cv.height / 4500));
+        for (let i = 0; i < n; i++) {
+            const sz = Math.random();
+            stars.push({
+                x: Math.random() * cv.width,
+                y: Math.random() * cv.height,
+                r: sz < .6 ? .35 : sz < .85 ? .75 : 1.3,
+                base: .12 + Math.random() * .55,
+                spd:  .3  + Math.random() * 1.3,
+                ph:   Math.random() * Math.PI * 2,
+                warm: Math.random() < .04,
+                cool: Math.random() < .04,
+            });
+        }
+    }
+
+    function draw() {
+        t += .014;
+        cx.clearRect(0, 0, cv.width, cv.height);
+        stars.forEach(s => {
+            const a = Math.max(.05, s.base + s.base * .7 * Math.sin(t * s.spd + s.ph));
+            cx.beginPath();
+            cx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            cx.fillStyle = s.warm ? `rgba(255,230,180,${a.toFixed(2)})` :
+                           s.cool ? `rgba(180,210,255,${a.toFixed(2)})` :
+                                    `rgba(255,255,255,${a.toFixed(2)})`;
+            cx.fill();
+        });
+        requestAnimationFrame(draw);
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+    draw();
+})();
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+const FMT_TIERS = [
+    [1e99, 'Dc'], [1e96, 'Nc'], [1e93, 'Tc'], [1e90, 'Qac'], [1e87, 'Oc'], [1e84, 'Spc'], [1e81, 'Sxc'],
+    [1e78, 'Qic'], [1e75, 'Qg'], [1e72, 'Qg'], [1e69, 'Vg'], [1e66, 'Ug'], [1e63, 'Dg'], [1e60, 'Nd'],
+    [1e57, 'Od'], [1e54, 'Sd'], [1e51, 'Sxd'],[1e48, 'Qid'],[1e45, 'Qad'],[1e42, 'Td'], [1e39, 'Dd'],
+    [1e36, 'Ud'], [1e33, 'De'], [1e30, 'No'], [1e27, 'Oc'], [1e24, 'Sp'],
+    [1e21, 'Sx'], [1e18, 'Qi'], [1e15, 'Qa'], [1e12, 'T'],
+    [1e9,  'B'],  [1e6,  'M'],  [1e3,  'K'],
+];
+function fmt(n) {
+    if (!isFinite(n) || n < 0) return '0';
+    for (const [lim, suf] of FMT_TIERS) {
+        if (n >= lim) return (n / lim).toFixed(2) + suf;
+    }
+    return Math.floor(n).toLocaleString('pt-BR');
+}
+
+function bldCost(b)   { return Math.floor(b.baseCost * Math.pow(b.mult, S.bld[b.id])); }
+function boostOn()    { return Date.now() < boost.end; }
+function rebirthMult(){ return 1 + S.rebirths; }
+function permMult()   { return Object.values(ALL_PERMS).flat().reduce((m,p) => S.perm[p.id] ? m*p.mult : m, 1); }
+function perSecBase() { return curBuildings().reduce((s,b) => s + S.bld[b.id]*b.baseProd, 0) * permMult(); }
+function perSec()     { return perSecBase() * (boostOn() ? boost.prodM : 1) * (S.boostCode || 1) * rebirthMult(); }
+function clickVal()   { return curClicks()[Math.min(S.clvl, curClicks().length-1)].mult * (boostOn() ? boost.clickM : 1) * (S.boostCode || 1) * rebirthMult(); }
+
+// ── SHOP ──────────────────────────────────────────────────────────────────────
+function openShop() {
+    document.getElementById('shop-overlay').classList.add('open');
+    renderShop();
+}
+function closeShop() {
+    document.getElementById('shop-overlay').classList.remove('open');
+}
+function shopOverlayClick(e) {
+    if (e.target.id === 'shop-overlay') closeShop();
+}
+function switchShopTab(tab) {
+    document.querySelectorAll('.shop-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    document.getElementById('shop-themes').classList.toggle('hidden', tab !== 'themes');
+    document.getElementById('shop-effects').classList.toggle('hidden', tab !== 'effects');
+}
+function renderShop() {
+    const q = S.q;
+    document.getElementById('shop-themes').innerHTML = SHOP_THEMES.map(t => {
+        const owned = S.shop.themes[t.id];
+        const equipped = S.shop.activeTheme === t.id;
+        const canBuy = !owned && t.cost > 0 && q >= t.cost;
+        return `<div class="shop-item ${equipped ? 'equipped' : ''}">
+            <span class="shop-item-icon">${t.icon}</span>
+            <div class="shop-item-info">
+                <div class="shop-item-name">${t.name}</div>
+                <div class="shop-item-desc">${t.desc}</div>
+            </div>
+            <span class="shop-item-cost">${t.cost === 0 ? 'Grátis' : fmt(t.cost) + ' Q'}</span>
+            <div class="shop-item-actions">
+                ${owned || t.cost === 0 ? `<button class="shop-item-btn equip" onclick="equipTheme('${t.id}')" ${equipped ? 'disabled' : ''}>${equipped ? '✓ Equipado' : 'Equipar'}</button>` : `<button class="shop-item-btn" onclick="buyShopTheme('${t.id}')" ${!canBuy ? 'disabled' : ''}>Comprar</button>`}
+            </div>
+        </div>`;
+    }).join('');
+    document.getElementById('shop-effects').innerHTML = SHOP_EFFECTS.map(e => {
+        const owned = S.shop.effects[e.id];
+        const equipped = S.shop.activeEffect === e.id;
+        const canBuy = !owned && e.cost > 0 && q >= e.cost;
+        return `<div class="shop-item ${equipped ? 'equipped' : ''}">
+            <span class="shop-item-icon">${e.icon}</span>
+            <div class="shop-item-info">
+                <div class="shop-item-name">${e.name}</div>
+                <div class="shop-item-desc">${e.desc}</div>
+            </div>
+            <span class="shop-item-cost">${e.cost === 0 ? 'Grátis' : fmt(e.cost) + ' Q'}</span>
+            <div class="shop-item-actions">
+                ${owned || e.cost === 0 ? `<button class="shop-item-btn equip" onclick="equipEffect('${e.id}')" ${equipped ? 'disabled' : ''}>${equipped ? '✓ Ativo' : 'Ativar'}</button>` : `<button class="shop-item-btn" onclick="buyShopEffect('${e.id}')" ${!canBuy ? 'disabled' : ''}>Comprar</button>`}
+            </div>
+        </div>`;
+    }).join('');
+}
+function buyShopTheme(id) {
+    const t = SHOP_THEMES.find(x => x.id === id);
+    if (!t || S.shop.themes[id] || t.cost === 0) return;
+    if (!S.master && S.q < t.cost) return;
+    if (!S.master) S.q -= t.cost;
+    S.shop.themes[id] = true;
+    save(); render(); renderShop();
+}
+function buyShopEffect(id) {
+    const e = SHOP_EFFECTS.find(x => x.id === id);
+    if (!e || S.shop.effects[id] || e.cost === 0) return;
+    if (!S.master && S.q < e.cost) return;
+    if (!S.master) S.q -= e.cost;
+    S.shop.effects[id] = true;
+    save(); render(); renderShop();
+}
+function equipTheme(id) {
+    if (!S.shop.themes[id] && SHOP_THEMES.find(t => t.id === id)?.cost !== 0) return;
+    S.shop.activeTheme = id;
+    applyShopTheme();
+    save(); renderShop();
+}
+function equipEffect(id) {
+    if (!S.shop.effects[id] && SHOP_EFFECTS.find(e => e.id === id)?.cost !== 0) return;
+    S.shop.activeEffect = id;
+    applyShopEffects();
+    save(); renderShop();
+}
+function applyShopTheme() {
+    document.body.classList.remove('shop-theme-ocean', 'shop-theme-fire', 'shop-theme-forest', 'shop-theme-sunset');
+    if (S.shop.activeTheme && S.shop.activeTheme !== 'default')
+        document.body.classList.add('shop-theme-' + S.shop.activeTheme);
+}
+function applyShopEffects() {
+    planetEl.classList.toggle('planet-glow-extra', S.shop.activeEffect === 'glow');
+}
+function spawnClickParticles(x, y) {
+    if (S.shop.activeEffect !== 'particles' && S.shop.activeEffect !== 'trail') return;
+    const container = document.getElementById('click-effects-container');
+    const isTrail = S.shop.activeEffect === 'trail';
+    const icons = ['✨', '⭐', '✦', '✧', '▪', '●'];
+    const count = isTrail ? 14 : 10;
+    for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'click-particle' + (isTrail ? ' trail' : '');
+        el.textContent = icons[i % icons.length];
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+        const dist = isTrail ? 25 + (i % 4) * 18 : 40 + Math.random() * 50;
+        const dx = Math.cos(angle) * dist * (0.6 + Math.random() * 0.8);
+        const dy = -30 - Math.random() * 60 - (isTrail ? i * 4 : 0);
+        const rot = (Math.random() - 0.5) * 180;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.setProperty('--dx', dx + 'px');
+        el.style.setProperty('--dy', dy + 'px');
+        el.style.setProperty('--rot', rot + 'deg');
+        el.style.animationDelay = (i * 0.02) + 's';
+        container.appendChild(el);
+        setTimeout(() => el.remove(), isTrail ? 900 : 1200);
+    }
+}
+
+// ── PLANET VISUAL ─────────────────────────────────────────────────────────────
+const planetEl = document.getElementById('planet');
+
+function updatePlanet() {
+    const clvl = Math.min(S.clvl, curClicks().length - 1);
+    const s = curClicks()[clvl];
+    planetEl.style.background = s.grad;
+    planetEl.style.boxShadow  =
+        `inset -14px -14px 40px rgba(0,0,0,.45),` +
+        `inset 8px 8px 22px rgba(255,255,255,.09),` +
+        `0 0 55px ${s.glow},` +
+        `0 0 110px ${s.glowFar}`;
+    document.documentElement.style.setProperty('--pc', s.color);
+    document.querySelectorAll('.orbit-r1,.orbit-r2').forEach(el => {
+        el.style.borderColor = s.color + '22';
+    });
+}
+
+// ── CLICK ─────────────────────────────────────────────────────────────────────
+planetEl.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const val = clickVal();
+    S.q += val;
+    spawnClickParticles(e.clientX, e.clientY);
+    const stages = curClicks();
+    const lvlIdx = Math.min(S.clvl, stages.length - 1);
+    const s   = stages[lvlIdx];
+    const el  = document.createElement('div');
+    el.className    = 'click-float';
+    el.textContent  = '+' + fmt(val);
+    el.style.cssText = `left:${e.clientX-22}px;top:${e.clientY-10}px;color:${s.color}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 870);
+    if (navigator.vibrate) navigator.vibrate(6);
+});
+
+// ── PURCHASES ─────────────────────────────────────────────────────────────────
+function buyBuilding(id) {
+    const b = curBuildings().find(x => x.id === id);
+    if (!b) return;
+    const c = bldCost(b);
+    if (!S.master && S.q < c) return;
+    if (!S.master) S.q -= c;
+    S.bld[id]++;
+    save(); render();
+}
+
+function buyClickUp(lvl) {
+    const stages = curClicks();
+    if (lvl <= S.clvl || lvl !== S.clvl + 1 || lvl >= stages.length) return;
+    const s = stages[lvl];
+    if (!S.master && S.q < s.cost) return;
+    if (!S.master) S.q -= s.cost;
+    S.clvl = lvl;
+    updatePlanet(); save(); render();
+}
+
+function buyPerm(id) {
+    const p = curPerms().find(x => x.id === id);
+    if (!p || S.perm[id]) return;
+    if (!S.master && S.q < p.cost) return;
+    if (!S.master) S.q -= p.cost;
+    S.perm[id] = true;
+    save(); render();
+}
+
+function activateBoost(id) {
+    const b = BOOSTS.find(x => x.id === id);
+    if (!b || boostOn()) return;
+    if (!S.master && S.q < b.cost) return;
+    if (!S.master) S.q -= b.cost;
+    boost = { clickM:b.clickM, prodM:b.prodM, end:Date.now()+b.dur*1000, name:b.name, icon:b.icon };
+    render();
+}
+
+// ── REBIRTH ───────────────────────────────────────────────────────────────────
+const REBIRTH_COSTS   = { 1: 1e21, 2: 1e24, 3: 1e30 }; // L3→L4: 1000× mais caro
+const LEVEL_NAMES     = { 1:'🌍 Nível 1', 2:'🌌 Nível 2', 3:'🌑 Nível 3', 4:'♾️ Nível 4' };
+const LEVEL_COLORS    = { 1:'#33d8ff', 2:'#c084fc', 3:'#f472b6', 4:'#fde047' };
+const LEVEL_UP_MSGS   = {
+    2: '🌌 NÍVEL 2 DESBLOQUEADO – Nova fase do universo!',
+    3: '🌑 NÍVEL 3 DESBLOQUEADO – A realidade se expande!',
+    4: '♾️ NÍVEL 4 DESBLOQUEADO – Limite do multiverso!',
+};
+
+function rebirthCost() {
+    if (S.level < 4) return REBIRTH_COSTS[S.level];
+    // L4 rebirths get progressively more expensive
+    const l4Rebirths = S.rebirths - 3; // rebirths done while in L4
+    return 1e30 * Math.pow(5, Math.max(0, l4Rebirths)); // base 1000× maior
+}
+function canRebirth() { return S.q >= rebirthCost() || S.master; }
+
+function doRebirth() {
+    if (!S.master && !canRebirth()) return;
+    let confirmMsg;
+    if (S.level === 1) {
+        if (S.rebirthsL1 === 0) {
+            confirmMsg =
+                `Primeiro Rebirth (Nível 1):\n` +
+                `Reset de Quantium, prédios, upgrades de clique e boosts temporários.\n` +
+                `Mantém upgrades permanentes e temas/efeitos.\n` +
+                `Ganho: Multiplicador global ×${rebirthMult() + 1}, permanecendo no Nível 1.\n\nContinuar?`;
+        } else {
+            confirmMsg =
+                `Segundo Rebirth (Nível 1 → Nível 2):\n` +
+                `Reset de Quantium, prédios, upgrades de clique e boosts temporários.\n` +
+                `Mantém upgrades permanentes e temas/efeitos.\n` +
+                `Ganho: Nível 2 + Multiplicador global ×${rebirthMult() + 1}.\n\nContinuar?`;
+        }
+    } else if (S.level === 2) {
+        confirmMsg =
+            `Rebirth (Nível 2 → Nível 3):\n` +
+            `Reset de Quantium, prédios, upgrades de clique e boosts.\n` +
+            `Você avança para o Nível 3 com Multiplicador ×${rebirthMult() + 1}.\n\nContinuar?`;
+    } else if (S.level === 3) {
+        if (S.rebirthsL3 === 0) {
+            confirmMsg =
+                `Rebirth (Nível 3 → volta ao Nível 1):\n` +
+                `Reset de Quantium, prédios, upgrades de clique e boosts.\n` +
+                `Você recomeça no Nível 1 com Multiplicador ×${rebirthMult() + 1}. Na próxima vez que chegar ao Nível 3, o rebirth levará ao Nível 4.\n\nContinuar?`;
+        } else {
+            confirmMsg =
+                `Rebirth (Nível 3 → Nível 4):\n` +
+                `Reset de Quantium, prédios, upgrades de clique e boosts.\n` +
+                `Você avança para o Nível 4 com Multiplicador ×${rebirthMult() + 1}.\n\nContinuar?`;
+        }
+    } else {
+        confirmMsg =
+            `Rebirth (Nível 4 → volta ao Nível 1):\n` +
+            `Reset de Quantium, prédios, upgrades de clique e boosts.\n` +
+            `Você recomeça no Nível 1 com Multiplicador ×${rebirthMult() + 1}.\n\nContinuar?`;
+    }
+    if (!confirm(confirmMsg)) return;
+
+    S.rebirths++;
+    if (S.level === 1) {
+        S.rebirthsL1++;
+        if (S.rebirthsL1 >= 2) {
+            S.level = 2;
+        }
+    } else if (S.level === 2) {
+        S.level = 3;
+    } else if (S.level === 3) {
+        if (S.rebirthsL3 === 0) {
+            S.level = 1;
+            S.rebirthsL3 = 1;
+        } else {
+            S.level = 4;
+            S.rebirthsL3 = 0;
+        }
+    } else {
+        S.level = 1;
+    }
+
+    // Reset de progresso numérico
+    S.q = 0;
+    ALL_BLD_IDS.forEach(id => S.bld[id] = 0);
+
+    // Ao ir para Nível 2, 3 ou 4: começar com Q/s automático (quantidades por nível)
+    const LEVEL_START_QPS = { 2: 2e6, 3: 2e12, 4: 2e18 }; // 2M/s, 2 tri/s, 2 quintilhões/s
+    if (S.level >= 2 && S.level <= 4 && LEVEL_START_QPS[S.level]) {
+        const targetPerSec = LEVEL_START_QPS[S.level];
+        const bldsNow = curBuildings();
+        const cheapest = bldsNow.reduce((m, b) => b.baseCost < m.baseCost ? b : m, bldsNow[0]);
+        const basePerEach = cheapest.baseProd * permMult() * (S.boostCode || 1) * rebirthMult();
+        let count = basePerEach > 0 ? Math.max(1, Math.round(targetPerSec / basePerEach)) : 1;
+        if (count > 1e6) count = 1e6;
+        S.bld[cheapest.id] = count;
+    }
+
+    S.clvl = 0;
+    boost = { clickM:1, prodM:1, end:0, name:'', icon:'' };
+    S.boostCode = 1;
+
+    updatePlanet();
+    save(); render();
+
+    if (S.level > 1) {
+        const msg = LEVEL_UP_MSGS[S.level];
+        const color = LEVEL_COLORS[S.level];
+        showBanner(msg, color);
+        showLevelUpPulse(color);
+    } else {
+        showBanner(`♻️ Rebirth #${S.rebirths} concluído! Recomeçando no Nível 1 com Multiplicador ×${rebirthMult()}.`, '#00ff88');
+    }
+}
+
+function showLevelUpPulse(color) {
+    planetEl.style.transition = 'box-shadow .2s';
+    planetEl.style.boxShadow = `inset -14px -14px 40px rgba(0,0,0,.45), 0 0 100px ${color}, 0 0 200px ${color}, 0 0 300px ${color}88`;
+    setTimeout(() => updatePlanet(), 1200);
+}
+
+function showBanner(text, color) {
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:700;
+        padding:12px 24px;background:rgba(0,0,0,.9);border:1px solid ${color};border-radius:16px;
+        color:${color};font-size:14px;font-weight:800;text-align:center;pointer-events:none;
+        animation:bannerFade 3.5s ease-out forwards;white-space:nowrap;
+        box-shadow:0 4px 20px rgba(0,0,0,.5),0 0 30px ${color}44;`;
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3600);
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+    const q  = S.q;
+    const ps = perSec();
+    const cv = clickVal();
+
+    S.bestQ = Math.max(S.bestQ, q);
+
+    document.getElementById('st-total').textContent  = fmt(q);
+    document.getElementById('st-persec').textContent = '+'+fmt(ps)+'/s';
+    document.getElementById('st-click').textContent  = '×'+fmt(cv);
+
+    renderLevelBar();
+    renderCU(); renderBuildings(); renderBoosts(); renderPerms(); renderRebirth();
+}
+
+function renderLevelBar() {
+    const el = document.getElementById('level-bar');
+    if (!el) return;
+    const color = LEVEL_COLORS[S.level] || '#33d8ff';
+    const rmult = rebirthMult();
+    const l1Cycle = S.level === 1 && S.rebirthsL1 > 0
+        ? `<span style="color:#33d8ff;font-weight:700;font-size:10px;"> &nbsp;(${S.rebirthsL1===1?'2º ciclo – pronto para liberar Nível 2':'ciclos completos'})</span>`
+        : '';
+    const l3Cycle = S.level === 3 && S.rebirthsL3 === 1
+        ? `<span style="color:#f472b6;font-weight:700;font-size:10px;"> &nbsp;(próximo rebirth → Nível 4)</span>`
+        : '';
+    el.innerHTML =
+        `<span style="color:${color};font-weight:800;">${LEVEL_NAMES[S.level]}</span>` +
+        l1Cycle + l3Cycle +
+        (S.rebirths > 0 ? `<span style="color:#00ff88;font-weight:700;"> &nbsp;♻️ ${S.rebirths} &nbsp;×${rmult}</span>` : '') +
+        (S.master ? `<span style="color:#fde047;font-weight:800;font-size:10px;"> &nbsp;⭐MASTER</span>` : '');
+}
+
+function renderRebirth() {
+    const el = document.getElementById('rebirth-panel');
+    if (!el) return;
+    el.style.display = '';
+    const cost = rebirthCost();
+    const can  = S.q >= cost || S.master;
+    const color = LEVEL_COLORS[S.level] || '#c084fc';
+    const nextLevel = Math.min(S.level + 1, 4);
+    const advancing = S.level < 4;
+    let descLine;
+    let btnLabel;
+    if (S.level === 1) {
+        if (S.rebirthsL1 === 0) {
+            descLine = `<span style="color:${color};">1º Rebirth: reseta progresso, mantém upgrades permanentes e aumenta o multiplicador global, permanecendo no Nível 1.</span>`;
+            btnLabel = 'Primeiro Rebirth (ficar no Nível 1)';
+        } else {
+            descLine = `<span style="color:${color};">2º Rebirth: libera o Nível 2, mantendo upgrades permanentes do Nível 1 ativos.</span>`;
+            btnLabel = 'Segundo Rebirth (ir para Nível 2)';
+        }
+    } else if (S.level === 2) {
+        descLine = `<span style="color:${color};">Avança para o Nível 3 com Mult ×${rebirthMult()+1}. Reset de Quantium, prédios, clique e boosts.</span>`;
+        btnLabel = 'Rebirth (ir para Nível 3)';
+    } else if (S.level === 3) {
+        if (S.rebirthsL3 === 0) {
+            descLine = `<span style="color:${color};">Volta ao Nível 1 com Mult ×${rebirthMult()+1}. Na próxima vez que chegar ao Nível 3, o rebirth levará ao Nível 4.</span>`;
+            btnLabel = 'Rebirth (voltar ao Nível 1)';
+        } else {
+            descLine = `<span style="color:${color};">Avança para o Nível 4 com Mult ×${rebirthMult()+1}. Reset de Quantium, prédios, clique e boosts.</span>`;
+            btnLabel = 'Rebirth (ir para Nível 4)';
+        }
+    } else {
+        descLine = `<span style="color:${color};">Volta ao Nível 1 com Mult ×${rebirthMult()+1}. Reset de Quantium, prédios, clique e boosts.</span>`;
+        btnLabel = 'Rebirth (voltar ao Nível 1)';
+    }
+    const mantemLine = S.level === 1
+        ? 'Mantém: upgrades permanentes, temas e efeitos.<br>'
+        : 'Mantém: multiplicador de rebirth, upgrades permanentes, temas e efeitos.<br>';
+    el.innerHTML = `
+        <div class="sec-title" style="color:${color}88;border-color:${color}22;">♻️ Rebirth</div>
+        <div style="font-size:9px;color:rgba(255,255,255,.42);line-height:1.5;padding:4px 2px;">
+            Reset: Quantium, prédios, upgrades de clique, boosts.<br>
+            ${mantemLine}
+            ${descLine}
+        </div>
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.55);padding:2px 2px 4px;">
+            Custo: <span style="color:${color};">${S.master?'GRÁTIS (MASTER)':fmt(cost)+' Q'}</span>
+            ${S.rebirths > 0 ? `&nbsp;·&nbsp;Atual: ×${rebirthMult()}` : ''}
+        </div>
+        <button onclick="doRebirth()" style="
+            width:100%;padding:10px;border-radius:13px;font-size:13px;font-weight:800;
+            font-family:inherit;cursor:pointer;transition:background .15s;
+            background:${can?'rgba(80,80,80,.22)':'rgba(255,255,255,.05)'};
+            border:1px solid ${can?color:'rgba(255,255,255,.1)'};
+            color:${can?color:'rgba(255,255,255,.28)'};">
+            ♻️ ${btnLabel}
+        </button>
+    `;
+}
+
+function renderCU() {
+    const stages = curClicks();
+    const clvl   = Math.min(S.clvl, stages.length - 1);
+    const cur    = stages[clvl];
+    document.getElementById('cu-grid').innerHTML = stages.map((s, i) => {
+        const owned  = i < clvl;
+        const active = i === clvl;
+        const next   = i === clvl + 1;
+        const canBuy = next && (S.q >= s.cost || S.master);
+
+        let cls = 'cu-card ', bdr = '', sub = '', oc = '';
+        if (owned)       { cls += 'cu-owned';  bdr = 'rgba(255,255,255,.18)'; sub = '✓'; }
+        else if (active) { cls += 'cu-active'; bdr = cur.color; sub = 'ATIVO'; }
+        else if (next)   { cls += canBuy ? 'cu-next' : 'cu-locked'; bdr = canBuy ? s.color : 'rgba(255,255,255,.10)'; sub = i > 0 ? (S.master?'MASTER':fmt(s.cost)) : ''; oc = canBuy ? `buyClickUp(${i})` : ''; }
+        else             { cls += 'cu-locked'; bdr = 'rgba(255,255,255,.07)'; sub = fmt(s.cost); }
+
+        const glow = active ? `box-shadow:0 0 16px ${cur.glow};` : '';
+        return `<div class="${cls}" style="border-color:${bdr};${glow}" ${oc ? `onclick="${oc}"` : ''}>
+            <div class="cu-mult">${fmt(s.mult)}×</div>
+            <div class="cu-sub">${sub}</div>
+        </div>`;
+    }).join('');
+}
+
+function renderBuildings() {
+    const q = S.q;
+    const color = LEVEL_COLORS[S.level] || '#33d8ff';
+    const bldCard = (b) => {
+        const can = q >= bldCost(b) || S.master;
+        return `<div class="building-card ${can?'':'b-off'}" onclick="buyBuilding('${b.id}')">
+            <div class="b-icon">${b.icon}</div>
+            <div>
+                <div class="b-name">${b.name}</div>
+                <div class="b-prod">${S.bld[b.id]>0?fmt(S.bld[b.id]*b.baseProd)+'/s':fmt(b.baseProd)+'/s ea.'}</div>
+            </div>
+            <div class="b-right">
+                <div class="b-count">${S.bld[b.id]}</div>
+                <div class="b-cost">${S.master?'MASTER':fmt(bldCost(b))+' Q'}</div>
+            </div>
+        </div>`;
+    };
+    document.getElementById('buildings-list').innerHTML =
+        `<div class="sec-title" style="color:${color}88;border-color:${color}22;margin-bottom:4px;">${LEVEL_NAMES[S.level]}</div>` +
+        curBuildings().map(bldCard).join('');
+}
+
+function renderBoosts() {
+    const on = boostOn();
+    const ac = document.getElementById('boost-active');
+    if (on) {
+        ac.classList.add('on');
+        document.getElementById('ba-name').textContent  = boost.icon + ' ' + boost.name;
+        document.getElementById('ba-timer').textContent = Math.max(0, (boost.end - Date.now()) / 1000).toFixed(1) + 's';
+    } else {
+        ac.classList.remove('on');
+    }
+    const q = S.q;
+    document.getElementById('boosts-list').innerHTML = BOOSTS.map(b => {
+        const isOn = on && boost.name === b.name;
+        const can  = !on && (q >= b.cost || S.master);
+        return `<div class="boost-card ${can?'':'bp-off'}" onclick="${can?`activateBoost('${b.id}')`:''}" >
+            <div class="bp-name">${b.icon} ${b.name}</div>
+            <div class="bp-desc">${b.desc}</div>
+            <div class="bp-cost c-gold">${isOn ? '⏳ Ativo' : (S.master?'MASTER':fmt(b.cost)+' Q')}</div>
+        </div>`;
+    }).join('');
+}
+
+function renderPerms() {
+    const q = S.q;
+    const color = LEVEL_COLORS[S.level] || '#33d8ff';
+    const permCard = (p) => {
+        const owned = S.perm[p.id];
+        const can   = !owned && (q >= p.cost || S.master);
+        const poc = can ? `buyPerm('${p.id}')` : '';
+        return `<div class="perm-card ${owned?'p-owned':''} ${!owned&&!can?'bp-off':''}" onclick="${poc}">
+            <div class="bp-name">${p.icon} ${p.name} ${owned?'✓':''}</div>
+            <div class="bp-desc">${p.desc}</div>
+            <div class="bp-cost c-cyan">${owned?'Comprado':(S.master&&!owned?'MASTER':fmt(p.cost)+' Q')}</div>
+        </div>`;
+    };
+    document.getElementById('perm-list').innerHTML =
+        `<div class="sec-title" style="color:${color}88;border-color:${color}22;margin-bottom:4px;">${LEVEL_NAMES[S.level]}</div>` +
+        curPerms().map(permCard).join('');
+}
+
+const SK = 'idlePlanetV3';
+function save() {
+    try {
+        localStorage.setItem(SK, JSON.stringify({
+            q: S.q, bld: S.bld, clvl: S.clvl, perm: S.perm, boostCode: S.boostCode, shop: S.shop,
+            level: S.level, rebirths: S.rebirths, rebirthsL1: S.rebirthsL1, rebirthsL3: S.rebirthsL3, bestQ: S.bestQ, master: S.master, ts: Date.now()
+        }));
+    } catch(e) {}
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SK));
+        if (!d) return;
+        S.q    = d.q    || 0;
+        S.clvl = Math.min(d.clvl || 0, (curClicks().length) - 1);
+        S.bld  = { ...S.bld,  ...(d.bld  || {}) };
+        S.perm = { ...S.perm, ...(d.perm || {}) };
+        S.boostCode = Math.max(1, parseInt(d.boostCode, 10) || 1);
+        S.level    = d.level    || 1;
+        S.rebirths = d.rebirths || 0;
+        S.bestQ    = d.bestQ    || 0;
+        S.master   = d.master   || false;
+        S.rebirthsL1 = d.rebirthsL1 || 0;
+        S.rebirthsL3 = d.rebirthsL3 || 0;
+        if (d.shop) {
+            S.shop.themes = { ...S.shop.themes, ...d.shop.themes };
+            S.shop.effects = { ...S.shop.effects, ...d.shop.effects };
+            if (d.shop.activeTheme) S.shop.activeTheme = d.shop.activeTheme;
+            if (d.shop.activeEffect) S.shop.activeEffect = d.shop.activeEffect;
+        }
+        applyShopTheme();
+        applyShopEffects();
+        const OFFLINE_MAX_SEC = 300; // máx. 5 minutos de ganho offline
+        const off = Math.min((Date.now() - (d.ts || 0)) / 1000, OFFLINE_MAX_SEC);
+        S.q += perSecBase() * off * (S.boostCode || 1) * rebirthMult();
+    } catch(e) {}
+}
+
+// ── THEME ─────────────────────────────────────────────────────────────────────
+let isDark = localStorage.getItem('idledark') !== '0';
+function applyTheme() {
+    document.body.classList.toggle('light', !isDark);
+    document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
+}
+function toggleTheme() {
+    isDark = !isDark;
+    localStorage.setItem('idledark', isDark ? '1' : '0');
+    applyTheme();
+}
+
+// ── GAME LOOP ─────────────────────────────────────────────────────────────────
+let last = performance.now();
+function loop(now) {
+    const dt = Math.min((now - last) / 1000, .5);
+    last = now;
+    S.q += perSec() * dt;
+    if (!boostOn() && boost.end > 0) boost = { clickM:1, prodM:1, end:0, name:'', icon:'' };
+    requestAnimationFrame(loop);
+}
+
+// ── CHEAT SYSTEM ─────────────────────────────────────────────────────────────
+let persecClicks = 0;
+let persecTimer  = null;
+
+function persecClick() {
+    persecClicks++;
+    // light up pips
+    for (let i = 0; i < 5; i++) {
+        document.getElementById('pip' + i).classList.toggle('lit', i < persecClicks);
+    }
+    clearTimeout(persecTimer);
+    if (persecClicks >= 5) {
+        persecClicks = 0;
+        resetPips();
+        openCheat();
+        return;
+    }
+    persecTimer = setTimeout(() => { persecClicks = 0; resetPips(); }, 3000);
+}
+
+function resetPips() {
+    for (let i = 0; i < 5; i++) document.getElementById('pip' + i).classList.remove('lit');
+}
+
+function openCheat() {
+    document.getElementById('cheat-overlay').classList.add('open');
+    document.getElementById('cheat-input').value = '';
+    document.getElementById('cheat-msg').textContent = '';
+    document.getElementById('cheat-msg').className = 'cheat-msg';
+    document.getElementById('admin-list').classList.remove('visible');
+    setTimeout(() => document.getElementById('cheat-input').focus(), 80);
+}
+
+function closeCheat() {
+    document.getElementById('cheat-overlay').classList.remove('open');
+}
+
+function cheatOverlayClick(e) {
+    if (e.target === document.getElementById('cheat-overlay')) closeCheat();
+}
+
+function applyCode() {
+    const raw = document.getElementById('cheat-input').value.trim().toLowerCase();
+    document.getElementById('cheat-input').value = '';
+    runCode(raw);
+}
+
+function runCode(raw) {
+    const msgEl   = document.getElementById('cheat-msg');
+    const listEl  = document.getElementById('admin-list');
+
+    function ok(txt)  { msgEl.textContent = '✅ ' + txt; msgEl.className = 'cheat-msg ok';  listEl.classList.remove('visible'); }
+    function err(txt) { msgEl.textContent = '❌ ' + txt; msgEl.className = 'cheat-msg err'; listEl.classList.remove('visible'); }
+
+    // dominioX = X geradores do melhor do nível atual
+    const dominioMatch = raw.match(/^dominio(\d+)$/);
+    if (dominioMatch) {
+        const n = Math.min(999999, parseInt(dominioMatch[1], 10));
+        if (n < 1) { err('Use dominioX com X > 0 (ex: dominio5).'); return; }
+        const blds = curBuildings();
+        const best = blds[blds.length - 1];
+        S.bld[best.id] += n;
+        ok(n + '× ' + best.icon + ' ' + best.name + ' adicionados!');
+        save(); render();
+        return;
+    }
+
+    // boostX = multiplicador indefinido
+    const boostMatch = raw.match(/^boost(\d+)$/);
+    if (boostMatch) {
+        const n = parseInt(boostMatch[1], 10);
+        if (n <= 0) { err('Use boostX com X ≥ 1 (ex: boost10 ou boost1 para normal).'); return; }
+        S.boostCode = Math.min(999999, n);
+        if (n === 1) { ok('Boost removido. Tudo no normal (×1).'); }
+        else { ok('Boost ×' + S.boostCode + ' ativo (indefinido). Use boost1 para tirar.'); }
+        save(); render();
+        return;
+    }
+
+    switch (raw) {
+
+        case 'master': {
+            S.master = !S.master;
+            save(); render();
+            if (S.master) {
+                ok('Modo Master ativado – todas as compras são liberadas sem custo!');
+            } else {
+                ok('Modo Master desativado. Voltando ao modo normal.');
+            }
+            break;
+        }
+
+        case 'gabriel': {
+            boost = { clickM: 1, prodM: 400, end: Date.now() + 30000, name: 'Modo Gabriel', icon: '🔥' };
+            ok('400× produção ativado por 30s!');
+            render();
+            break;
+        }
+
+        case 'felipe': {
+            const blds = curBuildings();
+            const best = blds[blds.length - 1];
+            S.bld[best.id] += 2;
+            ok('2× ' + best.icon + ' ' + best.name + ' adicionados!');
+            save(); render();
+            break;
+        }
+
+        case 'admin': {
+            msgEl.textContent = '📋 Todos os códigos disponíveis:';
+            msgEl.className   = 'cheat-msg inf';
+            listEl.classList.add('visible');
+            break;
+        }
+
+        case 'reset': {
+            if (!confirm('Tem certeza que quer resetar o jogo? Todo o progresso será perdido!')) break;
+            localStorage.removeItem(SK);
+            location.reload();
+            break;
+        }
+
+        default:
+            err('Código inválido.');
+    }
+}
+
+// ── BOOT ─────────────────────────────────────────────────────────────────────
+load();
+updatePlanet();
+applyTheme();
+applyShopTheme();
+applyShopEffects();
+render();
+requestAnimationFrame(loop);
+setInterval(render, 200);
+setInterval(save,   5000);
+</script>
+</body>
+</html>

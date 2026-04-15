@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Pong — WebJogos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset & base ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Outfit',sans-serif}
+
+/* ── Theme CSS variables ── */
+body{
+  --bg:#060810;
+  --bg2:#0d1020;
+  --pad-player:#00f5ff;
+  --pad-cpu:#ff3c78;
+  --ball:#ffffff;
+  --text:#e8f0ff;
+  --muted:#5a6080;
+  --accent:#00f5ff;
+  --accent2:#ff3c78;
+  --glow-player:rgba(0,245,255,.55);
+  --glow-cpu:rgba(255,60,120,.55);
+  --glow-ball:rgba(255,255,255,.6);
+  --net:rgba(255,255,255,.12);
+  --ui-on-bg:rgba(232,240,255,.85);
+  --ui-border:rgba(255,255,255,.18);
+  --ui-border-hover:rgba(255,255,255,.32);
+  --ui-surface:rgba(255,255,255,.08);
+  --ui-surface-hover:rgba(255,255,255,.14);
+  --hud-pill-bg:rgba(0,0,0,.5);
+  --hud-pill-border:rgba(255,255,255,.22);
+  --hud-pill-shadow:rgba(0,0,0,.45);
+  background:var(--bg);
+  color:var(--text);
+  transition:background .4s,color .4s;
+}
+body.light-ui{
+  --ui-on-bg:rgba(20,22,28,.88);
+  --ui-border:rgba(20,22,28,.2);
+  --ui-border-hover:rgba(20,22,28,.35);
+  --ui-surface:rgba(255,255,255,.65);
+  --ui-surface-hover:rgba(255,255,255,.85);
+  --hud-pill-bg:rgba(255,255,255,.82);
+  --hud-pill-border:rgba(20,22,28,.12);
+  --hud-pill-shadow:rgba(0,0,0,.12);
+}
+body.light-ui .setup-card{
+  background:rgba(255,255,255,.72);
+  border-color:rgba(20,22,28,.1);
+  box-shadow:0 20px 60px rgba(0,0,0,.12),0 0 0 1px rgba(20,22,28,.06) inset;
+}
+body.light-ui .seg-btn{
+  background:rgba(255,255,255,.9);
+  border-color:rgba(20,22,28,.12);
+  color:var(--muted);
+}
+body.light-ui .seg-btn:hover{border-color:rgba(20,22,28,.22);color:var(--text)}
+body.light-ui .seg-btn.active{
+  background:rgba(0,0,0,.05);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+body.light-ui .text-input{
+  background:rgba(255,255,255,.95);
+  border-color:rgba(20,22,28,.15);
+}
+body.light-ui input[type=range]{background:rgba(20,22,28,.12)}
+
+/* ── Back button ── */
+.back-btn{
+  position:fixed;z-index:100;
+  top:max(.75rem, env(safe-area-inset-top));
+  left:max(.75rem, env(safe-area-inset-left));
+  display:inline-flex;align-items:center;gap:.35rem;
+  font-family:'Outfit',sans-serif;font-size:.8rem;font-weight:600;
+  color:var(--ui-on-bg, rgba(232,240,255,.75));text-decoration:none;
+  padding:.4rem .85rem;border-radius:99px;
+  border:1px solid var(--ui-border, rgba(255,255,255,.18));
+  background:var(--ui-surface, rgba(255,255,255,.08));
+  backdrop-filter:blur(10px);
+  transition:color .2s,border-color .2s,background .2s,left .2s,right .2s;
+}
+.back-btn:hover{color:var(--text);border-color:var(--ui-border-hover, rgba(255,255,255,.35));background:var(--ui-surface-hover, rgba(255,255,255,.14))}
+/* Voltar só na tela inicial */
+body.in-game .back-btn{display:none}
+
+/* ── Screens ── */
+.screen{
+  position:fixed;inset:0;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:1rem;
+  animation:fadeIn .25s ease;
+}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══════════════════════ SETUP SCREEN ══════════════════════ */
+#setup{
+  overflow-y:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch;
+  padding-top:max(4rem, calc(2.5rem + env(safe-area-inset-top)));
+  padding-bottom:max(2rem, env(safe-area-inset-bottom));
+  padding-left:max(1rem, env(safe-area-inset-left));
+  padding-right:max(1rem, env(safe-area-inset-right));
+}
+
+.setup-logo{
+  font-family:'Orbitron',sans-serif;font-size:clamp(2.2rem,9vw,4rem);
+  font-weight:900;letter-spacing:.08em;text-align:center;
+  color:var(--accent);
+  text-shadow:0 0 30px var(--glow-player),0 0 60px var(--glow-player);
+  margin-bottom:.2rem;
+}
+.setup-sub{
+  font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);text-align:center;margin-bottom:2rem;
+}
+
+.setup-card{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:1.25rem;padding:1.5rem;
+  width:100%;max-width:480px;
+  display:flex;flex-direction:column;gap:1.25rem;
+  box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(0,245,255,.04) inset;
+  backdrop-filter:blur(20px);
+}
+
+.field{display:flex;flex-direction:column;gap:.4rem}
+.field label{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+.text-input{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  border-radius:.65rem;padding:.65rem .9rem;
+  font-family:'Outfit',sans-serif;font-size:.95rem;color:var(--text);outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.text-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,245,255,.15)}
+.text-input::placeholder{color:var(--muted)}
+
+/* Segment buttons */
+.seg-group{display:flex;gap:.35rem;flex-wrap:wrap}
+.seg-btn{
+  flex:1;min-width:60px;padding:.55rem .5rem;
+  border-radius:.6rem;border:1.5px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.05);
+  color:var(--muted);font-family:'Outfit',sans-serif;font-size:.82rem;font-weight:600;
+  cursor:pointer;transition:all .15s;text-align:center;white-space:nowrap;
+}
+.seg-btn:hover{border-color:rgba(255,255,255,.28);color:var(--text)}
+.seg-btn.active{border-color:var(--accent);background:rgba(0,245,255,.1);color:var(--accent)}
+
+/* Theme swatches */
+.theme-grid{display:flex;gap:.5rem;flex-wrap:wrap}
+.theme-swatch{
+  display:flex;flex-direction:column;align-items:center;gap:.3rem;cursor:pointer;
+}
+.swatch-ring{
+  width:36px;height:36px;border-radius:50%;border:2px solid transparent;
+  transition:transform .15s,border-color .15s;
+  display:flex;align-items:center;justify-content:center;
+}
+.swatch-ring:hover{transform:scale(1.1)}
+.swatch-ring.active{border-color:rgba(255,255,255,.8);transform:scale(1.12)}
+.swatch-inner{width:26px;height:26px;border-radius:50%}
+.swatch-label{font-size:.62rem;color:var(--muted);text-align:center;white-space:nowrap}
+
+/* Color customization */
+.color-row{display:flex;gap:.6rem;flex-wrap:wrap}
+.color-field{display:flex;flex-direction:column;align-items:center;gap:.3rem;flex:1;min-width:70px}
+.color-field label{font-size:.65rem;color:var(--muted);text-align:center}
+.color-field input[type=color]{
+  width:44px;height:36px;border:none;background:none;cursor:pointer;
+  border-radius:.5rem;overflow:hidden;padding:0;
+}
+.color-field input[type=color]::-webkit-color-swatch-wrapper{padding:0;border-radius:.4rem}
+.color-field input[type=color]::-webkit-color-swatch{border:none;border-radius:.4rem}
+
+/* Points row */
+.points-options{display:flex;gap:.35rem;flex-wrap:wrap}
+
+/* Slider */
+.slider-wrap{display:flex;align-items:center;gap:.75rem}
+.slider-val{font-family:'Orbitron',sans-serif;font-size:.85rem;font-weight:700;
+  color:var(--accent);min-width:2.5rem;text-align:center;background:rgba(0,245,255,.08);
+  border-radius:.4rem;padding:.2rem .4rem}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:99px;
+  background:rgba(255,255,255,.12);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);cursor:pointer;
+  box-shadow:0 0 8px var(--glow-player);
+  transition:transform .1s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+
+/* Collapse toggle */
+.collapse-toggle{
+  display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+  padding:.5rem 0;border-top:1px solid rgba(255,255,255,.07);
+  font-size:.78rem;font-weight:600;color:var(--muted);
+  transition:color .15s;user-select:none;
+}
+.collapse-toggle:hover{color:var(--text)}
+.collapse-body{display:none;padding-top:.75rem}
+.collapse-body.open{display:flex;flex-direction:column;gap:.75rem}
+.chevron{font-size:.7rem;transition:transform .2s}
+.chevron.open{transform:rotate(180deg)}
+
+/* Play button */
+.play-btn{
+  padding:.9rem;border-radius:.85rem;border:none;cursor:pointer;
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.08em;
+  background:linear-gradient(135deg,rgba(0,180,220,.9),rgba(0,245,255,1));
+  color:#060810;
+  box-shadow:0 4px 24px var(--glow-player);
+  transition:filter .15s,transform .12s,box-shadow .15s;
+}
+.play-btn:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 6px 32px var(--glow-player)}
+.play-btn:active{transform:scale(.97)}
+
+.reset-btn{
+  font-size:.78rem;text-align:center;color:var(--muted);background:none;border:none;
+  cursor:pointer;padding:.3rem;transition:color .15s;font-family:'Outfit',sans-serif;
+}
+.reset-btn:hover{color:var(--text)}
+
+/* Divider */
+.divider{height:1px;background:rgba(255,255,255,.08)}
+
+/* ══════════════════════ GAME SCREEN ══════════════════════ */
+#gameWrap{padding:0;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-tap-highlight-color:transparent}
+body:not(.coarse-ui) #gameCanvas{cursor:crosshair}
+body.coarse-ui #gameCanvas{cursor:none}
+
+/* HUD overlay */
+.hud{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding-top:max(.75rem, env(safe-area-inset-top));
+  padding-left:max(1rem, env(safe-area-inset-left));
+  padding-right:max(1rem, env(safe-area-inset-right));
+  padding-bottom:.35rem;
+  pointer-events:none;z-index:2;
+}
+.hud-player{display:flex;flex-direction:column;gap:.15rem;min-width:0;flex:1;max-width:38%}
+.hud-player.hud-right{align-items:flex-end;text-align:right}
+.hud-name{
+  font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);opacity:.85;
+}
+.hud-score{
+  font-family:'Orbitron',sans-serif;font-size:clamp(1.8rem,6vw,2.8rem);
+  font-weight:900;line-height:1;
+}
+.hud-score.player{color:var(--pad-player);text-shadow:0 0 20px var(--glow-player)}
+.hud-score.cpu{color:var(--pad-cpu);text-shadow:0 0 20px var(--glow-cpu)}
+/* Meta do jogo: centralizado na tela, discreto */
+.hud-center{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  top:max(.65rem, env(safe-area-inset-top));
+  display:flex;flex-direction:column;align-items:center;gap:.12rem;
+  text-align:center;
+  width:max-content;
+  max-width:min(52vw, 220px);
+  pointer-events:none;
+}
+.hud-mode{
+  font-family:'Outfit',sans-serif;
+  font-size:.58rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);opacity:.72;line-height:1.25;
+}
+.hud-set{
+  font-family:'Outfit',sans-serif;
+  font-size:.52rem;font-weight:500;letter-spacing:.06em;
+  color:var(--muted);opacity:.55;line-height:1.2;
+}
+
+.pause-btn-hud{
+  position:absolute;z-index:3;
+  bottom:max(.75rem, env(safe-area-inset-bottom));
+  right:max(.75rem, env(safe-area-inset-right));
+  width:min(52px, 12vw);height:min(52px, 12vw);min-width:44px;min-height:44px;
+  padding:0;cursor:pointer;color:var(--ui-on-bg);
+  background:var(--ui-surface);border:1px solid var(--ui-border);
+  border-radius:.65rem;
+  backdrop-filter:blur(10px);
+  transition:background .15s,border-color .15s,transform .1s;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:all;
+}
+.pause-btn-hud:hover{background:var(--ui-surface-hover);border-color:var(--ui-border-hover)}
+.pause-btn-hud:active{transform:scale(.94)}
+.pause-bars{display:flex;align-items:center;justify-content:center;gap:5px;height:100%}
+.pause-bars i{display:block;width:5px;height:clamp(16px, 5vw, 22px);background:currentColor;border-radius:1px}
+.pause-play{
+  display:none;width:0;height:0;margin-left:3px;
+  border-style:solid;border-width:9px 0 9px 14px;
+  border-color:transparent transparent transparent currentColor;
+}
+.pause-btn-hud.is-paused .pause-bars{display:none}
+.pause-btn-hud.is-paused .pause-play{display:block}
+
+/* ── Overlay (pause / end) ── */
+.overlay{
+  position:absolute;inset:0;z-index:10;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;
+  background:rgba(6,8,16,.82);backdrop-filter:blur(12px);
+  animation:fadeIn .2s ease;
+}
+.overlay.active{display:flex}
+.overlay-title{
+  font-family:'Orbitron',sans-serif;
+  font-size:clamp(1.8rem,6vw,3rem);font-weight:900;letter-spacing:.06em;
+  text-align:center;
+}
+.overlay-sub{font-size:.88rem;color:var(--muted);text-align:center;line-height:1.6}
+.overlay-score{
+  font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;
+  letter-spacing:.12em;
+}
+.overlay-btns{display:flex;gap:.65rem;flex-wrap:wrap;justify-content:center}
+.o-btn{
+  padding:.7rem 1.6rem;border-radius:.7rem;border:none;cursor:pointer;
+  font-family:'Orbitron',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.06em;
+  transition:filter .15s,transform .1s;
+}
+.o-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.o-btn:active{transform:scale(.96)}
+.o-btn-primary{background:linear-gradient(135deg,rgba(0,180,220,.9),var(--accent));color:#060810;box-shadow:0 4px 18px var(--glow-player)}
+.o-btn-ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:var(--text)}
+
+/* ══════════════════════ THEME VARIANTS ══════════════════════ */
+body.theme-retro{
+  --bg:#0a0800;--bg2:#140e00;
+  --pad-player:#ffe566;--pad-cpu:#ff8c3a;--ball:#fff8e0;
+  --accent:#ffe566;--accent2:#ff8c3a;
+  --glow-player:rgba(255,229,102,.5);--glow-cpu:rgba(255,140,58,.5);--glow-ball:rgba(255,248,224,.5);
+  --net:rgba(255,229,102,.1);--muted:#6a5a30;--text:#fff8e0;
+}
+body.theme-matrix{
+  --bg:#000a04;--bg2:#001408;
+  --pad-player:#00ff41;--pad-cpu:#00cc33;--ball:#00ff41;
+  --accent:#00ff41;--accent2:#00cc33;
+  --glow-player:rgba(0,255,65,.55);--glow-cpu:rgba(0,204,51,.4);--glow-ball:rgba(0,255,65,.5);
+  --net:rgba(0,255,65,.08);--muted:#1a4a1f;--text:#b0ffb8;
+}
+body.theme-sunset{
+  --bg:#0e050a;--bg2:#1a0810;
+  --pad-player:#ff6b6b;--pad-cpu:#ffd166;--ball:#ffffff;
+  --accent:#ff6b6b;--accent2:#ffd166;
+  --glow-player:rgba(255,107,107,.55);--glow-cpu:rgba(255,209,102,.5);--glow-ball:rgba(255,255,255,.5);
+  --net:rgba(255,107,107,.1);--muted:#6a3a3a;--text:#ffe8e8;
+}
+body.theme-minimal{
+  --bg:#ffffff;--bg2:#f4f4f6;
+  --pad-player:#1a1a2e;--pad-cpu:#1a1a2e;--ball:#1a1a2e;
+  --accent:#1a1a2e;--accent2:#444466;
+  --glow-player:rgba(26,26,46,.2);--glow-cpu:rgba(26,26,46,.2);--glow-ball:rgba(26,26,46,.2);
+  --net:rgba(26,26,46,.15);--muted:#888;--text:#1a1a2e;
+}
+
+/* ══════════════════════ AVISO INICIAL (CELULAR) — vermelho, centro ══════════════════════ */
+.mobile-start-hint{
+  display:none;
+  position:absolute;
+  inset:0;
+  z-index:15;
+  align-items:center;
+  justify-content:center;
+  padding:max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background:rgba(0,0,0,.72);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  pointer-events:all;
+}
+.mobile-start-hint.active{display:flex}
+.mobile-start-hint__box{
+  width:100%;
+  max-width:min(92vw, 360px);
+  padding:1.2rem 1.4rem 1.35rem;
+  border-radius:1.1rem;
+  background:linear-gradient(165deg, #420c0c 0%, #1c0404 55%, #120202 100%);
+  border:2px solid #ff1a1a;
+  box-shadow:
+    0 0 0 1px rgba(255,100,100,.4) inset,
+    0 0 56px rgba(255,0,0,.45),
+    0 16px 48px rgba(0,0,0,.65);
+  text-align:center;
+}
+.mobile-start-hint__title{
+  font-family:'Orbitron',sans-serif;
+  font-size:clamp(.72rem, 3.2vw, .88rem);
+  font-weight:900;
+  letter-spacing:.22em;
+  color:#ff2b2b;
+  margin-bottom:.55rem;
+  text-shadow:0 0 24px rgba(255,40,40,.9);
+}
+.mobile-start-hint__text{
+  font-family:'Outfit',sans-serif;
+  font-size:clamp(.86rem, 3.9vw, 1.02rem);
+  font-weight:700;
+  line-height:1.5;
+  color:#ffd5d5;
+  text-shadow:0 1px 0 rgba(0,0,0,.4);
+}
+.mobile-start-hint__wait{
+  margin-top:.75rem;
+  font-size:clamp(.68rem, 3.1vw, .78rem);
+  font-weight:600;
+  letter-spacing:.06em;
+  color:#ff6b6b;
+  opacity:.95;
+}
+</style>
+</head>
+<body>
+
+<a class="back-btn" href="index.html">← Voltar</a>
+
+<!-- ══════════ SETUP SCREEN ══════════ -->
+<div class="screen active" id="setup">
+  <div class="setup-logo">PONG</div>
+  <div class="setup-sub">vs Inteligência Artificial</div>
+
+  <div class="setup-card">
+
+    <!-- Name -->
+    <div class="field">
+      <label>Seu nome</label>
+      <input class="text-input" id="playerName" type="text" placeholder="Jogador" maxlength="16"/>
+    </div>
+
+    <!-- Difficulty -->
+    <div class="field">
+      <label>Dificuldade da IA</label>
+      <div class="seg-group" id="diffGroup">
+        <button class="seg-btn" data-diff="easy">😴 Fácil</button>
+        <button class="seg-btn active" data-diff="medium">😐 Médio</button>
+        <button class="seg-btn" data-diff="hard">😤 Difícil</button>
+        <button class="seg-btn" data-diff="extreme">💀 Extremo</button>
+      </div>
+    </div>
+
+    <!-- Game mode -->
+    <div class="field">
+      <label>Modo de jogo</label>
+      <div class="seg-group" id="modeGroup">
+        <button class="seg-btn active" data-mode="points">🎯 Por Pontos</button>
+        <button class="seg-btn" data-mode="bestof">🏆 Melhor de</button>
+      </div>
+      <div id="pointsOptions" style="margin-top:.5rem">
+        <div class="seg-group" id="pointsGroup">
+          <button class="seg-btn" data-pts="5">5</button>
+          <button class="seg-btn active" data-pts="7">7</button>
+          <button class="seg-btn" data-pts="11">11</button>
+          <button class="seg-btn" data-pts="15">15</button>
+        </div>
+      </div>
+      <div id="bestofOptions" style="margin-top:.5rem;display:none">
+        <div class="seg-group" id="bestofGroup">
+          <button class="seg-btn active" data-bo="3">Melhor de 3</button>
+          <button class="seg-btn" data-bo="5">Melhor de 5</button>
+          <button class="seg-btn" data-bo="7">Melhor de 7</button>
+        </div>
+        <div style="font-size:.68rem;color:var(--muted);margin-top:.4rem">Cada set = primeiro a 5 pontos</div>
+      </div>
+    </div>
+
+    <!-- Ball speed -->
+    <div class="field">
+      <label>Velocidade da bola</label>
+      <div class="slider-wrap">
+        <span style="font-size:.75rem;color:var(--muted)">🐢</span>
+        <input type="range" id="speedSlider" min="1" max="3" step="1" value="2"/>
+        <span style="font-size:.75rem;color:var(--muted)">🚀</span>
+        <div class="slider-val" id="speedVal">Normal</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Themes -->
+    <div class="field">
+      <label>Tema</label>
+      <div class="theme-grid" id="themeGrid"></div>
+    </div>
+
+    <!-- Custom colors -->
+    <div>
+      <div class="collapse-toggle" id="colorToggle">
+        <span>🎨 Personalizar cores</span>
+        <span class="chevron" id="chevron">▼</span>
+      </div>
+      <div class="collapse-body" id="colorBody">
+        <div class="color-row">
+          <div class="color-field">
+            <label>Fundo</label>
+            <input type="color" id="cBg" value="#060810"/>
+          </div>
+          <div class="color-field">
+            <label>Sua raquete</label>
+            <input type="color" id="cPlayer" value="#00f5ff"/>
+          </div>
+          <div class="color-field">
+            <label>Raquete IA</label>
+            <input type="color" id="cCpu" value="#ff3c78"/>
+          </div>
+          <div class="color-field">
+            <label>Bola</label>
+            <input type="color" id="cBall" value="#ffffff"/>
+          </div>
+        </div>
+        <div class="field" style="margin-top:.35rem">
+          <label>Brilho / Glow</label>
+          <div class="slider-wrap">
+            <span style="font-size:.75rem;color:var(--muted)">⬛</span>
+            <input type="range" id="glowSlider" min="0" max="100" value="60"/>
+            <span style="font-size:.75rem;color:var(--muted)">✨</span>
+            <div class="slider-val" id="glowVal">60</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="play-btn" id="playBtn">▶ JOGAR</button>
+    <button class="reset-btn" id="resetBtn">↺ Restaurar padrões</button>
+  </div>
+</div>
+
+<!-- ══════════ GAME SCREEN ══════════ -->
+<div class="screen" id="gameWrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-player">
+      <div class="hud-name" id="hudPlayerName">Jogador</div>
+      <div class="hud-score player" id="hudScorePlayer">0</div>
+    </div>
+    <div class="hud-center">
+      <div class="hud-mode" id="hudMode">7 PONTOS</div>
+      <div class="hud-set" id="hudSet"></div>
+    </div>
+    <div class="hud-player hud-right">
+      <div class="hud-name">CPU</div>
+      <div class="hud-score cpu" id="hudScoreCpu">0</div>
+    </div>
+  </div>
+
+  <div class="mobile-start-hint" id="mobileStartHint" role="alertdialog" aria-modal="true" aria-labelledby="mobileStartTitle mobileStartText">
+    <div class="mobile-start-hint__box">
+      <div class="mobile-start-hint__title" id="mobileStartTitle">ATENÇÃO</div>
+      <p class="mobile-start-hint__text" id="mobileStartText">Deslize o dedo na <strong style="color:#fff">metade esquerda</strong> da tela — a sua raquete acompanha o movimento com suavidade.</p>
+      <div class="mobile-start-hint__wait">O jogo só começa quando este aviso sumir (~2 segundos).</div>
+    </div>
+  </div>
+  <button type="button" class="pause-btn-hud is-playing" id="pauseHudBtn" aria-label="Pausar">
+    <span class="pause-bars" aria-hidden="true"><i></i><i></i></span>
+    <span class="pause-play" aria-hidden="true"></span>
+  </button>
+
+  <!-- Pause overlay -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="overlay-title" style="color:var(--accent)">PAUSADO</div>
+    <div class="overlay-sub">Pressione Espaço ou toque para continuar</div>
+    <div class="overlay-btns">
+      <button class="o-btn o-btn-primary" id="resumeBtn">▶ Continuar</button>
+      <button class="o-btn o-btn-ghost" id="pauseMenuBtn">⚙ Menu</button>
+    </div>
+  </div>
+
+  <!-- End overlay -->
+  <div class="overlay" id="endOverlay">
+    <div class="overlay-title" id="endTitle">Vitória!</div>
+    <div class="overlay-sub" id="endSub"></div>
+    <div class="overlay-score" id="endScore"></div>
+    <div class="overlay-btns">
+      <button class="o-btn o-btn-primary" id="replayBtn">↺ Jogar Novamente</button>
+      <button class="o-btn o-btn-ghost" id="endMenuBtn">⚙ Configurar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  THEMES
+// ═══════════════════════════════════════════
+const THEMES = [
+  { id:'neon',    label:'Neon',    cls:'',            bg:'#060810',player:'#00f5ff',cpu:'#ff3c78',ball:'#ffffff', dot:'linear-gradient(135deg,#00f5ff,#ff3c78)' },
+  { id:'retro',   label:'Retrô',   cls:'theme-retro', bg:'#0a0800',player:'#ffe566',cpu:'#ff8c3a',ball:'#fff8e0', dot:'linear-gradient(135deg,#ffe566,#ff8c3a)' },
+  { id:'matrix',  label:'Matrix',  cls:'theme-matrix',bg:'#000a04',player:'#00ff41',cpu:'#00cc33',ball:'#00ff41', dot:'linear-gradient(135deg,#00ff41,#003300)' },
+  { id:'sunset',  label:'Pôr do Sol',cls:'theme-sunset',bg:'#0e050a',player:'#ff6b6b',cpu:'#ffd166',ball:'#ffffff',dot:'linear-gradient(135deg,#ff6b6b,#ffd166)' },
+  { id:'minimal', label:'Minimal', cls:'theme-minimal',bg:'#ffffff',player:'#1a1a2e',cpu:'#1a1a2e',ball:'#1a1a2e',dot:'linear-gradient(135deg,#ddd,#aaa)' },
+];
+
+let activeTheme = THEMES[0];
+
+function buildThemeGrid(){
+  const grid = document.getElementById('themeGrid');
+  THEMES.forEach(t => {
+    const wrap = document.createElement('div');
+    wrap.className = 'theme-swatch';
+    wrap.innerHTML = `<div class="swatch-ring ${t.id===activeTheme.id?'active':''}" id="sr-${t.id}"><div class="swatch-inner" style="background:${t.dot}"></div></div><div class="swatch-label">${t.label}</div>`;
+    wrap.onclick = () => applyTheme(t);
+    grid.appendChild(wrap);
+  });
+}
+
+function applyTheme(t){
+  activeTheme = t;
+  // Remove all theme classes (nunca classList.remove('') — dispara exceção no DOM)
+  THEMES.forEach(x => { if(x.cls) document.body.classList.remove(x.cls); });
+  if(t.cls) document.body.classList.add(t.cls);
+  // Sync color pickers with theme defaults
+  document.getElementById('cBg').value    = t.bg;
+  document.getElementById('cPlayer').value= t.player;
+  document.getElementById('cCpu').value   = t.cpu;
+  document.getElementById('cBall').value  = t.ball;
+  applyCustomColors();
+  // Update active ring
+  document.querySelectorAll('.swatch-ring').forEach(r => r.classList.remove('active'));
+  const ring = document.getElementById('sr-'+t.id);
+  if(ring) ring.classList.add('active');
+}
+
+function hexToRgb(hex){
+  let h = (hex || '#000000').replace('#','').trim();
+  if(h.length === 3) h = h.split('').map(c => c + c).join('');
+  if(h.length !== 6 || !/^[0-9a-fA-F]{6}$/.test(h)) return { r:0, g:0, b:0 };
+  return {
+    r: parseInt(h.slice(0, 2), 16),
+    g: parseInt(h.slice(2, 4), 16),
+    b: parseInt(h.slice(4, 6), 16)
+  };
+}
+
+function relativeLuminance(r, g, b){
+  const lin = v => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const R = lin(r), G = lin(g), B = lin(b);
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+}
+
+/** Ajusta texto e superfícies da UI conforme luminância do fundo */
+function applyContrastFromBg(bgHex){
+  const { r, g, b } = hexToRgb(bgHex);
+  const L = relativeLuminance(r, g, b);
+  const light = L > 0.45;
+  document.body.classList.toggle('light-ui', light);
+  if(light){
+    document.body.style.setProperty('--text', '#12141a');
+    document.body.style.setProperty('--muted', 'rgba(18,20,26,.52)');
+  } else {
+    document.body.style.setProperty('--text', '#e8f0ff');
+    document.body.style.setProperty('--muted', 'rgba(232,240,255,.48)');
+  }
+}
+
+function applyCustomColors(){
+  const bg     = document.getElementById('cBg').value;
+  const player = document.getElementById('cPlayer').value;
+  const cpu    = document.getElementById('cCpu').value;
+  const ball   = document.getElementById('cBall').value;
+  const glowRaw = parseInt(document.getElementById('glowSlider').value, 10);
+  const glow = Math.max(0, Math.min(1, (Number.isFinite(glowRaw) ? glowRaw : 60) / 100));
+
+  const bg2mix = hexToRgb(bg);
+  const bg2 = `rgb(${Math.round(bg2mix.r * 0.85)},${Math.round(bg2mix.g * 0.85)},${Math.round(bg2mix.b * 0.85)})`;
+
+  document.body.style.setProperty('--bg', bg);
+  document.body.style.setProperty('--bg2', bg2);
+  document.body.style.setProperty('--pad-player', player);
+  document.body.style.setProperty('--pad-cpu', cpu);
+  document.body.style.setProperty('--ball', ball);
+  document.body.style.setProperty('--accent', player);
+  document.body.style.setProperty('--accent2', cpu);
+  document.body.style.setProperty('--glow-player', hexAlpha(player, glow * 0.8));
+  document.body.style.setProperty('--glow-cpu',    hexAlpha(cpu,    glow * 0.8));
+  document.body.style.setProperty('--glow-ball',   hexAlpha(ball,   glow * 0.7));
+  applyContrastFromBg(bg);
+}
+
+function hexAlpha(hex, a){
+  const { r, g, b } = hexToRgb(hex);
+  const alpha = Math.max(0, Math.min(1, Number.isFinite(a) ? a : 0.5));
+  return `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+}
+
+// ═══════════════════════════════════════════
+//  SETUP UI WIRING
+// ═══════════════════════════════════════════
+const SPEED_LABELS = ['Lento','Normal','Insano'];
+const speedSlider = document.getElementById('speedSlider');
+const speedVal    = document.getElementById('speedVal');
+speedSlider.oninput = () => speedVal.textContent = SPEED_LABELS[speedSlider.value - 1];
+
+const glowSlider = document.getElementById('glowSlider');
+const glowVal    = document.getElementById('glowVal');
+glowSlider.oninput = () => { glowVal.textContent = glowSlider.value; applyCustomColors(); };
+
+// Seg buttons helper
+function bindSeg(groupId, attr, onChange){
+  document.getElementById(groupId).addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if(!btn) return;
+    document.querySelectorAll(`#${groupId} .seg-btn`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    onChange?.(btn.dataset[attr]);
+  });
+}
+
+bindSeg('diffGroup', 'diff');
+bindSeg('modeGroup', 'mode', mode => {
+  document.getElementById('pointsOptions').style.display = mode === 'points' ? '' : 'none';
+  document.getElementById('bestofOptions').style.display = mode === 'bestof' ? '' : 'none';
+});
+bindSeg('pointsGroup', 'pts');
+bindSeg('bestofGroup', 'bo');
+
+// Collapse
+document.getElementById('colorToggle').onclick = () => {
+  const body = document.getElementById('colorBody');
+  const chev = document.getElementById('chevron');
+  const open = body.classList.toggle('open');
+  chev.classList.toggle('open', open);
+};
+
+// Color pickers
+['cBg','cPlayer','cCpu','cBall'].forEach(id => {
+  document.getElementById(id).oninput = applyCustomColors;
+});
+
+// Reset defaults
+document.getElementById('resetBtn').onclick = () => {
+  document.getElementById('playerName').value = '';
+  document.getElementById('speedSlider').value = 2;
+  speedVal.textContent = 'Normal';
+  document.getElementById('glowSlider').value = 60;
+  glowVal.textContent = '60';
+  document.querySelectorAll('#diffGroup .seg-btn').forEach((b,i)=>b.classList.toggle('active',i===1));
+  document.querySelectorAll('#modeGroup .seg-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  document.getElementById('pointsOptions').style.display = '';
+  document.getElementById('bestofOptions').style.display = 'none';
+  document.querySelectorAll('#pointsGroup .seg-btn').forEach((b,i)=>b.classList.toggle('active',i===1));
+  document.querySelectorAll('#bestofGroup .seg-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  applyTheme(THEMES[0]);
+};
+
+// localStorage persistence
+function savePrefs(){
+  try {
+    localStorage.setItem('pong_prefs', JSON.stringify({
+      name:    document.getElementById('playerName').value,
+      diff:    document.querySelector('#diffGroup .seg-btn.active')?.dataset.diff,
+      mode:    document.querySelector('#modeGroup .seg-btn.active')?.dataset.mode,
+      pts:     document.querySelector('#pointsGroup .seg-btn.active')?.dataset.pts,
+      bo:      document.querySelector('#bestofGroup .seg-btn.active')?.dataset.bo,
+      speed:   speedSlider.value,
+      theme:   activeTheme.id,
+      glow:    glowSlider.value,
+    }));
+  } catch{}
+}
+
+function loadPrefs(){
+  try {
+    const p = JSON.parse(localStorage.getItem('pong_prefs'));
+    if(!p) return;
+    if(p.name) document.getElementById('playerName').value = p.name;
+    if(p.diff){
+      document.querySelectorAll('#diffGroup .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.diff===p.diff));
+    }
+    if(p.mode){
+      document.querySelectorAll('#modeGroup .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===p.mode));
+      document.getElementById('pointsOptions').style.display = p.mode==='points'?'':'none';
+      document.getElementById('bestofOptions').style.display = p.mode==='bestof'?'':'none';
+    }
+    if(p.pts) document.querySelectorAll('#pointsGroup .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.pts===p.pts));
+    if(p.bo)  document.querySelectorAll('#bestofGroup .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.bo===p.bo));
+    if(p.speed){ speedSlider.value=p.speed; speedVal.textContent=SPEED_LABELS[p.speed-1]; }
+    if(p.glow){ glowSlider.value=p.glow; glowVal.textContent=p.glow; }
+    const t = THEMES.find(x=>x.id===p.theme);
+    if(t) applyTheme(t);
+  } catch{}
+}
+
+// ═══════════════════════════════════════════
+//  GAME ENGINE
+// ═══════════════════════════════════════════
+const canvas = document.getElementById('gameCanvas');
+const ctx    = canvas.getContext('2d');
+const DPR    = window.devicePixelRatio || 1;
+
+let CW, CH; // canvas logical size
+
+function resizeCanvas(){
+  const w = window.innerWidth, h = window.innerHeight;
+  canvas.width  = w * DPR;
+  canvas.height = h * DPR;
+  canvas.style.width  = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  CW = w; CH = h;
+}
+
+// Game state
+let state = 'idle'; // idle | intro | playing | paused | end
+let animId = null;
+
+const PAD_W = 14, PAD_H_BASE = 90, PAD_MARGIN = 24;
+const BALL_R = 8;
+
+let padH;  // paddle height (set on start)
+let playerY, cpuY;
+let playerScore = 0, cpuScore = 0;
+let setScoreP = 0, setScoreC = 0;  // for best-of mode
+let setsWonP  = 0, setsWonC  = 0;
+
+let ball = { x:0, y:0, vx:0, vy:0 };
+
+let diffParams  = {};
+let gameOptions = {};
+
+let paused    = false;
+let lastTime  = 0;
+let defending = false;
+
+const DIFF_PARAMS = {
+  easy:    { speed:1.0, padSpd:4.5, reaction:120, noise:55, deadzone:25 },
+  medium:  { speed:1.2, padSpd:6.5, reaction:55,  noise:28, deadzone:14 },
+  hard:    { speed:1.4, padSpd:9.0, reaction:22,  noise:10, deadzone:6  },
+  extreme: { speed:1.6, padSpd:13,  reaction:8,   noise:2,  deadzone:2  },
+};
+const SPEED_MULT = [0.78, 1.0, 1.35];
+
+let cpuTargetY = 0;
+let cpuReactTimer = 0;
+let ballSpeedMult = 1;
+
+/** Toque: alvo Y (topo da raquete) na metade esquerda; seguimento suave só em coarse pointer */
+let paddleTouchId = -1;
+let playerTouchTargetY = 0;
+const MOBILE_PADDLE_FOLLOW_PER_SEC = 48;
+const MOBILE_INTRO_MS = 2000;
+let mobileIntroTimerId = null;
+
+function getCS(){ return window.getComputedStyle(document.body); }
+function cssVar(v){ return getCS().getPropertyValue(v).trim(); }
+
+function clearMobileIntro(){
+  if(mobileIntroTimerId != null){
+    clearTimeout(mobileIntroTimerId);
+    mobileIntroTimerId = null;
+  }
+  const hint = document.getElementById('mobileStartHint');
+  if(hint) hint.classList.remove('active');
+}
+
+// ── Start game ──
+function startGame(){
+  savePrefs();
+  clearMobileIntro();
+  resizeCanvas();
+  padH = Math.max(60, Math.min(PAD_H_BASE, CH * 0.18));
+
+  const diff  = document.querySelector('#diffGroup .seg-btn.active')?.dataset.diff || 'medium';
+  const mode  = document.querySelector('#modeGroup .seg-btn.active')?.dataset.mode || 'points';
+  const pts   = parseInt(document.querySelector('#pointsGroup .seg-btn.active')?.dataset.pts || 7);
+  const bo    = parseInt(document.querySelector('#bestofGroup .seg-btn.active')?.dataset.bo || 3);
+  const speed = parseInt(speedSlider.value);
+
+  diffParams  = { ...DIFF_PARAMS[diff] };
+  ballSpeedMult = SPEED_MULT[speed - 1] * diffParams.speed;
+
+  gameOptions = { mode, pts, bo, diff, speed,
+    playerName: document.getElementById('playerName').value.trim() || 'Jogador' };
+
+  playerScore = cpuScore = 0;
+  setScoreP = setScoreC = 0;
+  setsWonP  = setsWonC  = 0;
+
+  document.getElementById('hudPlayerName').textContent = gameOptions.playerName;
+  updateModeHUD();
+  updateScoreHUD();
+
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+
+  playerY = CH / 2 - padH / 2;
+  cpuY    = CH / 2 - padH / 2;
+  cpuTargetY = cpuY;
+  playerTouchTargetY = playerY;
+  paddleTouchId = -1;
+
+  if(coarse){
+    ball.x = CW / 2;
+    ball.y = CH / 2;
+    ball.vx = 0;
+    ball.vy = 0;
+  } else {
+    resetBall(1);
+  }
+
+  showScreen('gameWrap');
+  document.getElementById('pauseOverlay').classList.remove('active');
+  document.getElementById('endOverlay').classList.remove('active');
+  setPauseBtnPlaying(true);
+
+  if(coarse){
+    state = 'intro';
+    document.getElementById('mobileStartHint').classList.add('active');
+    mobileIntroTimerId = setTimeout(() => {
+      mobileIntroTimerId = null;
+      document.getElementById('mobileStartHint').classList.remove('active');
+      if(state !== 'intro') return;
+      resetBall(1);
+      state = 'playing';
+      lastTime = 0;
+    }, MOBILE_INTRO_MS);
+  } else {
+    state = 'playing';
+  }
+
+  if(animId) cancelAnimationFrame(animId);
+  lastTime = 0;
+  animId = requestAnimationFrame(gameLoop);
+}
+
+function updateModeHUD(){
+  const o = gameOptions;
+  if(o.mode === 'points'){
+    document.getElementById('hudMode').textContent = `${o.pts} PONTOS`;
+    document.getElementById('hudSet').textContent = '';
+  } else {
+    document.getElementById('hudMode').textContent = `MELHOR DE ${o.bo}`;
+    document.getElementById('hudSet').textContent  = `Sets: ${setsWonP}–${setsWonC}`;
+  }
+}
+
+function updateScoreHUD(){
+  if(gameOptions.mode === 'points'){
+    document.getElementById('hudScorePlayer').textContent = playerScore;
+    document.getElementById('hudScoreCpu').textContent    = cpuScore;
+  } else {
+    document.getElementById('hudScorePlayer').textContent = setScoreP;
+    document.getElementById('hudScoreCpu').textContent    = setScoreC;
+    document.getElementById('hudSet').textContent = `Sets: ${setsWonP}–${setsWonC}`;
+  }
+}
+
+function resetBall(dir = 1){
+  ball.x  = CW / 2;
+  ball.y  = CH / 2;
+  const baseSpeed = Math.min(CW, CH) * 0.009 * ballSpeedMult;
+  const ang = (Math.random() * 0.5 - 0.25) + (Math.random() > 0.5 ? 0 : Math.PI);
+  ball.vx = Math.cos(ang) * baseSpeed * dir;
+  ball.vy = Math.sin(ang) * baseSpeed;
+  if(Math.abs(ball.vx) < baseSpeed * 0.4) ball.vx = baseSpeed * 0.4 * dir;
+}
+
+// ── Game loop ──
+function gameLoop(ts){
+  if(state !== 'playing' && state !== 'intro'){ animId = null; return; }
+  animId = requestAnimationFrame(gameLoop);
+
+  const dt = lastTime ? Math.min((ts - lastTime) / 16.67, 2.5) : 1;
+  lastTime = ts;
+
+  if(state === 'intro'){
+    render();
+    return;
+  }
+  update(dt);
+  render();
+}
+
+// ── Physics update ──
+function update(dt){
+  // Move ball
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  // Wall bounce (top/bottom)
+  if(ball.y - BALL_R < 0){ ball.y = BALL_R; ball.vy = Math.abs(ball.vy); }
+  if(ball.y + BALL_R > CH){ ball.y = CH - BALL_R; ball.vy = -Math.abs(ball.vy); }
+
+  // Player paddle collision
+  const pp = PAD_MARGIN + PAD_W;
+  if(ball.vx < 0 && ball.x - BALL_R < pp && ball.x - BALL_R > PAD_MARGIN &&
+     ball.y > playerY - BALL_R && ball.y < playerY + padH + BALL_R){
+    ball.x = pp + BALL_R;
+    const offset = (ball.y - (playerY + padH / 2)) / (padH / 2);
+    const ang = offset * Math.PI / 3.2;
+    const speed = Math.hypot(ball.vx, ball.vy) * 1.04;
+    const cap = Math.min(CW, CH) * 0.022 * ballSpeedMult;
+    const s = Math.min(speed, cap);
+    ball.vx =  Math.cos(ang) * s;
+    ball.vy =  Math.sin(ang) * s;
+    if(ball.vx < 0) ball.vx = -ball.vx;
+  }
+
+  // CPU paddle collision
+  const cp = CW - PAD_MARGIN - PAD_W;
+  if(ball.vx > 0 && ball.x + BALL_R > cp && ball.x + BALL_R < CW - PAD_MARGIN &&
+     ball.y > cpuY - BALL_R && ball.y < cpuY + padH + BALL_R){
+    ball.x = cp - BALL_R;
+    const offset = (ball.y - (cpuY + padH / 2)) / (padH / 2);
+    const ang = offset * Math.PI / 3.2;
+    const speed = Math.hypot(ball.vx, ball.vy) * 1.04;
+    const cap = Math.min(CW, CH) * 0.022 * ballSpeedMult;
+    const s = Math.min(speed, cap);
+    ball.vx = -(Math.cos(ang) * s);
+    ball.vy =  Math.sin(ang) * s;
+    if(ball.vx > 0) ball.vx = -ball.vx;
+  }
+
+  // Score point
+  if(ball.x + BALL_R < 0){
+    cpuScore++;
+    updateScoreHUD();
+    checkScore('cpu');
+    if(state === 'playing') { resetBall(1); resetPaddles(); }
+    return;
+  }
+  if(ball.x - BALL_R > CW){
+    playerScore++;
+    updateScoreHUD();
+    checkScore('player');
+    if(state === 'playing') { resetBall(-1); resetPaddles(); }
+    return;
+  }
+
+  // Move player paddle (teclado — ou toque fino / híbrido sem dedo na zona)
+  const coarse = isCoarsePointer();
+  const speed = Math.min(CW, CH) * 0.012;
+  if(!coarse || paddleTouchId < 0){
+    if(keys.up)   playerY = Math.max(0, playerY - speed * dt);
+    if(keys.down) playerY = Math.min(CH - padH, playerY + speed * dt);
+  }
+
+  // Celular: interpola suavemente em direção ao alvo (mais rápido que teclado típico)
+  if(coarse && paddleTouchId >= 0){
+    const dtSec = Math.min(dt * (16.67 / 1000), 0.08);
+    const k = MOBILE_PADDLE_FOLLOW_PER_SEC;
+    const factor = 1 - Math.exp(-k * dtSec);
+    playerY += (playerTouchTargetY - playerY) * factor;
+    playerY = Math.max(0, Math.min(CH - padH, playerY));
+  }
+
+  // AI
+  updateCPU(dt);
+}
+
+function resetPaddles(){
+  playerY = CH / 2 - padH / 2;
+  cpuY    = CH / 2 - padH / 2;
+  playerTouchTargetY = playerY;
+}
+
+function checkScore(who){
+  const o = gameOptions;
+  if(o.mode === 'points'){
+    if(playerScore >= o.pts || cpuScore >= o.pts) endGame();
+  } else {
+    // Best-of: first to 5 wins a set
+    const setGoal = 5;
+    if(playerScore >= setGoal){ setsWonP++; playerScore=0; cpuScore=0; updateScoreHUD(); updateModeHUD(); checkSets(); }
+    if(cpuScore    >= setGoal){ setsWonC++; playerScore=0; cpuScore=0; updateScoreHUD(); updateModeHUD(); checkSets(); }
+  }
+}
+
+function checkSets(){
+  const need = Math.ceil(gameOptions.bo / 2);
+  if(setsWonP >= need || setsWonC >= need) endGame();
+}
+
+function endGame(){
+  state = 'end';
+  paddleTouchId = -1;
+  const o = gameOptions;
+  let winner, winnerColor, finalScore;
+  if(o.mode === 'points'){
+    const pw = playerScore >= o.pts;
+    winner = pw ? o.playerName : 'CPU';
+    winnerColor = pw ? cssVar('--pad-player') : cssVar('--pad-cpu');
+    finalScore  = `${playerScore} — ${cpuScore}`;
+  } else {
+    const pw = setsWonP > setsWonC;
+    winner = pw ? o.playerName : 'CPU';
+    winnerColor = pw ? cssVar('--pad-player') : cssVar('--pad-cpu');
+    finalScore  = `Sets: ${setsWonP} — ${setsWonC}`;
+  }
+  const title = document.getElementById('endTitle');
+  title.textContent  = winner === o.playerName ? '🏆 Vitória!' : '💀 Derrota';
+  title.style.color  = winnerColor;
+  document.getElementById('endSub').textContent   = `${winner} venceu!`;
+  document.getElementById('endScore').textContent = finalScore;
+  document.getElementById('endScore').style.color = winnerColor;
+  document.getElementById('endOverlay').classList.add('active');
+}
+
+// ── AI ──
+function updateCPU(dt){
+  const dp = diffParams;
+  cpuReactTimer -= 16.67 * dt;
+  if(cpuReactTimer <= 0){
+    cpuReactTimer = dp.reaction;
+    if(ball.vx > 0){
+      // Ball heading toward CPU — predict landing Y
+      const dx = (CW - PAD_MARGIN - PAD_W) - ball.x;
+      let predY = ball.y + (ball.vy / ball.vx) * dx;
+      // Bounce off walls
+      while(predY < 0 || predY > CH){
+        if(predY < 0)  predY = -predY;
+        if(predY > CH) predY = 2*CH - predY;
+      }
+      // Add error
+      const err = (Math.random() - 0.5) * 2 * dp.noise;
+      cpuTargetY = predY + err;
+    } else {
+      // Ball moving away — drift toward center
+      cpuTargetY = CH / 2;
+    }
+  }
+
+  // Move toward target
+  const center = cpuY + padH / 2;
+  const diff   = cpuTargetY - center;
+  if(Math.abs(diff) > dp.deadzone){
+    const move = Math.sign(diff) * Math.min(dp.padSpd * dt, Math.abs(diff));
+    cpuY = Math.max(0, Math.min(CH - padH, cpuY + move));
+  }
+}
+
+// ── Rendering ──
+function render(){
+  ctx.clearRect(0, 0, CW, CH);
+
+  const bg   = cssVar('--bg');
+  const pCol = cssVar('--pad-player');
+  const cCol = cssVar('--pad-cpu');
+  const bCol = cssVar('--ball');
+  const gP   = cssVar('--glow-player');
+  const gC   = cssVar('--glow-cpu');
+  const gB   = cssVar('--glow-ball');
+  const net  = cssVar('--net');
+
+  // Background
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, CW, CH);
+
+  // Net
+  ctx.setLineDash([14, 10]);
+  ctx.strokeStyle = net;
+  ctx.lineWidth   = 3;
+  ctx.beginPath(); ctx.moveTo(CW/2, 0); ctx.lineTo(CW/2, CH); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Player paddle
+  drawPad(PAD_MARGIN, playerY, pCol, gP);
+
+  // CPU paddle
+  drawPad(CW - PAD_MARGIN - PAD_W, cpuY, cCol, gC);
+
+  // Ball
+  ctx.save();
+  ctx.shadowColor = gB;
+  ctx.shadowBlur  = 24;
+  ctx.fillStyle   = bCol;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPad(x, y, color, glow){
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur  = 20;
+  ctx.fillStyle   = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, PAD_W, padH, 7);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ── Keyboard ──
+const keys = { up:false, down:false };
+document.addEventListener('keydown', e => {
+  if(e.key === 'ArrowUp'   || e.key === 'w' || e.key === 'W') keys.up   = true;
+  if(e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+  if(e.key === ' ' || e.key === 'Escape'){
+    e.preventDefault();
+    if(state === 'playing') pause();
+    else if(state === 'paused') resume();
+  }
+});
+document.addEventListener('keyup', e => {
+  if(e.key === 'ArrowUp'   || e.key === 'w' || e.key === 'W') keys.up   = false;
+  if(e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+});
+
+function isCoarsePointer(){
+  return window.matchMedia('(pointer: coarse)').matches;
+}
+
+function clientYToPaddleTop(clientY){
+  const top = clientY - padH * 0.5;
+  return Math.max(0, Math.min(CH - padH, top));
+}
+
+const PADDLE_TOUCH_X_FRAC = 0.58;
+
+function onPaddleTouchStart(e){
+  if(state !== 'playing' || !isCoarsePointer()) return;
+  for(const t of e.changedTouches){
+    if(t.clientX < CW * PADDLE_TOUCH_X_FRAC){
+      e.preventDefault();
+      paddleTouchId = t.identifier;
+      playerTouchTargetY = clientYToPaddleTop(t.clientY);
+      break;
+    }
+  }
+}
+
+function onPaddleTouchMove(e){
+  if(state !== 'playing' || !isCoarsePointer() || paddleTouchId < 0) return;
+  for(const t of e.changedTouches){
+    if(t.identifier === paddleTouchId){
+      e.preventDefault();
+      playerTouchTargetY = clientYToPaddleTop(t.clientY);
+      break;
+    }
+  }
+}
+
+function onPaddleTouchEnd(e){
+  for(const t of e.changedTouches){
+    if(t.identifier === paddleTouchId){
+      paddleTouchId = -1;
+      break;
+    }
+  }
+}
+
+canvas.addEventListener('touchstart', onPaddleTouchStart, {passive:false});
+canvas.addEventListener('touchmove', onPaddleTouchMove, {passive:false});
+canvas.addEventListener('touchend', onPaddleTouchEnd);
+canvas.addEventListener('touchcancel', onPaddleTouchEnd);
+
+function syncCoarseUiClass(){
+  document.body.classList.toggle('coarse-ui', window.matchMedia('(pointer: coarse)').matches);
+}
+syncCoarseUiClass();
+try{
+  window.matchMedia('(pointer: coarse)').addEventListener('change', syncCoarseUiClass);
+} catch{
+  window.matchMedia('(pointer: coarse)').addListener(syncCoarseUiClass);
+}
+
+// ── Pause / Resume ──
+function setPauseBtnPlaying(playing){
+  const btn = document.getElementById('pauseHudBtn');
+  btn.classList.toggle('is-playing', playing);
+  btn.classList.toggle('is-paused', !playing);
+  btn.setAttribute('aria-label', playing ? 'Pausar' : 'Continuar');
+}
+
+function pause(){
+  if(state !== 'playing') return;
+  state = 'paused';
+  paddleTouchId = -1;
+  document.getElementById('pauseOverlay').classList.add('active');
+  setPauseBtnPlaying(false);
+}
+
+function resume(){
+  if(state !== 'paused') return;
+  document.getElementById('pauseOverlay').classList.remove('active');
+  setPauseBtnPlaying(true);
+  state = 'playing';
+  lastTime = 0;
+  animId = requestAnimationFrame(gameLoop);
+}
+
+document.getElementById('pauseHudBtn').onclick = () => state === 'playing' ? pause() : resume();
+document.getElementById('resumeBtn').onclick    = resume;
+document.getElementById('pauseMenuBtn').onclick = () => { state='idle'; showScreen('setup'); };
+document.getElementById('replayBtn').onclick    = startGame;
+document.getElementById('endMenuBtn').onclick   = () => { state='idle'; showScreen('setup'); };
+document.getElementById('playBtn').onclick      = startGame;
+
+// ── Screen manager ──
+function showScreen(id){
+  if(id !== 'gameWrap') clearMobileIntro();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.body.classList.toggle('in-game', id === 'gameWrap');
+}
+
+// ── Resize ──
+window.addEventListener('resize', () => {
+  if(state === 'intro'){
+    resizeCanvas();
+    resetPaddles();
+    ball.x = CW / 2;
+    ball.y = CH / 2;
+    ball.vx = 0;
+    ball.vy = 0;
+    return;
+  }
+  if(state === 'playing' || state === 'paused'){
+    resizeCanvas();
+    resetPaddles();
+    ball.x = CW/2; ball.y = CH/2;
+  }
+});
+
+// ── Init ──
+buildThemeGrid();
+loadPrefs();
+applyCustomColors();
+</script>
+</body>
+</html>

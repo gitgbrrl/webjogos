@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Jogo da Forca - Web Jogos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #06060e;
+      --bg-card: rgba(16,18,32,0.55);
+      --card-border: rgba(59,130,246,0.18);
+      --text-main: #e8eaf0;
+      --text-sub: #7a809a;
+      --accent: #3b82f6;
+      --accent-glow: #60a5fa;
+      --shadow: rgba(0,0,0,0.5);
+      --neo-offset: 3px 3px 0 rgba(59,130,246,0.18);
+      --grain-opacity: 0.045;
+      --surface-hover: rgba(59,130,246,0.08);
+    }
+    [data-theme="light"] {
+      --bg-body: #f0f2f8;
+      --bg-card: rgba(255,255,255,0.55);
+      --card-border: rgba(59,130,246,0.22);
+      --text-main: #0c0e1a;
+      --text-sub: #5a6078;
+      --shadow: rgba(0,0,0,0.08);
+      --neo-offset: 3px 3px 0 rgba(59,130,246,0.14);
+      --grain-opacity: 0.028;
+      --surface-hover: rgba(59,130,246,0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.5s ease, color 0.3s ease;
+    }
+
+    /* ── Grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      z-index: 9999; pointer-events: none;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 180px;
+    }
+
+    /* ── Ambient background ── */
+    .bg-container {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: -1; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(100px); opacity: 0.22;
+      animation: orbFloat 22s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 480px; height: 480px; background: #3b82f6; top: 5%; left: 10%; animation-duration: 26s; }
+    .orb-2 { width: 420px; height: 420px; background: #6366f1; bottom: 10%; right: 8%; animation-duration: 30s; animation-delay: -6s; }
+    .orb-3 { width: 320px; height: 320px; background: #2563eb; top: 45%; left: 55%; animation-duration: 24s; animation-delay: -12s; }
+    @keyframes orbFloat {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(60px, 30px) scale(1.08); }
+      100% { transform: translate(-30px, 80px) scale(0.92); }
+    }
+
+    /* ── Neon LED accent line ── */
+    .neon-line {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 1001;
+      background: linear-gradient(90deg, transparent 0%, var(--accent) 30%, var(--accent-glow) 50%, var(--accent) 70%, transparent 100%);
+      opacity: 0.7;
+      box-shadow: 0 0 12px rgba(59,130,246,0.5), 0 0 30px rgba(59,130,246,0.2);
+    }
+
+    /* ── Fixed buttons ── */
+    .back-btn {
+      position: fixed; top: 16px; left: 16px;
+      padding: 9px 17px;
+      font-size: 14px; font-weight: 600;
+      background: rgba(22,22,38,.88);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 50px;
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      color: #f2f2f7;
+      cursor: pointer; z-index: 1000;
+      text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: opacity 0.2s, background 0.3s;
+    }
+    .back-btn:hover { opacity: 0.82; }
+
+    .theme-toggle {
+      position: fixed; top: 16px; right: 16px;
+      width: 44px; height: 44px;
+      padding: 0;
+      font-size: 18px;
+      background: rgba(22,22,38,.88);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 50%;
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      color: #f2f2f7;
+      cursor: pointer; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s, background 0.3s;
+    }
+    .theme-toggle:hover { opacity: 0.82; }
+
+    [data-theme="light"] .back-btn,
+    [data-theme="light"] .theme-toggle {
+      background: rgba(255,255,255,.78);
+      border-color: rgba(0,0,0,.1);
+      color: #0c0e1a;
+    }
+
+    /* ── Glass panel ── */
+    .glass {
+      background: var(--bg-card);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 2px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px var(--shadow), var(--neo-offset);
+    }
+
+    /* ═══════════════════════════════
+       SETUP SCREEN
+    ═══════════════════════════════ */
+    #setupScreen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 100px 20px 60px;
+      gap: 10px;
+    }
+    .setup-title {
+      font-size: 2.8rem; font-weight: 900;
+      letter-spacing: -1.5px; text-align: center;
+      background: linear-gradient(135deg, var(--text-main) 40%, var(--accent-glow) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .setup-sub {
+      color: var(--text-sub); font-size: 1rem;
+      margin-bottom: 22px; text-align: center;
+      letter-spacing: 0.02em;
+    }
+    .setup-card {
+      width: 100%; max-width: 560px;
+      padding: 38px 36px 32px;
+    }
+    .setup-section { margin-bottom: 28px; }
+    .setup-label {
+      display: block;
+      font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--accent-glow); margin-bottom: 12px;
+    }
+
+    /* ── Pills ── */
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 8px 18px;
+      border: 2px solid var(--card-border);
+      border-radius: 50px; cursor: pointer;
+      font-size: 0.86rem; font-weight: 600;
+      background: transparent; color: var(--text-main);
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+    .pill:hover {
+      border-color: rgba(59,130,246,0.4);
+      background: var(--surface-hover);
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(59,130,246,0.35), var(--neo-offset);
+    }
+
+    /* ── Start button ── */
+    .btn-start {
+      width: 100%; padding: 16px;
+      font-size: 1.05rem; font-weight: 700;
+      font-family: inherit;
+      background: var(--accent); color: #fff;
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      cursor: pointer; margin-top: 4px;
+      box-shadow: 0 0 20px rgba(59,130,246,0.3), var(--neo-offset);
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+    .btn-start:hover { opacity: 0.92; box-shadow: 0 0 28px rgba(59,130,246,0.45), var(--neo-offset); }
+    .btn-start:active { transform: scale(0.97); }
+
+    /* ═══════════════════════════════
+       GAME SCREEN
+    ═══════════════════════════════ */
+    #gameScreen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 76px 16px 40px;
+      gap: 14px;
+    }
+    .game-topbar {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      width: 100%; max-width: 680px;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .cat-badge {
+      padding: 6px 16px; border-radius: 50px;
+      font-size: 0.74rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      background: var(--bg-card);
+      border: 2px solid var(--card-border);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      color: var(--accent-glow);
+    }
+    .hearts-row { display: flex; gap: 4px; align-items: center; }
+    .heart {
+      font-size: 1.3rem;
+      transition: opacity 0.3s, filter 0.3s, transform 0.3s;
+    }
+    .heart.dead { opacity: 0.18; filter: grayscale(1); transform: scale(0.85); }
+
+    .game-card {
+      width: 100%; max-width: 680px;
+      padding: 30px 28px 26px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 18px;
+    }
+
+    /* ── SVG Hangman ── */
+    .hangman-svg { color: var(--text-main); flex-shrink: 0; }
+    .hangman-svg line, .hangman-svg circle {
+      filter: drop-shadow(0 0 3px rgba(59,130,246,0.2));
+    }
+
+    /* ── Wrong letters ── */
+    .wrong-zone {
+      min-height: 36px;
+      display: flex; flex-wrap: wrap; gap: 6px;
+      align-items: center; justify-content: center;
+      width: 100%;
+    }
+    .wrong-tag {
+      padding: 4px 12px; border-radius: 8px;
+      background: rgba(239,68,68,0.1);
+      border: 2px solid rgba(239,68,68,0.3);
+      color: #f87171;
+      font-weight: 700; font-size: 1rem;
+      letter-spacing: 0.05em;
+      box-shadow: 2px 2px 0 rgba(239,68,68,0.1);
+    }
+    .wrong-hint { font-size: 0.82rem; color: var(--text-sub); font-style: italic; }
+
+    /* ── Word display ── */
+    .word-display {
+      display: flex; flex-wrap: wrap;
+      gap: 6px 8px;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+    }
+    .letter-slot {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 4px;
+    }
+    .lchar {
+      font-size: 1.5rem; font-weight: 800;
+      min-width: 26px; min-height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      text-shadow: 0 0 8px rgba(59,130,246,0.15);
+    }
+    .lchar.wrong-reveal { color: #f87171; text-shadow: 0 0 10px rgba(248,113,113,0.3); }
+    .lline {
+      width: 26px; height: 3px;
+      background: var(--accent);
+      border-radius: 2px; opacity: 0.45;
+      box-shadow: 0 0 6px rgba(59,130,246,0.2);
+    }
+    .space-slot .lline { background: transparent; box-shadow: none; }
+
+    /* ── Keyboard ── */
+    .keyboard {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      justify-content: center;
+      max-width: 560px; width: 100%;
+    }
+    .key-btn {
+      width: 42px; height: 42px;
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      font-size: 0.9rem; font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      box-shadow: 2px 2px 0 rgba(59,130,246,0.06);
+    }
+    .key-btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #fff; border-color: var(--accent);
+      transform: scale(1.1);
+      box-shadow: 0 0 16px rgba(59,130,246,0.4), var(--neo-offset);
+    }
+    .key-btn:active:not(:disabled) { transform: scale(0.95); }
+    .key-btn.k-correct {
+      background: rgba(16,185,129,0.14);
+      border-color: rgba(16,185,129,0.5);
+      color: #34d399;
+      box-shadow: 0 0 8px rgba(16,185,129,0.15);
+    }
+    .key-btn.k-wrong {
+      background: rgba(239,68,68,0.08);
+      border-color: rgba(239,68,68,0.25);
+      color: #f87171;
+    }
+    .key-btn:disabled { opacity: 0.24; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+    /* ═══════════════════════════════
+       RESULT OVERLAY
+    ═══════════════════════════════ */
+    .result-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(6,6,14,0.7);
+      z-index: 2000;
+      align-items: center; justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .result-overlay.open { display: flex; }
+    [data-theme="light"] .result-overlay { background: rgba(240,242,248,0.7); }
+
+    .result-modal {
+      width: 100%; max-width: 420px;
+      padding: 44px 40px 36px;
+      text-align: center;
+      animation: fadeUp 0.35s ease;
+    }
+    @keyframes fadeUp {
+      from { transform: translateY(22px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .res-icon  { font-size: 4rem; margin-bottom: 14px; }
+    .res-title { font-size: 2rem; font-weight: 900; margin-bottom: 6px; letter-spacing: -0.5px; }
+    .res-msg   { color: var(--text-sub); font-size: 0.95rem; margin-bottom: 14px; }
+    .res-word  {
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--accent-glow); margin-bottom: 28px;
+      text-shadow: 0 0 10px rgba(59,130,246,0.25);
+    }
+    .res-btns { display: flex; gap: 12px; }
+    .res-btns button {
+      flex: 1; padding: 14px;
+      font-size: 0.95rem; font-weight: 700;
+      font-family: inherit;
+      border-radius: 14px; cursor: pointer;
+      border: 2px solid var(--card-border);
+      transition: opacity 0.2s, box-shadow 0.2s;
+    }
+    .btn-again {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(59,130,246,0.3), var(--neo-offset);
+    }
+    .btn-menu { background: transparent; color: var(--text-main); }
+    .btn-again:hover { opacity: 0.88; box-shadow: 0 0 24px rgba(59,130,246,0.45), var(--neo-offset); }
+    .btn-menu:hover { opacity: 0.82; background: var(--surface-hover); }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .key-btn  { width: 34px; height: 34px; font-size: 0.8rem; }
+      .lchar    { font-size: 1.25rem; min-width: 22px; min-height: 32px; }
+      .lline    { width: 22px; }
+      .setup-card { padding: 26px 20px 22px; }
+      .setup-title { font-size: 2rem; }
+      .game-card { padding: 22px 16px 18px; }
+      .result-modal { padding: 32px 24px 28px; }
+    }
+  </style>
+  <script>
+    if (localStorage.getItem('theme') !== 'light') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  </script>
+</head>
+<body>
+
+  <div class="neon-line"></div>
+
+  <div class="bg-container">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <button class="back-btn" id="backBtn" onclick="handleBack()">← Voltar</button>
+  <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()"></button>
+
+  <!-- ══════════════════════════════════
+       SETUP SCREEN
+  ══════════════════════════════════ -->
+  <div id="setupScreen">
+    <h1 class="setup-title">🪢 Jogo da Forca</h1>
+    <p class="setup-sub">Configure sua partida</p>
+
+    <div class="setup-card glass">
+      <div class="setup-section">
+        <span class="setup-label">Categoria</span>
+        <div class="pill-group" id="catGroup">
+          <button class="pill active" data-value="animais">Animais</button>
+          <button class="pill" data-value="paises">Países</button>
+          <button class="pill" data-value="filmes">Filmes</button>
+          <button class="pill" data-value="esportes">Esportes</button>
+          <button class="pill" data-value="comida">Comida</button>
+          <button class="pill" data-value="tecnologia">Tecnologia</button>
+          <button class="pill" data-value="random">🎲 Aleatório</button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">Dificuldade</span>
+        <div class="pill-group" id="diffGroup">
+          <button class="pill" data-value="facil">🟢 Fácil</button>
+          <button class="pill active" data-value="medio">🟡 Médio</button>
+          <button class="pill" data-value="dificil">🔴 Difícil</button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">Tipo</span>
+        <div class="pill-group" id="typeGroup">
+          <button class="pill active" data-value="palavra">Palavra</button>
+          <button class="pill" data-value="frase">Frase</button>
+        </div>
+      </div>
+
+      <button class="btn-start" onclick="startGame()">▶ Jogar</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       GAME SCREEN
+  ══════════════════════════════════ -->
+  <div id="gameScreen">
+    <div class="game-topbar">
+      <div class="cat-badge" id="catBadge">Animais · Médio</div>
+      <div class="hearts-row" id="heartsRow"></div>
+    </div>
+
+    <div class="game-card glass">
+      <svg class="hangman-svg" width="180" height="190" viewBox="0 0 180 190" aria-hidden="true">
+        <line x1="10"  y1="182" x2="86"  y2="182" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <line x1="48"  y1="182" x2="48"  y2="12"  stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <line x1="48"  y1="12"  x2="132" y2="12"  stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <line x1="132" y1="12"  x2="132" y2="38"  stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <circle id="p-head" cx="132" cy="55" r="17"
+                fill="none" stroke="currentColor" stroke-width="3" visibility="hidden"/>
+        <line   id="p-body"
+                x1="132" y1="72" x2="132" y2="122"
+                stroke="currentColor" stroke-width="3" stroke-linecap="round" visibility="hidden"/>
+        <line   id="p-larm"
+                x1="132" y1="86" x2="108" y2="110"
+                stroke="currentColor" stroke-width="3" stroke-linecap="round" visibility="hidden"/>
+        <line   id="p-rarm"
+                x1="132" y1="86" x2="156" y2="110"
+                stroke="currentColor" stroke-width="3" stroke-linecap="round" visibility="hidden"/>
+        <line   id="p-lleg"
+                x1="132" y1="122" x2="110" y2="158"
+                stroke="currentColor" stroke-width="3" stroke-linecap="round" visibility="hidden"/>
+        <line   id="p-rleg"
+                x1="132" y1="122" x2="154" y2="158"
+                stroke="currentColor" stroke-width="3" stroke-linecap="round" visibility="hidden"/>
+      </svg>
+
+      <div class="wrong-zone" id="wrongZone">
+        <span class="wrong-hint">As letras erradas aparecerão aqui</span>
+      </div>
+
+      <div class="word-display" id="wordDisplay"></div>
+    </div>
+
+    <div class="keyboard" id="keyboard"></div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       RESULT OVERLAY
+  ══════════════════════════════════ -->
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-modal glass">
+      <div class="res-icon"  id="resIcon"></div>
+      <div class="res-title" id="resTitle"></div>
+      <div class="res-msg"   id="resMsg"></div>
+      <div class="res-word"  id="resWord"></div>
+      <div class="res-btns">
+        <button class="btn-again" onclick="playAgain()">Jogar novamente</button>
+        <button class="btn-menu"  onclick="goToMenu()">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /* ─────────────────────────────────────────────────────────
+     WORD BANK
+  ───────────────────────────────────────────────────────── */
+  const BANK = {
+    animais: {
+      palavra: [
+        'CACHORRO','ELEFANTE','GIRAFA','LEÃO','TIGRE','PINGUIM',
+        'BORBOLETA','CROCODILO','MACACO','GOLFINHO','PAPAGAIO',
+        'TUBARÃO','TARTARUGA','AVESTRUZ','CANGURU','FLAMINGO',
+        'HIPOPÓTAMO','CORUJA','LONTRA','PANTERA','OURIÇO',
+      ],
+      frase: [
+        'LEÃO AFRICANO','BALEIA AZUL','COBRA CORAL','GATO PERSA',
+        'URSO PARDO','ÁGUIA REAL','BOTO COR DE ROSA','PEIXE PALHAÇO',
+        'ONÇA PINTADA','LOBO GUARÁ','JAVALI SELVAGEM','RAPOSA DO ÁRTICO',
+      ],
+    },
+    paises: {
+      palavra: [
+        'BRASIL','ARGENTINA','PORTUGAL','JAPÃO','ALEMANHA','ESPANHA',
+        'AUSTRÁLIA','CANADÁ','MÉXICO','CHINA','ITÁLIA','França',
+        'RÚSSIA','ÍNDIA','NIGERIA','TURQUIA','SUÉCIA','IRLANDA',
+        'FINLÂNDIA','NORUEGA',
+      ],
+      frase: [
+        'ESTADOS UNIDOS','NOVA ZELÂNDIA','REINO UNIDO','ÁFRICA DO SUL',
+        'COREIA DO SUL','EMIRADOS ÁRABES','REPÚBLICA TCHECA','COSTA RICA',
+        'ILHAS MALDIVAS','ARÁBIA SAUDITA',
+      ],
+    },
+    filmes: {
+      palavra: [
+        'TITANIC','AVATAR','MATRIX','INCEPTION','INTERSTELLAR','FROZEN',
+        'COCO','VENOM','THOR','BATMAN','SHREK','MOANA','PANTERA',
+        'GRAVITY','PARASITE','ENCANTO','SOUL','LUCA',
+      ],
+      frase: [
+        'O REI LEÃO','CLUBE DA LUTA','HOMEM ARANHA','O SENHOR DOS ANÉIS',
+        'VELOZES E FURIOSOS','VINGADORES ULTIMATO','FORREST GUMP',
+        'PULP FICTION','DE VOLTA PARA O FUTURO','JURASSIC PARK',
+      ],
+    },
+    esportes: {
+      palavra: [
+        'FUTEBOL','BASQUETE','NATAÇÃO','VÔLEI','CICLISMO','GINÁSTICA',
+        'CARATÊ','BOXE','XADREZ','GOLFE','HANDEBOL','ATLETISMO',
+        'SURFE','JUDÔ','REMO','ESGRIMA','TRIATLO',
+      ],
+      frase: [
+        'FUTEBOL AMERICANO','FÓRMULA UM','TÊNIS DE MESA','POLO AQUÁTICO',
+        'LUTA LIVRE','CORRIDA DE KART','SKATE OLÍMPICO','SALTO COM VARA',
+        'MARATONA AQUÁTICA',
+      ],
+    },
+    comida: {
+      palavra: [
+        'PIZZA','LASANHA','SUSHI','MACARRÃO','SORVETE','CHOCOLATE',
+        'BRIGADEIRO','COXINHA','PASTEL','PAMONHA','TAPIOCA',
+        'HAMBÚRGUER','RISOTO','ESCONDIDINHO','QUIBE','EMPADA',
+      ],
+      frase: [
+        'PÃO DE QUEIJO','BOLO DE FUBÁ','FEIJOADA COMPLETA',
+        'ARROZ COM FEIJÃO','PUDIM DE LEITE','MOUSSE DE MARACUJÁ',
+        'CALDO DE CANA','CHURRASCO GAÚCHO','CAMARÃO NA MORANGA',
+        'COCADA DE FORNO',
+      ],
+    },
+    tecnologia: {
+      palavra: [
+        'COMPUTADOR','INTERNET','PROGRAMAÇÃO','ALGORITMO','JAVASCRIPT',
+        'HARDWARE','SOFTWARE','SERVIDOR','PROTOCOLO','TECLADO','MONITOR',
+        'PROCESSADOR','FIRMWARE','CRIPTOGRAFIA','BLUETOOTH',
+      ],
+      frase: [
+        'INTELIGÊNCIA ARTIFICIAL','REALIDADE VIRTUAL','MACHINE LEARNING',
+        'CÓDIGO ABERTO','BANCO DE DADOS','REDES NEURAIS',
+        'COMPUTAÇÃO QUÂNTICA','REALIDADE AUMENTADA','INTERFACE GRÁFICA',
+      ],
+    },
+  };
+
+  const PARTS_IDS = ['p-head','p-body','p-larm','p-rarm','p-lleg','p-rleg'];
+
+  const DIFF_CFG = {
+    facil:   { maxWrongs: 7, partsOffset: 1, label: 'Fácil' },
+    medio:   { maxWrongs: 6, partsOffset: 0, label: 'Médio' },
+    dificil: { maxWrongs: 5, partsOffset: 0, label: 'Difícil' },
+  };
+
+  const CAT_LABELS = {
+    animais: 'Animais', paises: 'Países', filmes: 'Filmes',
+    esportes: 'Esportes', comida: 'Comida', tecnologia: 'Tecnologia',
+  };
+
+  let G = {};
+
+  /* ─── Helpers ─────────────────────────────────────────────── */
+  function norm(ch) {
+    return ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  }
+
+  function pickWord(cat, diff, type) {
+    const pool = BANK[cat][type] || BANK[cat].palavra;
+    const noSp = w => w.replace(/ /g, '');
+    let filtered = pool;
+    if (diff === 'facil')   filtered = pool.filter(w => noSp(w).length <= 7);
+    if (diff === 'dificil') filtered = pool.filter(w => noSp(w).length >= 9);
+    const src = filtered.length >= 2 ? filtered : pool;
+    return src[Math.floor(Math.random() * src.length)];
+  }
+
+  /* ─── Pill groups ─────────────────────────────────────────── */
+  document.querySelectorAll('.pill-group').forEach(group => {
+    group.addEventListener('click', e => {
+      const pill = e.target.closest('.pill');
+      if (!pill) return;
+      group.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+    });
+  });
+
+  function getActive(id) {
+    const el = document.getElementById(id).querySelector('.pill.active');
+    return el ? el.dataset.value : null;
+  }
+
+  /* ─── Start Game ──────────────────────────────────────────── */
+  function startGame() {
+    let cat  = getActive('catGroup')  || 'animais';
+    const diff = getActive('diffGroup') || 'medio';
+    const type = getActive('typeGroup') || 'palavra';
+
+    if (cat === 'random') {
+      const cats = Object.keys(BANK);
+      cat = cats[Math.floor(Math.random() * cats.length)];
+    }
+
+    const cfg  = DIFF_CFG[diff];
+    const word = pickWord(cat, diff, type);
+
+    G = {
+      cat, diff, type, word,
+      maxWrongs:   cfg.maxWrongs,
+      partsOffset: cfg.partsOffset,
+      guessed: new Set(),
+      wrong:   [],
+      over:    false,
+      won:     false,
+    };
+
+    if (diff === 'facil') {
+      const vowels = ['A','E','I','O','U'].filter(v =>
+        word.split('').some(ch => norm(ch) === v)
+      );
+      vowels.slice(0, 2).forEach(v => G.guessed.add(v));
+    }
+
+    document.getElementById('setupScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display  = 'flex';
+    document.getElementById('catBadge').textContent =
+      `${CAT_LABELS[cat] || cat} · ${DIFF_CFG[diff].label}`;
+
+    render();
+  }
+
+  /* ─── Render ──────────────────────────────────────────────── */
+  function render() {
+    renderHearts();
+    renderHangman();
+    renderWrong();
+    renderWord();
+    renderKeyboard();
+  }
+
+  function renderHearts() {
+    const lives = G.maxWrongs - G.wrong.length;
+    document.getElementById('heartsRow').innerHTML =
+      Array.from({ length: G.maxWrongs }, (_, i) =>
+        `<span class="heart${i >= lives ? ' dead' : ''}">❤️</span>`
+      ).join('');
+  }
+
+  function renderHangman() {
+    const partsToShow = G.wrong.length - G.partsOffset;
+    PARTS_IDS.forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('visibility', i < partsToShow ? 'visible' : 'hidden');
+    });
+  }
+
+  function renderWrong() {
+    const zone = document.getElementById('wrongZone');
+    if (G.wrong.length === 0) {
+      zone.innerHTML = '<span class="wrong-hint">As letras erradas aparecerão aqui</span>';
+    } else {
+      zone.innerHTML = G.wrong.map(l =>
+        `<span class="wrong-tag">${l}</span>`
+      ).join('');
+    }
+  }
+
+  function renderWord() {
+    const container = document.getElementById('wordDisplay');
+    container.innerHTML = '';
+    for (const ch of G.word) {
+      const slot = document.createElement('div');
+      if (ch === ' ') {
+        slot.className = 'letter-slot space-slot';
+        slot.innerHTML = '<div class="lchar">&nbsp;</div><div class="lline"></div>';
+      } else {
+        const revealed = G.guessed.has(norm(ch));
+        const isWrongReveal = G.over && !G.won && !G.guessed.has(norm(ch));
+        slot.className = 'letter-slot';
+        slot.innerHTML =
+          `<div class="lchar${isWrongReveal ? ' wrong-reveal' : ''}">${revealed || G.over ? ch : ''}</div>` +
+          `<div class="lline"></div>`;
+      }
+      container.appendChild(slot);
+    }
+  }
+
+  function renderKeyboard() {
+    const kb = document.getElementById('keyboard');
+    kb.innerHTML = '';
+    const wordNorms = G.word.split('').map(norm);
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l => {
+      const btn = document.createElement('button');
+      btn.className = 'key-btn';
+      btn.textContent = l;
+      const isGuessed = G.guessed.has(l);
+      const isWrong   = G.wrong.includes(l);
+      if (isGuessed || isWrong) {
+        btn.disabled = true;
+        btn.classList.add(wordNorms.includes(l) ? 'k-correct' : 'k-wrong');
+      } else if (G.over) {
+        btn.disabled = true;
+      } else {
+        btn.addEventListener('click', () => guess(l));
+      }
+      kb.appendChild(btn);
+    });
+  }
+
+  /* ─── Keyboard support ────────────────────────────────────── */
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const gameVisible = document.getElementById('gameScreen').style.display !== 'none';
+    if (!gameVisible) return;
+    if (document.getElementById('resultOverlay').classList.contains('open')) return;
+    if (!G.word || G.over) return;
+    const key = e.key.toUpperCase();
+    if (!/^[A-Z]$/.test(key)) return;
+    if (G.guessed.has(key) || G.wrong.includes(key)) return;
+    e.preventDefault();
+    guess(key);
+  });
+
+  /* ─── Guess ───────────────────────────────────────────────── */
+  function guess(letter) {
+    if (G.over) return;
+    const wordNorms = G.word.split('').filter(c => c !== ' ').map(norm);
+
+    if (wordNorms.includes(letter)) {
+      G.guessed.add(letter);
+      const allDone = [...new Set(wordNorms)].every(c => G.guessed.has(c));
+      if (allDone) {
+        G.over = true; G.won = true;
+        render();
+        setTimeout(() => showResult(true), 400);
+        return;
+      }
+    } else {
+      G.wrong.push(letter);
+      if (G.wrong.length >= G.maxWrongs) {
+        G.over = true; G.won = false;
+        render();
+        setTimeout(() => showResult(false), 400);
+        return;
+      }
+    }
+    render();
+  }
+
+  /* ─── Result ──────────────────────────────────────────────── */
+  function showResult(won) {
+    document.getElementById('resIcon').textContent  = won ? '🎉' : '💀';
+    document.getElementById('resTitle').textContent = won ? 'Você ganhou!' : 'Fim de jogo!';
+    document.getElementById('resMsg').textContent   = won
+      ? 'Parabéns! Você descobriu a resposta!'
+      : 'Não foi dessa vez. Continue tentando!';
+    document.getElementById('resWord').textContent  = 'A resposta era: ' + G.word;
+    document.getElementById('resultOverlay').classList.add('open');
+  }
+
+  function playAgain() {
+    document.getElementById('resultOverlay').classList.remove('open');
+    startGame();
+  }
+
+  function goToMenu() {
+    document.getElementById('resultOverlay').classList.remove('open');
+    document.getElementById('gameScreen').style.display  = 'none';
+    document.getElementById('setupScreen').style.display = 'flex';
+  }
+
+  /* ─── Back button ─────────────────────────────────────────── */
+  function handleBack() {
+    const gameVisible = document.getElementById('gameScreen').style.display !== 'none';
+    if (gameVisible) goToMenu();
+    else window.location.href = 'index.html';
+  }
+
+  /* ─── Theme ───────────────────────────────────────────────── */
+  const themeBtn = document.getElementById('themeBtn');
+
+  function applyTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = isDark ? '☀️' : '🌙';
+  }
+
+  function toggleTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('theme', 'light');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      localStorage.setItem('theme', 'dark');
+    }
+    applyTheme();
+  }
+
+  applyTheme();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"/>
+<title>Lendas de Éter — RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0b0f;--surface:#14161f;--surface2:#1c1f2e;--border:rgba(255,220,100,.15);
+  --gold:#f0c040;--gold2:#c8982a;--text:#ece4cc;--muted:#8a8070;
+  --red:#e05555;--blue:#4fa8e8;--green:#5ec87a;--purple:#a06bff;
+  --hp:#e05555;--mp:#4fa8e8;--xp:#5ec87a;
+  --ease:cubic-bezier(.4,0,.2,1);
+  --btn-h:48px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-tap-highlight-color:transparent}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden;user-select:none}
+
+/* ── Screens ── */
+.screen{display:none;min-height:100dvh;flex-direction:column;animation:fadeIn .2s var(--ease)}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Page Header ── */
+.page-header{
+  display:flex;align-items:center;gap:.65rem;
+  padding:.85rem 1rem;
+  border-bottom:1px solid var(--border);
+  background:rgba(10,11,15,.95);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:10;min-height:56px;
+}
+.page-header h2{
+  font-family:'Cinzel',serif;font-size:clamp(.85rem,3.5vw,1rem);
+  font-weight:700;color:var(--gold);letter-spacing:.06em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+/* Título no topo + ações (ouro, menu, voltar) agrupadas ao centro */
+.page-header--centered{
+  flex-direction:column;align-items:center;justify-content:center;
+  gap:.5rem;padding:.65rem 1rem .8rem;min-height:auto;
+}
+.page-header--centered h2{
+  width:100%;max-width:min(100%,24rem);text-align:center;
+  line-height:1.25;
+}
+.page-header-tools{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  gap:.55rem .75rem;
+}
+.spacer{flex:1;min-width:.25rem}
+
+/* ── Back / Nav buttons in header ── */
+.back-btn{
+  display:inline-flex;align-items:center;gap:.3rem;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  border-radius:.55rem;color:var(--text);font-family:'Outfit',sans-serif;
+  font-size:.82rem;font-weight:600;padding:.45rem .9rem;cursor:pointer;
+  transition:all .15s;white-space:nowrap;min-height:36px;
+}
+.back-btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff}
+
+/* Flee / Continue — bright red so it's always visible */
+#battle-flee-btn{
+  background:linear-gradient(135deg,#7a1515,#d03030)!important;
+  border:1px solid #e05555!important;color:#fff!important;
+  font-weight:700;letter-spacing:.05em;
+  box-shadow:0 2px 10px rgba(224,85,85,.35);
+}
+#battle-flee-btn:hover{filter:brightness(1.15);box-shadow:0 3px 14px rgba(224,85,85,.55)}
+
+.gold-counter{
+  display:flex;align-items:center;gap:.25rem;
+  font-family:'Cinzel',serif;font-size:.85rem;font-weight:700;color:var(--gold);
+  background:rgba(240,192,64,.1);border:1px solid rgba(240,192,64,.2);
+  border-radius:.5rem;padding:.3rem .65rem;white-space:nowrap;
+}
+
+/* ── Scrollable content ── */
+.content{
+  padding:1rem;flex:1;display:flex;flex-direction:column;gap:.9rem;
+  max-width:640px;margin:0 auto;width:100%;overflow-y:auto;
+}
+
+/* ── Bars ── */
+.bar-wrap{display:flex;flex-direction:column;gap:.25rem}
+.bar-label{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);font-weight:600}
+.bar-track{height:10px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;transition:width .4s var(--ease)}
+.bar-hp .bar-fill{background:linear-gradient(90deg,#8a2020,#e05555)}
+.bar-mp .bar-fill{background:linear-gradient(90deg,#1a4a8a,#4fa8e8)}
+.bar-xp .bar-fill{background:linear-gradient(90deg,#20602a,#5ec87a)}
+
+/* ── Base Button ── */
+.btn{
+  font-family:'Cinzel',serif;font-weight:700;letter-spacing:.05em;
+  border:none;border-radius:.65rem;cursor:pointer;
+  transition:transform .1s,filter .15s,box-shadow .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+  white-space:nowrap;line-height:1.2;
+  font-size:.85rem;padding:.75rem 1.1rem;min-height:var(--btn-h);
+}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.3;cursor:not-allowed;transform:none!important;filter:none!important;box-shadow:none!important}
+
+/* Button variants */
+.btn-gold{
+  background:linear-gradient(135deg,#a07820,#f0c040,#c89820);color:#0a0b0f;
+  box-shadow:0 3px 14px rgba(240,192,64,.35);border:1px solid rgba(240,192,64,.5);
+}
+.btn-gold:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 5px 20px rgba(240,192,64,.5)}
+
+.btn-ghost{
+  background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.22);color:var(--text);
+}
+.btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff}
+
+.btn-red{
+  background:linear-gradient(135deg,#6a1010,#e05555);color:#fff;
+  box-shadow:0 3px 12px rgba(224,85,85,.35);border:1px solid rgba(224,85,85,.5);
+}
+.btn-red:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 4px 18px rgba(224,85,85,.55)}
+
+.btn-blue{
+  background:linear-gradient(135deg,#103060,#4fa8e8);color:#fff;
+  box-shadow:0 3px 12px rgba(79,168,232,.3);border:1px solid rgba(79,168,232,.45);
+}
+.btn-blue:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 4px 18px rgba(79,168,232,.5)}
+
+.btn-green{
+  background:linear-gradient(135deg,#10461a,#5ec87a);color:#fff;
+  box-shadow:0 3px 12px rgba(94,200,122,.3);border:1px solid rgba(94,200,122,.45);
+}
+.btn-green:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 4px 18px rgba(94,200,122,.5)}
+
+.btn-purple{
+  background:linear-gradient(135deg,#2a1060,#a06bff);color:#fff;
+  box-shadow:0 3px 12px rgba(160,107,255,.3);border:1px solid rgba(160,107,255,.45);
+}
+.btn-purple:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 4px 18px rgba(160,107,255,.5)}
+
+.btn-orange{
+  background:linear-gradient(135deg,#7a3a00,#f08020);color:#fff;
+  box-shadow:0 3px 12px rgba(240,128,32,.3);border:1px solid rgba(240,128,32,.45);
+}
+.btn-orange:hover:not(:disabled){filter:brightness(1.12)}
+
+/* ════════════ MENU ════════════ */
+#s-menu{
+  background:
+    radial-gradient(ellipse at 35% 15%,rgba(240,192,64,.1) 0%,transparent 50%),
+    radial-gradient(ellipse at 72% 85%,rgba(160,107,255,.08) 0%,transparent 50%),
+    var(--bg);
+  align-items:center;justify-content:flex-start;padding:2rem 1rem;gap:1.5rem;overflow-y:auto;
+}
+.menu-logo-wrap{text-align:center;width:100%}
+.menu-logo{
+  font-family:'Cinzel',serif;font-size:clamp(2.2rem,9vw,4rem);font-weight:900;letter-spacing:.04em;
+  background:linear-gradient(135deg,#c89820,#f0c040,#ffe580,#c89820);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1.05;
+}
+.menu-sub{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:.5rem}
+.menu-card{
+  background:rgba(18,20,28,.9);backdrop-filter:blur(18px);
+  border:1px solid var(--border);border-radius:1.1rem;
+  padding:1.5rem;width:100%;max-width:400px;
+  display:flex;flex-direction:column;gap:1rem;
+  box-shadow:0 20px 60px rgba(0,0,0,.7);
+}
+.menu-back-link{
+  position:fixed;top:1rem;left:1rem;z-index:20;
+  font-size:.8rem;font-weight:600;color:var(--text);text-decoration:none;
+  padding:.45rem .9rem;border-radius:.55rem;
+  border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);
+  transition:all .2s;backdrop-filter:blur(8px);
+}
+.menu-back-link:hover{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.15)}
+.save-info{font-size:.8rem;text-align:center;color:var(--muted);padding:.25rem}
+
+/* Class picker */
+#menu-class-pick{display:none;flex-direction:column;gap:.75rem}
+#menu-class-pick.open{display:flex}
+.class-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.class-card{
+  background:var(--surface2);border:2px solid rgba(255,255,255,.1);
+  border-radius:.85rem;padding:.9rem .75rem;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center;
+  transition:all .18s;
+}
+.class-card:hover,.class-card:active{
+  border-color:rgba(240,192,64,.6);background:rgba(240,192,64,.08);transform:translateY(-2px);
+}
+.class-card-icon{font-size:2.2rem;line-height:1}
+.class-card-name{font-family:'Cinzel',serif;font-size:.85rem;font-weight:700;color:var(--gold)}
+.class-card-desc{font-size:.72rem;color:var(--muted);line-height:1.4}
+.class-card-stats{display:flex;flex-direction:column;gap:.15rem;width:100%;margin-top:.25rem}
+.class-stat-row{display:flex;justify-content:space-between;font-size:.7rem}
+.class-stat-label{color:var(--muted)}
+.class-stat-val{font-weight:700;color:var(--text)}
+
+/* ════════════ WORLD MAP ════════════ */
+.world-nav{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+@media(min-width:400px){.world-nav{grid-template-columns:repeat(4,1fr)}}
+.world-nav .btn{font-size:.78rem;padding:.65rem .5rem;min-height:44px}
+
+.zones-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+@media(min-width:500px){.zones-grid{grid-template-columns:repeat(3,1fr)}}
+.zone-card{
+  background:var(--surface);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:.9rem;padding:1rem .75rem;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:.45rem;text-align:center;
+  transition:border-color .2s,transform .15s,box-shadow .2s;position:relative;
+  min-height:110px;
+}
+.zone-card:hover:not(.locked){border-color:rgba(240,192,64,.5);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.zone-card.locked{opacity:.35;cursor:not-allowed}
+.zone-card.boss-zone{border-color:rgba(224,85,85,.4);background:rgba(224,85,85,.04)}
+.zone-card.boss-zone:hover:not(.locked){border-color:var(--red);box-shadow:0 8px 24px rgba(224,85,85,.3)}
+.zone-icon{font-size:2.2rem;line-height:1}
+.zone-name{font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;color:var(--gold);letter-spacing:.04em;line-height:1.3}
+.zone-lvl{font-size:.68rem;color:var(--muted);font-weight:500}
+.zone-badge{position:absolute;top:.4rem;right:.4rem;font-size:.62rem;background:var(--red);color:#fff;border-radius:99px;padding:.12rem .4rem;font-weight:700}
+.zone-badge.done{background:var(--green)}
+
+/* ════════════ BATTLE ════════════ */
+#s-battle{background:var(--bg)}
+/* Mobile-first: painel de batalha mais estreito e centrado (menos “full bleed”) */
+.battle-arena{
+  flex:1;display:flex;flex-direction:column;overflow:hidden;
+  align-items:center;padding:0 clamp(.35rem,2.5vw,.75rem) .5rem;
+}
+.battle-scene,.battle-log,.battle-actions{
+  width:100%;
+  max-width:min(100%,19.5rem);
+  margin-inline:auto;
+}
+@media(min-width:400px){
+  .battle-scene,.battle-log,.battle-actions{max-width:min(100%,22rem)}
+}
+@media(min-width:520px){
+  .battle-scene,.battle-log,.battle-actions{max-width:min(100%,28rem)}
+}
+@media(min-width:720px){
+  .battle-scene,.battle-log,.battle-actions{max-width:min(100%,40rem)}
+}
+.battle-scene{
+  display:flex;align-items:flex-end;justify-content:space-around;
+  padding:1.1rem .5rem .65rem;
+  background:linear-gradient(180deg,var(--surface2) 0%,var(--surface) 60%,var(--bg) 100%);
+  flex:0 0 auto;border-radius:.9rem .9rem 0 0;
+  border:1px solid var(--border);border-bottom:none;
+}
+.fighter{display:flex;flex-direction:column;align-items:center;gap:.4rem;flex:1;max-width:150px}
+.fighter-sprite{
+  font-size:clamp(2.8rem,11vw,4.2rem);line-height:1;
+  filter:drop-shadow(0 4px 14px rgba(0,0,0,.6));
+}
+.fighter-sprite.shake{animation:shake .3s var(--ease)}
+.fighter-sprite.attack-anim{animation:atkPop .28s var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-9px)}70%{transform:translateX(9px)}}
+@keyframes atkPop{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+.fighter-name{font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;color:var(--gold);letter-spacing:.05em;text-align:center}
+.fighter-bars{width:100%;display:flex;flex-direction:column;gap:.35rem}
+.vs-label{font-family:'Cinzel',serif;font-size:.85rem;color:var(--muted);flex-shrink:0;letter-spacing:.2em}
+.battle-vs-stack{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:.35rem;flex-shrink:0;align-self:flex-end;padding-bottom:.35rem;
+}
+.battle-vs-stack .back-btn{font-size:.78rem;padding:.4rem .85rem;min-height:38px}
+
+.battle-log{
+  background:rgba(8,9,13,.9);
+  border-left:1px solid var(--border);border-right:1px solid var(--border);
+  padding:.55rem .75rem;height:72px;overflow-y:auto;flex-shrink:0;
+}
+.battle-log::-webkit-scrollbar{width:3px}
+.battle-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+.log-line{font-size:.8rem;color:var(--muted);line-height:1.6;padding:.05rem 0}
+.log-line.dmg{color:#f08080}
+.log-line.heal{color:#70d88a}
+.log-line.mp{color:#80c8f8}
+.log-line.gold{color:var(--gold)}
+.log-line.sys{color:#c090ff}
+
+/* Battle action panel */
+.battle-actions{
+  padding:.65rem .55rem .85rem;display:flex;flex-direction:column;gap:.55rem;
+  background:rgba(10,11,15,.95);  border:1px solid var(--border);border-top:none;
+  border-radius:0 0 .9rem .9rem;flex-shrink:0;
+  box-shadow:0 12px 28px rgba(0,0,0,.35);
+}
+.action-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem}
+.action-row.row2{grid-template-columns:1fr 1fr 1fr}
+.action-row .btn{
+  font-size:.72rem;padding:.55rem .25rem;min-height:44px;
+  text-align:center;display:flex;flex-direction:column;align-items:center;gap:.1rem;
+  line-height:1.2;letter-spacing:.02em;
+}
+@media(min-width:400px){
+  .battle-actions{padding:.75rem .65rem .9rem;gap:.6rem}
+  .action-row{gap:.45rem}
+  .action-row .btn{font-size:.76rem;padding:.6rem .35rem;min-height:46px}
+}
+@media(min-width:520px){
+  .action-row{gap:.5rem}
+  .action-row .btn{font-size:.78rem;padding:.65rem .4rem}
+}
+.btn-label-sub{font-size:.62rem;opacity:.75;font-family:'Outfit',sans-serif;font-weight:400;letter-spacing:0}
+
+/* ════════════ HERO CARD ════════════ */
+.hero-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:.9rem;
+  padding:1.1rem;display:flex;flex-direction:column;gap:.85rem;
+}
+.hero-top{display:flex;align-items:center;gap:1rem}
+.hero-avatar{font-size:3rem;line-height:1;filter:drop-shadow(0 3px 10px rgba(0,0,0,.6));flex-shrink:0}
+.hero-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.4rem}
+.hero-name{font-family:'Cinzel',serif;font-size:1.05rem;font-weight:700;color:var(--gold)}
+.hero-class{font-size:.75rem;color:var(--muted);font-weight:500}
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:.4rem .85rem}
+.stat-item{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;padding:.2rem 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.stat-label{color:var(--muted)}
+.stat-val{font-weight:700;color:var(--text)}
+
+/* ════════════ MISSIONS ════════════ */
+.mission-card{
+  background:var(--surface);border:1.5px solid rgba(255,255,255,.1);border-radius:.9rem;
+  padding:1rem;display:flex;flex-direction:column;gap:.6rem;
+}
+.mission-card.completed{border-color:rgba(94,200,122,.35);opacity:.6}
+.mission-header{display:flex;align-items:flex-start;gap:.75rem}
+.mission-icon{font-size:1.6rem;line-height:1;flex-shrink:0;margin-top:.1rem}
+.mission-title{font-family:'Cinzel',serif;font-size:.88rem;font-weight:700;color:var(--gold)}
+.mission-desc{font-size:.77rem;color:var(--muted);line-height:1.5;margin-top:.15rem}
+.mission-progress{display:flex;align-items:center;gap:.6rem}
+.mission-prog-text{font-size:.72rem;color:var(--muted);white-space:nowrap;font-weight:600}
+.mission-rewards{display:flex;gap:.45rem;flex-wrap:wrap}
+.reward-chip{font-size:.72rem;padding:.25rem .65rem;border-radius:99px;border:1.5px solid;font-weight:700}
+.reward-chip.gold{color:var(--gold);border-color:rgba(240,192,64,.4);background:rgba(240,192,64,.1)}
+.reward-chip.xp{color:var(--xp);border-color:rgba(94,200,122,.4);background:rgba(94,200,122,.1)}
+.reward-chip.item{color:var(--blue);border-color:rgba(79,168,232,.4);background:rgba(79,168,232,.1)}
+
+/* ════════════ SHOP ════════════ */
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+@media(min-width:480px){.shop-grid{grid-template-columns:repeat(3,1fr)}}
+.shop-item{
+  background:var(--surface);border:1.5px solid rgba(255,255,255,.1);border-radius:.9rem;
+  padding:1rem .85rem;display:flex;flex-direction:column;align-items:center;gap:.45rem;text-align:center;
+}
+.shop-item-icon{font-size:2rem;line-height:1}
+.shop-item-name{font-family:'Cinzel',serif;font-size:.78rem;font-weight:700;color:var(--text);line-height:1.3}
+.shop-item-desc{font-size:.68rem;color:var(--muted);line-height:1.4;min-height:2.4em}
+.shop-item-price{font-size:.85rem;font-weight:700;color:var(--gold)}
+.shop-buy-btn{width:100%;font-size:.72rem;padding:.55rem;min-height:40px;margin-top:.1rem}
+
+/* ════════════ INVENTORY ════════════ */
+.equipped-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.eq-slot{
+  flex:1;min-width:90px;
+  background:var(--surface2);border:1.5px solid rgba(255,255,255,.12);border-radius:.75rem;
+  padding:.65rem .75rem;cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;gap:.5rem;font-size:.78rem;
+}
+.eq-slot:hover{border-color:rgba(240,192,64,.45);background:rgba(240,192,64,.06)}
+.eq-slot.has-item{border-color:rgba(240,192,64,.35);background:rgba(240,192,64,.05)}
+.eq-slot-icon{font-size:1.3rem;flex-shrink:0}
+.eq-slot-info{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.eq-slot-label{font-size:.65rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.eq-slot-name{font-size:.75rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem}
+@media(min-width:380px){.inv-grid{grid-template-columns:repeat(5,1fr)}}
+.inv-slot{
+  aspect-ratio:1;background:var(--surface2);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:.7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.1rem;cursor:pointer;transition:all .15s;position:relative;
+}
+.inv-slot:hover{border-color:rgba(240,192,64,.5);background:rgba(240,192,64,.08);transform:scale(1.04)}
+.inv-slot.equipped{border-color:rgba(240,192,64,.7);background:rgba(240,192,64,.1)}
+.inv-slot-icon{font-size:1.6rem;line-height:1}
+.inv-slot-qty{
+  position:absolute;bottom:.2rem;right:.3rem;
+  font-size:.64rem;font-weight:800;color:var(--gold);
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+
+/* Item detail card */
+.item-detail-card{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:.9rem;
+  padding:1rem;display:flex;flex-direction:column;gap:.75rem;
+}
+.item-detail-header{display:flex;align-items:center;gap:.75rem}
+.item-detail-icon{font-size:2.5rem;line-height:1;flex-shrink:0}
+.item-detail-name{font-family:'Cinzel',serif;font-size:.95rem;font-weight:700;color:var(--gold)}
+.item-detail-desc{font-size:.78rem;color:var(--muted);line-height:1.5;margin-top:.2rem}
+.item-detail-btns{display:flex;gap:.5rem}
+.item-detail-btns .btn{flex:1;min-height:44px;font-size:.8rem}
+
+/* ════════════ TABS ════════════ */
+.tabs{display:flex;gap:.4rem;flex-wrap:wrap;padding-bottom:.75rem}
+.tab{
+  font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;letter-spacing:.05em;
+  padding:.5rem 1rem;min-height:38px;border-radius:.55rem;
+  border:1.5px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.05);color:var(--muted);cursor:pointer;transition:all .15s;
+}
+.tab.active,.tab:hover{color:var(--gold);border-color:rgba(240,192,64,.5);background:rgba(240,192,64,.1)}
+
+/* ════════════ MISC ════════════ */
+.section-title{
+  font-family:'Cinzel',serif;font-size:.72rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  padding-bottom:.4rem;border-bottom:1px solid rgba(255,255,255,.06);
+}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:.88rem;line-height:1.6}
+.divider{height:1px;background:var(--border);margin:.1rem 0}
+.skill-row{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;padding:.5rem 0}
+.skill-row .skill-name{font-weight:600;color:var(--text)}
+.skill-row .skill-cost{color:var(--blue);font-weight:700;font-size:.78rem}
+.skill-desc{font-size:.73rem;color:var(--muted);line-height:1.5;padding-bottom:.35rem;border-bottom:1px solid rgba(255,255,255,.06)}
+
+/* ════════════ NOTIFICATION ════════════ */
+#notif{
+  position:fixed;bottom:1.25rem;left:50%;transform:translateX(-50%) translateY(6px);
+  background:rgba(20,22,32,.97);border:1.5px solid var(--border);border-radius:.85rem;
+  padding:.7rem 1.3rem;font-size:.84rem;font-weight:600;color:var(--text);
+  pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;
+  z-index:200;backdrop-filter:blur(14px);
+  box-shadow:0 8px 36px rgba(0,0,0,.6);white-space:nowrap;
+}
+#notif.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div id="notif"></div>
+
+<!-- ════ SCREEN: MENU ════ -->
+<div class="screen" id="s-menu">
+  <a class="menu-back-link" href="index.html">← Voltar</a>
+  <div class="menu-logo-wrap" style="padding-top:3.5rem">
+    <div class="menu-logo">Lendas<br>de Éter</div>
+    <div class="menu-sub">RPG de Batalha por Turnos</div>
+  </div>
+  <div class="menu-card" style="width:100%;max-width:420px;margin:0 auto">
+    <button class="btn btn-gold" id="btn-new-game" style="width:100%;font-size:.95rem;min-height:52px">⚔ Nova Jornada</button>
+    <button class="btn btn-ghost" id="btn-continue" disabled style="width:100%;font-size:.9rem;min-height:48px">▶ Continuar Jornada</button>
+    <div class="divider"></div>
+    <div id="menu-class-pick">
+      <div class="section-title" style="margin-bottom:.75rem">⚔ Escolha sua Classe</div>
+      <div class="class-grid" id="class-cards"></div>
+    </div>
+    <div class="save-info" id="save-info">Nenhuma jornada salva</div>
+  </div>
+</div>
+
+<!-- ════ SCREEN: WORLD MAP ════ -->
+<div class="screen" id="s-world">
+  <div class="page-header page-header--centered">
+    <h2>🗺 Mapa do Mundo</h2>
+    <div class="page-header-tools">
+      <div class="gold-counter">🪙 <span id="hud-gold">0</span></div>
+      <button class="back-btn" onclick="showScreen('s-menu')">Menu</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="world-nav">
+      <button class="btn btn-ghost" onclick="showScreen('s-status')">👤 Status</button>
+      <button class="btn btn-ghost" onclick="showScreen('s-inventory')">🎒 Inventário</button>
+      <button class="btn btn-ghost" onclick="showScreen('s-missions')">📜 Missões</button>
+      <button class="btn btn-ghost" onclick="showScreen('s-shop')">🛒 Loja</button>
+    </div>
+    <div class="section-title">Regiões</div>
+    <div class="zones-grid" id="zones-grid"></div>
+  </div>
+</div>
+
+<!-- ════ SCREEN: BATTLE ════ -->
+<div class="screen" id="s-battle">
+  <div class="page-header page-header--centered">
+    <h2 id="battle-title">Batalha</h2>
+  </div>
+  <div class="battle-arena">
+    <div class="battle-scene">
+      <div class="fighter" id="enemy-fighter">
+        <div class="fighter-sprite" id="enemy-sprite">👾</div>
+        <div class="fighter-name" id="enemy-name">Inimigo</div>
+        <div class="fighter-bars">
+          <div class="bar-wrap bar-hp">
+            <div class="bar-label"><span>HP</span><span id="enemy-hp-txt">0/0</span></div>
+            <div class="bar-track"><div class="bar-fill" id="enemy-hp-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="battle-vs-stack">
+        <div class="vs-label">VS</div>
+        <button type="button" class="back-btn" id="battle-flee-btn" onclick="fleeBattle()">Fugir</button>
+      </div>
+      <div class="fighter" id="player-fighter">
+        <div class="fighter-sprite" id="player-sprite">🧙</div>
+        <div class="fighter-name" id="player-name-battle">Herói</div>
+        <div class="fighter-bars">
+          <div class="bar-wrap bar-hp" style="margin-bottom:.3rem">
+            <div class="bar-label"><span>HP</span><span id="player-hp-txt">0/0</span></div>
+            <div class="bar-track"><div class="bar-fill" id="player-hp-bar" style="width:100%"></div></div>
+          </div>
+          <div class="bar-wrap bar-mp">
+            <div class="bar-label"><span>MP</span><span id="player-mp-txt">0/0</span></div>
+            <div class="bar-track"><div class="bar-fill" id="player-mp-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="battle-log" id="battle-log"></div>
+    <div class="battle-actions" id="battle-actions">
+      <div class="action-row">
+        <button class="btn btn-red" onclick="battleAction('attack')">
+          ⚔ Atacar
+        </button>
+        <button class="btn btn-blue" id="btn-skill1" onclick="battleAction('skill1')">
+          ✨ Habilidade<br><span class="btn-label-sub" id="skill1-cost">MP: ?</span>
+        </button>
+        <button class="btn btn-purple" id="btn-skill2" onclick="battleAction('skill2')">
+          💫 Ultimate<br><span class="btn-label-sub" id="skill2-cost">MP: ?</span>
+        </button>
+      </div>
+      <div class="action-row row2">
+        <button class="btn btn-green" onclick="battleAction('potion')" id="btn-potion">🧪 Poção</button>
+        <button class="btn btn-ghost" onclick="battleAction('defend')">🛡 Defender</button>
+        <button class="btn btn-orange" onclick="battleAction('magic_stone')" id="btn-mstone">💠 Pedra MP</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SCREEN: STATUS ════ -->
+<div class="screen" id="s-status">
+  <div class="page-header page-header--centered">
+    <h2>👤 Status do Herói</h2>
+    <div class="page-header-tools">
+      <button class="back-btn" onclick="showScreen('s-world')">← Mapa</button>
+    </div>
+  </div>
+  <div class="content" id="status-content"></div>
+</div>
+
+<!-- ════ SCREEN: INVENTORY ════ -->
+<div class="screen" id="s-inventory">
+  <div class="page-header page-header--centered">
+    <h2>🎒 Inventário</h2>
+    <div class="page-header-tools">
+      <div class="gold-counter">🪙 <span id="inv-gold">0</span></div>
+      <button class="back-btn" onclick="showScreen('s-world')">← Mapa</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="section-title">Equipamentos</div>
+    <div class="equipped-row" id="equipped-slots"></div>
+    <div class="section-title" style="margin-top:.5rem">Bolsa</div>
+    <div class="inv-grid" id="inv-grid"></div>
+    <div id="item-detail"></div>
+  </div>
+</div>
+
+<!-- ════ SCREEN: MISSIONS ════ -->
+<div class="screen" id="s-missions">
+  <div class="page-header page-header--centered">
+    <h2>📜 Missões</h2>
+    <div class="page-header-tools">
+      <button class="back-btn" onclick="showScreen('s-world')">← Mapa</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="tabs" id="mission-tabs">
+      <button class="tab active" onclick="filterMissions('active',this)">Ativas</button>
+      <button class="tab" onclick="filterMissions('completed',this)">Concluídas</button>
+    </div>
+    <div id="missions-list"></div>
+  </div>
+</div>
+
+<!-- ════ SCREEN: SHOP ════ -->
+<div class="screen" id="s-shop">
+  <div class="page-header page-header--centered">
+    <h2>🛒 Loja do Ferreiro</h2>
+    <div class="page-header-tools">
+      <div class="gold-counter">🪙 <span id="shop-gold">0</span></div>
+      <button class="back-btn" onclick="showScreen('s-world')">← Mapa</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="tabs">
+      <button class="tab active" onclick="filterShop('consumable',this)">Consumíveis</button>
+      <button class="tab" onclick="filterShop('weapon',this)">Armas</button>
+      <button class="tab" onclick="filterShop('armor',this)">Armaduras</button>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA DEFINITIONS
+// ═══════════════════════════════════════════════
+const CLASSES = [
+  { id:'warrior', name:'Guerreiro', icon:'⚔️', emoji:'🪖',
+    desc:'Alto HP e Defesa', hp:120, mp:40, atk:18, def:12, spd:8,
+    skill1:{name:'Golpe Brutal',mpCost:8,dmgMult:1.8,desc:'Golpe poderoso'},
+    skill2:{name:'Frenesi',mpCost:16,dmgMult:2.8,desc:'Ataca 2x'},
+  },
+  { id:'mage', name:'Mago', icon:'🔮', emoji:'🧙',
+    desc:'Alto MP e Ataque Mágico', hp:75, mp:100, atk:24, def:6, spd:11,
+    skill1:{name:'Bola de Fogo',mpCost:10,dmgMult:2.2,desc:'Chamas mágicas'},
+    skill2:{name:'Meteoro',mpCost:22,dmgMult:3.8,desc:'Devastador'},
+  },
+  { id:'rogue', name:'Ladino', icon:'🗡️', emoji:'🥷',
+    desc:'Alta Velocidade e Crítico', hp:90, mp:60, atk:20, def:8, spd:15,
+    skill1:{name:'Emboscada',mpCost:8,dmgMult:2.0,desc:'Ataque furtivo'},
+    skill2:{name:'Veneno',mpCost:14,dmgMult:1.5,desc:'Causa sangramento'},
+  },
+  { id:'paladin', name:'Paladino', icon:'🛡️', emoji:'🏰',
+    desc:'Cura e Proteção', hp:110, mp:70, atk:15, def:15, spd:7,
+    skill1:{name:'Luz Sagrada',mpCost:10,dmgMult:1.6,desc:'Cura e ataca'},
+    skill2:{name:'Julgamento',mpCost:20,dmgMult:2.5,desc:'Dano sagrado massivo'},
+  },
+];
+
+const ZONES = [
+  { id:'z1', name:'Floresta Sombria', icon:'🌲', minLv:1,  enemies:['goblin','wolf','spider'],   gold:[5,15],  xp:[10,20],  unlocks:'z2' },
+  { id:'z2', name:'Cavernas de Pedra',icon:'⛏️', minLv:3,  enemies:['orc','bat','rock_golem'],  gold:[15,30], xp:[20,35],  unlocks:'z3' },
+  { id:'z3', name:'Pântano Maldito',  icon:'🐸', minLv:5,  enemies:['zombie','witch','slime'],  gold:[25,50], xp:[35,55],  unlocks:'z4' },
+  { id:'z4', name:'Ruínas Antigas',   icon:'🏛️', minLv:8,  enemies:['skeleton','golem','ghost'],gold:[45,80], xp:[55,85],  unlocks:'z5' },
+  { id:'z5', name:'Torre do Caos',    icon:'🗼', minLv:12, enemies:['demon','vampire','wraith'],gold:[70,110],xp:[85,130], unlocks:'z6' },
+  { id:'z6', name:'BOSS: Dragão Eterno', icon:'🐉', minLv:15, enemies:['dragon_boss'],         gold:[200,350],xp:[250,400],unlocks:null, isBoss:true },
+];
+
+const ENEMIES = {
+  goblin:     {name:'Goblin',     emoji:'👺',hp:30, atk:8,  def:3,  xpR:[8,14],  goldR:[3,8]},
+  wolf:       {name:'Lobo',       emoji:'🐺',hp:35, atk:10, def:4,  xpR:[10,16], goldR:[4,9]},
+  spider:     {name:'Aranha Gigante',emoji:'🕷️',hp:28,atk:9,def:2,  xpR:[9,15],  goldR:[3,7]},
+  orc:        {name:'Orc',        emoji:'👹',hp:60, atk:14, def:7,  xpR:[18,28], goldR:[10,18]},
+  bat:        {name:'Morcego',    emoji:'🦇',hp:40, atk:11, def:5,  xpR:[14,22], goldR:[7,14]},
+  rock_golem: {name:'Golem',      emoji:'🪨',hp:80, atk:12, def:14, xpR:[24,36], goldR:[14,22]},
+  zombie:     {name:'Zumbi',      emoji:'🧟',hp:70, atk:16, def:6,  xpR:[28,42], goldR:[18,30]},
+  witch:      {name:'Bruxa',      emoji:'🧙‍♀️',hp:65,atk:20,def:5,  xpR:[32,48], goldR:[20,35]},
+  slime:      {name:'Slime Tóxico',emoji:'🟢',hp:55,atk:13, def:10, xpR:[24,36], goldR:[15,25]},
+  skeleton:   {name:'Esqueleto',  emoji:'💀',hp:90, atk:22, def:10, xpR:[42,62], goldR:[28,45]},
+  golem:      {name:'Golem Antigo',emoji:'🗿',hp:120,atk:18,def:18, xpR:[50,75], goldR:[35,55]},
+  ghost:      {name:'Fantasma',   emoji:'👻',hp:80, atk:25, def:8,  xpR:[48,70], goldR:[32,50]},
+  demon:      {name:'Demônio',    emoji:'😈',hp:130,atk:32, def:14, xpR:[70,100],goldR:[55,80]},
+  vampire:    {name:'Vampiro',    emoji:'🧛',hp:110,atk:28, def:12, xpR:[65,95], goldR:[50,75]},
+  wraith:     {name:'Espectro',   emoji:'💀',hp:100,atk:35, def:10, xpR:[75,110],goldR:[60,90]},
+  dragon_boss:{name:'Dragão Eterno',emoji:'🐉',hp:500,atk:45,def:25,xpR:[300,400],goldR:[250,350],isBoss:true},
+};
+
+const ITEMS = {
+  potion_sm:  {name:'Poção Pequena',icon:'🧪',type:'consumable',effect:{hp:30}, desc:'Recupera 30 HP', price:20},
+  potion_md:  {name:'Poção Média',  icon:'🫙',type:'consumable',effect:{hp:70}, desc:'Recupera 70 HP', price:50},
+  potion_lg:  {name:'Poção Grande', icon:'⚗️', type:'consumable',effect:{hp:150},desc:'Recupera 150 HP',price:100},
+  mp_stone:   {name:'Pedra Arcana', icon:'💠',type:'consumable',effect:{mp:40}, desc:'Recupera 40 MP', price:35},
+  elixir:     {name:'Elixir Pleno', icon:'✨',type:'consumable',effect:{hp:100,mp:60},desc:'Recupera HP e MP',price:150},
+  sword_iron: {name:'Espada de Ferro',icon:'🗡️',type:'weapon',slot:'weapon',stats:{atk:8}, desc:'+8 ATK', price:80},
+  sword_steel:{name:'Espada de Aço', icon:'⚔️',type:'weapon',slot:'weapon',stats:{atk:16},desc:'+16 ATK',price:180},
+  sword_fire: {name:'Lâmina Flamejante',icon:'🔥',type:'weapon',slot:'weapon',stats:{atk:28,mp:10},desc:'+28 ATK +10 MP',price:350},
+  staff_wood: {name:'Cajado de Madeira',icon:'🪄',type:'weapon',slot:'weapon',stats:{atk:6,mp:20},desc:'+6 ATK +20 MP',price:70},
+  staff_crystal:{name:'Cajado Cristal',icon:'💎',type:'weapon',slot:'weapon',stats:{atk:14,mp:40},desc:'+14 ATK +40 MP',price:280},
+  shield_iron:{name:'Escudo de Ferro',icon:'🛡️',type:'armor', slot:'armor', stats:{def:8},  desc:'+8 DEF', price:90},
+  armor_chain:{name:'Cota de Malha', icon:'🦺',type:'armor', slot:'armor', stats:{def:16,hp:20},desc:'+16 DEF +20 HP',price:220},
+  armor_plate:{name:'Armadura de Aço',icon:'🪖',type:'armor', slot:'armor', stats:{def:26,hp:40},desc:'+26 DEF +40 HP',price:420},
+  ring_atk:   {name:'Anel de Força', icon:'💍',type:'armor', slot:'accessory',stats:{atk:6,spd:3},desc:'+6 ATK +3 SPD',price:160},
+};
+
+const MISSIONS = [
+  {id:'m1',title:'Primeiros Passos',icon:'🌱',desc:'Vença 3 batalhas na Floresta Sombria',
+   req:{zone:'z1',battles:3},rewards:{gold:50,xp:60,item:'potion_md'}},
+  {id:'m2',title:'Caçador de Goblin',icon:'👺',desc:'Derrote 5 Goblins',
+   req:{enemy:'goblin',count:5},rewards:{gold:80,xp:90}},
+  {id:'m3',title:'Guerreiro das Cavernas',icon:'⛏️',desc:'Vença 5 batalhas nas Cavernas',
+   req:{zone:'z2',battles:5},rewards:{gold:120,xp:150,item:'sword_iron'}},
+  {id:'m4',title:'Extermínio de Orcs',icon:'👹',desc:'Derrote 8 Orcs',
+   req:{enemy:'orc',count:8},rewards:{gold:160,xp:200,item:'shield_iron'}},
+  {id:'m5',title:'Caçador de Bruxas',icon:'🧙‍♀️',desc:'Derrote 5 Bruxas no Pântano',
+   req:{enemy:'witch',count:5},rewards:{gold:200,xp:260,item:'staff_wood'}},
+  {id:'m6',title:'Herói das Ruínas',icon:'🏛️',desc:'Vença 8 batalhas nas Ruínas',
+   req:{zone:'z4',battles:8},rewards:{gold:300,xp:380,item:'armor_chain'}},
+  {id:'m7',title:'Lenda da Torre',icon:'🗼',desc:'Vença 5 batalhas na Torre',
+   req:{zone:'z5',battles:5},rewards:{gold:400,xp:500,item:'sword_steel'}},
+  {id:'m8',title:'Matador de Dragão',icon:'🐉',desc:'Derrote o Dragão Eterno',
+   req:{enemy:'dragon_boss',count:1},rewards:{gold:1000,xp:1500,item:'sword_fire'}},
+];
+
+// ═══════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════
+const SAVE_KEY='eter_rpg_v3';
+let G=null; // game state
+let battle=null; // current battle
+
+function newGame(cls){
+  const c=CLASSES.find(x=>x.id===cls);
+  G={
+    name: c.name,
+    cls: cls,
+    lv:1, xp:0, xpNext:100,
+    hp:c.hp, hpMax:c.hp,
+    mp:c.mp, mpMax:c.mp,
+    atk:c.atk, def:c.def, spd:c.spd,
+    gold:30,
+    unlockedZones:['z1'],
+    zoneBattles:{},
+    inventory:{potion_sm:2},
+    equipped:{weapon:null,armor:null,accessory:null},
+    kills:{},
+    missionProgress:{},
+    completedMissions:[],
+  };
+  saveGame(); showScreen('s-world'); renderWorld();
+}
+
+function saveGame(){ if(G) localStorage.setItem(SAVE_KEY,JSON.stringify(G)); }
+function loadGame(){
+  const d=localStorage.getItem(SAVE_KEY);
+  if(d){ G=JSON.parse(d); return true; }
+  return false;
+}
+
+function xpToLevel(lv){ return Math.floor(100*Math.pow(1.4,lv-1)); }
+
+function gainXP(amount){
+  G.xp+=amount;
+  while(G.xp>=G.xpNext){
+    G.xp-=G.xpNext; G.lv++;
+    G.xpNext=xpToLevel(G.lv);
+    const cls=CLASSES.find(c=>c.id===G.cls);
+    G.hpMax+=Math.floor(cls.hp*.12); G.hp=G.hpMax;
+    G.mpMax+=Math.floor(cls.mp*.1);  G.mp=G.mpMax;
+    G.atk+=2; G.def+=1; G.spd+=1;
+    notify(`🎉 Nível ${G.lv}! Status aumentado!`);
+    checkMissionUnlocks();
+  }
+}
+
+function totalAtk(){ let b=0; if(G.equipped.weapon){const it=ITEMS[G.equipped.weapon];b+=(it.stats.atk||0);} return G.atk+b; }
+function totalDef(){ let b=0; if(G.equipped.armor){const it=ITEMS[G.equipped.armor];b+=(it.stats.def||0);} return G.def+b; }
+function totalMaxHP(){ let b=0; if(G.equipped.armor){const it=ITEMS[G.equipped.armor];b+=(it.stats.hp||0);} return G.hpMax+b; }
+
+// ─── Screen manager ───────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='s-world') renderWorld();
+  if(id==='s-status') renderStatus();
+  if(id==='s-inventory') renderInventory();
+  if(id==='s-missions'){ filterMissions('active',document.querySelector('#mission-tabs .tab')); }
+  if(id==='s-shop'){ filterShop('consumable',document.querySelector('.tabs .tab')); }
+  updateGoldHUD();
+}
+
+function updateGoldHUD(){
+  if(!G) return;
+  document.querySelectorAll('#hud-gold,#inv-gold,#shop-gold').forEach(el=>el.textContent=G.gold);
+}
+
+// ─── Notification ─────────────────────────────
+let notifTimer;
+function notify(msg){
+  const el=document.getElementById('notif');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ═══════════════════════════════════════════════
+//  MENU
+// ═══════════════════════════════════════════════
+function initMenu(){
+  const hasSave=loadGame();
+  document.getElementById('btn-continue').disabled=!hasSave;
+  if(hasSave) document.getElementById('save-info').textContent=`${G.name||'Herói'} — Nível ${G.lv} — 🪙${G.gold}`;
+  document.getElementById('menu-class-pick').style.display='none';
+
+  document.getElementById('btn-new-game').onclick=()=>{
+    const pick=document.getElementById('menu-class-pick');
+    pick.style.display=pick.style.display==='none'?'flex':'none';
+    if(pick.style.display==='flex') renderClassCards();
+  };
+  document.getElementById('btn-continue').onclick=()=>{
+    if(hasSave){ showScreen('s-world'); renderWorld(); }
+  };
+}
+
+function renderClassCards(){
+  const el=document.getElementById('class-cards');
+  el.innerHTML='';
+  CLASSES.forEach(c=>{
+    const btn=document.createElement('div');
+    btn.className='class-card';
+    btn.innerHTML=`
+      <div class="class-card-icon">${c.icon}</div>
+      <div class="class-card-name">${c.name}</div>
+      <div class="class-card-desc">${c.desc}</div>
+      <div class="class-card-stats">
+        <div class="class-stat-row"><span class="class-stat-label">❤ HP</span><span class="class-stat-val">${c.hp}</span></div>
+        <div class="class-stat-row"><span class="class-stat-label">💧 MP</span><span class="class-stat-val">${c.mp}</span></div>
+        <div class="class-stat-row"><span class="class-stat-label">⚔ ATK</span><span class="class-stat-val">${c.atk}</span></div>
+        <div class="class-stat-row"><span class="class-stat-label">🛡 DEF</span><span class="class-stat-val">${c.def}</span></div>
+      </div>`;
+    btn.onclick=()=>newGame(c.id);
+    el.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  WORLD MAP
+// ═══════════════════════════════════════════════
+function renderWorld(){
+  if(!G) return;
+  const grid=document.getElementById('zones-grid');
+  grid.innerHTML='';
+  ZONES.forEach(z=>{
+    const locked=!G.unlockedZones.includes(z.id);
+    const battles=G.zoneBattles[z.id]||0;
+    const div=document.createElement('div');
+    div.className='zone-card'+(locked?' locked':'')+(z.isBoss?' boss-zone':'');
+    let badge='';
+    if(z.isBoss && battles>0) badge=`<span class="zone-badge done">✓</span>`;
+    else if(battles>0) badge=`<span class="zone-badge" style="background:var(--blue)">${battles}</span>`;
+    div.innerHTML=`${badge}<div class="zone-icon">${z.icon}</div><div class="zone-name">${z.name}</div><div class="zone-lvl">Lv. ${z.minLv}+</div>`;
+    if(!locked) div.onclick=()=>startZone(z.id);
+    grid.appendChild(div);
+  });
+  updateGoldHUD();
+}
+
+function startZone(zoneId){
+  const zone=ZONES.find(z=>z.id===zoneId);
+  if(G.lv<zone.minLv){ notify(`⚠ Você precisa ser Lv.${zone.minLv}!`); return; }
+  const enemyId=zone.enemies[Math.floor(Math.random()*zone.enemies.length)];
+  startBattle(zone, enemyId);
+}
+
+// ═══════════════════════════════════════════════
+//  BATTLE SYSTEM
+// ═══════════════════════════════════════════════
+function ri(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+function startBattle(zone, enemyId){
+  const eBase=ENEMIES[enemyId];
+  const lvScale=1+((G.lv-1)*0.08);
+  const enemy={
+    id:enemyId,
+    name:eBase.name,
+    emoji:eBase.emoji,
+    hp:   Math.floor(eBase.hp*lvScale),
+    hpMax:Math.floor(eBase.hp*lvScale),
+    atk:  Math.floor(eBase.atk*lvScale),
+    def:  Math.floor(eBase.def*lvScale),
+    xpR:  eBase.xpR,
+    goldR:eBase.goldR,
+    isBoss:eBase.isBoss||false,
+  };
+  battle={zone,enemy,defending:false,poisoned:0,turn:0};
+
+  document.getElementById('battle-title').textContent=zone.isBoss?'⚔ BATALHA FINAL':zone.name;
+  document.getElementById('enemy-sprite').textContent=enemy.emoji;
+  document.getElementById('enemy-name').textContent=enemy.name;
+  document.getElementById('player-sprite').textContent=CLASSES.find(c=>c.id===G.cls).emoji;
+  document.getElementById('player-name-battle').textContent=G.name||'Herói';
+
+  const cls=CLASSES.find(c=>c.id===G.cls);
+  document.getElementById('btn-skill1').querySelector('.btn-label-sub').textContent=`MP: ${cls.skill1.mpCost}`;
+  document.getElementById('btn-skill2').querySelector('.btn-label-sub').textContent=`MP: ${cls.skill2.mpCost}`;
+
+  document.getElementById('battle-log').innerHTML='';
+  updateBattleUI();
+  setBattleActionsEnabled(true);
+  showScreen('s-battle');
+  addLog(`⚔ ${enemy.name} aparece!`,'sys');
+  if(enemy.isBoss) addLog('💀 Um inimigo lendário! Lute com tudo!','sys');
+}
+
+function updateBattleUI(){
+  const pHP=G.hp, pHPMax=totalMaxHP(), pMP=G.mp, pMPMax=G.mpMax;
+  document.getElementById('player-hp-txt').textContent=`${pHP}/${pHPMax}`;
+  document.getElementById('player-mp-txt').textContent=`${pMP}/${pMPMax}`;
+  document.getElementById('player-hp-bar').style.width=`${Math.max(0,pHP/pHPMax*100)}%`;
+  document.getElementById('player-mp-bar').style.width=`${Math.max(0,pMP/pMPMax*100)}%`;
+  if(battle){
+    const e=battle.enemy;
+    document.getElementById('enemy-hp-txt').textContent=`${e.hp}/${e.hpMax}`;
+    document.getElementById('enemy-hp-bar').style.width=`${Math.max(0,e.hp/e.hpMax*100)}%`;
+  }
+  // Update potion button
+  const potions=(G.inventory.potion_sm||0)+(G.inventory.potion_md||0)+(G.inventory.potion_lg||0)+(G.inventory.elixir||0);
+  document.getElementById('btn-potion').textContent=`🧪 Poção(${potions})`;
+  document.getElementById('btn-potion').disabled=potions===0;
+  const stones=G.inventory.mp_stone||0;
+  document.getElementById('btn-mstone').textContent=`💠 Pedra(${stones})`;
+  document.getElementById('btn-mstone').disabled=stones===0;
+  const cls=CLASSES.find(c=>c.id===G.cls);
+  document.getElementById('btn-skill1').disabled=G.mp<cls.skill1.mpCost;
+  document.getElementById('btn-skill2').disabled=G.mp<cls.skill2.mpCost;
+}
+
+function addLog(msg,type=''){
+  const el=document.getElementById('battle-log');
+  const line=document.createElement('div');
+  line.className='log-line '+(type||'');
+  line.textContent=msg;
+  el.appendChild(line);
+  el.scrollTop=el.scrollHeight;
+}
+
+function setBattleActionsEnabled(v){
+  document.querySelectorAll('#battle-actions .btn').forEach(b=>{
+    if(!b.id||!['btn-potion','btn-mstone','btn-skill1','btn-skill2'].includes(b.id))
+      b.disabled=!v;
+  });
+  if(v) updateBattleUI();
+}
+
+function calcDmg(atk,def,mult=1){
+  const base=Math.max(1,atk-Math.floor(def*0.4));
+  const crit=Math.random()<0.12;
+  const roll=ri(Math.floor(base*.85),Math.ceil(base*1.15));
+  return{dmg:Math.floor(roll*mult*(crit?1.6:1)),crit};
+}
+
+function shakeSprite(id){ const el=document.getElementById(id);el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake'); }
+function attackAnim(id){ const el=document.getElementById(id);el.classList.remove('attack-anim');void el.offsetWidth;el.classList.add('attack-anim'); }
+
+function battleAction(action){
+  if(!battle||!G) return;
+  setBattleActionsEnabled(false);
+  const cls=CLASSES.find(c=>c.id===G.cls);
+  let playerDmg=0;
+  battle.defending=false;
+
+  if(action==='attack'){
+    attackAnim('player-sprite');
+    const {dmg,crit}=calcDmg(totalAtk(),battle.enemy.def);
+    playerDmg=dmg;
+    addLog(`⚔ Você ataca por ${dmg}${crit?' (CRÍTICO!)':''}!`,'dmg');
+  }
+  else if(action==='skill1'){
+    if(G.mp<cls.skill1.mpCost){ setBattleActionsEnabled(true);return; }
+    G.mp-=cls.skill1.mpCost;
+    attackAnim('player-sprite');
+    const {dmg,crit}=calcDmg(totalAtk(),battle.enemy.def,cls.skill1.dmgMult);
+    playerDmg=dmg;
+    addLog(`✨ ${cls.skill1.name} causa ${dmg}${crit?' (CRÍTICO!)':''}!`,'dmg');
+    // Paladin heals
+    if(G.cls==='paladin'){ const heal=Math.floor(dmg*.3); G.hp=Math.min(totalMaxHP(),G.hp+heal); addLog(`💚 Curado ${heal} HP!`,'heal'); }
+  }
+  else if(action==='skill2'){
+    if(G.mp<cls.skill2.mpCost){ setBattleActionsEnabled(true);return; }
+    G.mp-=cls.skill2.mpCost;
+    attackAnim('player-sprite');
+    // Warrior hits twice
+    if(G.cls==='warrior'){
+      const d1=calcDmg(totalAtk(),battle.enemy.def,1.4);
+      const d2=calcDmg(totalAtk(),battle.enemy.def,1.4);
+      playerDmg=d1.dmg+d2.dmg;
+      addLog(`💥 Frenesi: ${d1.dmg} + ${d2.dmg} = ${playerDmg}!`,'dmg');
+    } else {
+      const {dmg,crit}=calcDmg(totalAtk(),battle.enemy.def,cls.skill2.dmgMult);
+      playerDmg=dmg;
+      addLog(`💫 ${cls.skill2.name} causa ${dmg}${crit?' (CRÍTICO!)':''}!`,'dmg');
+    }
+    if(G.cls==='rogue'){ battle.poisoned=3; addLog('☠ Inimigo envenenado (3 turnos)!','dmg'); }
+  }
+  else if(action==='potion'){
+    const order=['elixir','potion_lg','potion_md','potion_sm'];
+    for(const p of order){
+      if(G.inventory[p]>0){
+        G.inventory[p]--;
+        const it=ITEMS[p];
+        if(it.effect.hp){ G.hp=Math.min(totalMaxHP(),G.hp+it.effect.hp); addLog(`🧪 ${it.name}: +${it.effect.hp} HP`,'heal'); }
+        if(it.effect.mp){ G.mp=Math.min(G.mpMax,G.mp+it.effect.mp); addLog(`💠 ${it.name}: +${it.effect.mp} MP`,'mp'); }
+        break;
+      }
+    }
+    shakeSprite('enemy-sprite');
+    setTimeout(()=>{ enemyTurn(); },500);
+    return;
+  }
+  else if(action==='magic_stone'){
+    if(!(G.inventory.mp_stone>0)){ setBattleActionsEnabled(true);return; }
+    G.inventory.mp_stone--;
+    G.mp=Math.min(G.mpMax,G.mp+40);
+    addLog('💠 Pedra Arcana: +40 MP','mp');
+    shakeSprite('enemy-sprite');
+    setTimeout(()=>{ enemyTurn(); },500);
+    return;
+  }
+  else if(action==='defend'){
+    battle.defending=true;
+    addLog('🛡 Você assume postura defensiva!','sys');
+    playerDmg=0;
+  }
+
+  if(playerDmg>0){
+    battle.enemy.hp=Math.max(0,battle.enemy.hp-playerDmg);
+    shakeSprite('enemy-sprite');
+  }
+
+  // Poison tick
+  if(battle.poisoned>0){
+    const pd=Math.floor(totalAtk()*.3);
+    battle.enemy.hp=Math.max(0,battle.enemy.hp-pd);
+    battle.poisoned--;
+    addLog(`☠ Veneno: ${pd} dmg (${battle.poisoned} restam)`,'dmg');
+  }
+
+  updateBattleUI();
+  if(battle.enemy.hp<=0){ setTimeout(()=>battleWin(),400); return; }
+  setTimeout(()=>{ enemyTurn(); },600);
+}
+
+function enemyTurn(){
+  if(!battle) return;
+  const e=battle.enemy;
+  attackAnim('enemy-sprite');
+  // Boss has special attacks
+  let eDmg;
+  if(e.isBoss && Math.random()<0.25){
+    const {dmg}=calcDmg(Math.floor(e.atk*1.5),totalDef());
+    eDmg=dmg;
+    addLog(`🔥 ${e.name} usa Rajada Flamejante: ${eDmg}!`,'dmg');
+  } else {
+    const {dmg,crit}=calcDmg(e.atk,totalDef());
+    eDmg=battle.defending?Math.floor(dmg*.35):dmg;
+    addLog(`${e.emoji} ${e.name} ataca: ${eDmg}${crit?' (CRÍTICO!)':''}${battle.defending?' (BLOQUEADO)':''}!`,'dmg');
+  }
+  G.hp=Math.max(0,G.hp-eDmg);
+  shakeSprite('player-sprite');
+  updateBattleUI();
+  if(G.hp<=0){ setTimeout(()=>battleLose(),400); return; }
+  setBattleActionsEnabled(true);
+}
+
+function battleWin(){
+  const e=battle.enemy;
+  const xpGain=ri(...e.xpR);
+  const goldGain=ri(...e.goldR);
+  G.gold+=goldGain;
+  G.kills[e.id]=(G.kills[e.id]||0)+1;
+  G.zoneBattles[battle.zone.id]=(G.zoneBattles[battle.zone.id]||0)+1;
+  addLog(`🏆 Vitória! +${xpGain} XP +${goldGain}🪙`,'gold');
+
+  // Unlock next zone
+  if(battle.zone.unlocks && !G.unlockedZones.includes(battle.zone.unlocks)){
+    if((G.zoneBattles[battle.zone.id]||0)>=2 || e.isBoss){
+      G.unlockedZones.push(battle.zone.unlocks);
+      addLog(`🗺 Nova região desbloqueada!`,'sys');
+    }
+  }
+
+  gainXP(xpGain);
+  checkMissions();
+  saveGame();
+  document.getElementById('battle-flee-btn').textContent='Continuar';
+  document.getElementById('battle-flee-btn').onclick=()=>{ showScreen('s-world'); document.getElementById('battle-flee-btn').textContent='Fugir'; document.getElementById('battle-flee-btn').onclick=fleeBattle; };
+  setBattleActionsEnabled(false);
+  document.querySelectorAll('#battle-actions .btn').forEach(b=>b.disabled=true);
+}
+
+function battleLose(){
+  G.hp=Math.floor(totalMaxHP()*.25);
+  G.gold=Math.max(0,G.gold-Math.floor(G.gold*.1));
+  addLog('💀 Você foi derrotado... Ressuscitando...','sys');
+  addLog('(Perdeu 10% do ouro)','dmg');
+  saveGame();
+  document.getElementById('battle-flee-btn').textContent='Voltar';
+  document.getElementById('battle-flee-btn').onclick=()=>{ showScreen('s-world'); document.getElementById('battle-flee-btn').textContent='Fugir'; document.getElementById('battle-flee-btn').onclick=fleeBattle; };
+  setBattleActionsEnabled(false);
+  document.querySelectorAll('#battle-actions .btn').forEach(b=>b.disabled=true);
+}
+
+function fleeBattle(){
+  if(Math.random()<0.4){ addLog('❌ Fuga falhou!','dmg'); enemyTurn(); return; }
+  addLog('💨 Você fugiu!','sys');
+  showScreen('s-world');
+}
+
+// ═══════════════════════════════════════════════
+//  STATUS SCREEN
+// ═══════════════════════════════════════════════
+function renderStatus(){
+  if(!G) return;
+  const cls=CLASSES.find(c=>c.id===G.cls);
+  const el=document.getElementById('status-content');
+  const xpPct=Math.min(100,G.xp/G.xpNext*100);
+  el.innerHTML=`
+    <div class="hero-card">
+      <div class="hero-top">
+        <div class="hero-avatar">${cls.emoji}</div>
+        <div class="hero-info">
+          <div class="hero-name">${G.name||cls.name}</div>
+          <div class="hero-class">${cls.name} — Nível ${G.lv}</div>
+          <div class="bar-wrap bar-hp">
+            <div class="bar-label"><span>HP</span><span>${G.hp}/${totalMaxHP()}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${G.hp/totalMaxHP()*100}%"></div></div>
+          </div>
+          <div class="bar-wrap bar-mp" style="margin-top:.3rem">
+            <div class="bar-label"><span>MP</span><span>${G.mp}/${G.mpMax}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${G.mp/G.mpMax*100}%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="bar-wrap bar-xp">
+        <div class="bar-label"><span>XP</span><span>${G.xp}/${G.xpNext}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${xpPct}%"></div></div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item"><span class="stat-label">⚔ ATK</span><span class="stat-val">${totalAtk()}</span></div>
+        <div class="stat-item"><span class="stat-label">🛡 DEF</span><span class="stat-val">${totalDef()}</span></div>
+        <div class="stat-item"><span class="stat-label">⚡ VEL</span><span class="stat-val">${G.spd}</span></div>
+        <div class="stat-item"><span class="stat-label">🪙 Ouro</span><span class="stat-val">${G.gold}</span></div>
+      </div>
+    </div>
+    <div class="section-title">Habilidades</div>
+    <div class="hero-card" style="gap:.5rem">
+      <div class="skill-row"><span class="skill-name">✨ ${cls.skill1.name}</span><span class="skill-cost">${cls.skill1.mpCost} MP</span></div>
+      <div class="skill-desc">${cls.skill1.desc} — x${cls.skill1.dmgMult} dano</div>
+      <div class="skill-row"><span class="skill-name">💫 ${cls.skill2.name}</span><span class="skill-cost">${cls.skill2.mpCost} MP</span></div>
+      <div class="skill-desc">${cls.skill2.desc} — x${cls.skill2.dmgMult} dano</div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  INVENTORY
+// ═══════════════════════════════════════════════
+function renderInventory(){
+  if(!G) return;
+  updateGoldHUD();
+  // Equipped slots
+  const eq=document.getElementById('equipped-slots');
+  eq.innerHTML='';
+  const slotDefs=[
+    {slot:'weapon', label:'Arma',      icon:'⚔️'},
+    {slot:'armor',  label:'Armadura',  icon:'🛡️'},
+    {slot:'accessory',label:'Acessório',icon:'💍'},
+  ];
+  slotDefs.forEach(({slot,label,icon})=>{
+    const itemId=G.equipped[slot];
+    const div=document.createElement('div');
+    div.className='eq-slot'+(itemId?' has-item':'');
+    if(itemId){
+      const it=ITEMS[itemId];
+      div.innerHTML=`<div class="eq-slot-icon">${it.icon}</div><div class="eq-slot-info"><div class="eq-slot-label">${label}</div><div class="eq-slot-name">${it.name}</div></div>`;
+      div.onclick=()=>unequipItem(slot);
+    } else {
+      div.innerHTML=`<div class="eq-slot-icon" style="opacity:.4">${icon}</div><div class="eq-slot-info"><div class="eq-slot-label">${label}</div><div class="eq-slot-name" style="color:var(--muted)">— vazio —</div></div>`;
+    }
+    eq.appendChild(div);
+  });
+  // Bag
+  const grid=document.getElementById('inv-grid');
+  grid.innerHTML='';
+  const hasItems=Object.entries(G.inventory).some(([,q])=>q>0);
+  if(!hasItems){
+    grid.innerHTML='<div class="empty-state" style="grid-column:1/-1">Inventário vazio</div>';
+  } else {
+    Object.entries(G.inventory).forEach(([id,qty])=>{
+      if(qty<=0) return;
+      const it=ITEMS[id];if(!it)return;
+      const isEq=G.equipped.weapon===id||G.equipped.armor===id||G.equipped.accessory===id;
+      const slot=document.createElement('div');
+      slot.className='inv-slot'+(isEq?' equipped':'');
+      slot.innerHTML=`<div class="inv-slot-icon">${it.icon}</div><div class="inv-slot-qty">×${qty}</div>`;
+      slot.title=it.name;
+      slot.onclick=()=>showItemDetail(id,qty);
+      grid.appendChild(slot);
+    });
+  }
+  document.getElementById('item-detail').innerHTML='';
+}
+
+let selectedItem=null;
+function showItemDetail(id,qty){
+  selectedItem=id;
+  const it=ITEMS[id];
+  const detail=document.getElementById('item-detail');
+  const isEquipped=G.equipped.weapon===id||G.equipped.armor===id||G.equipped.accessory===id;
+  let btns='';
+  if(it.type==='consumable')
+    btns=`<button class="btn btn-green" onclick="useItem('${id}')">🧪 Usar</button>`;
+  else if(!isEquipped)
+    btns=`<button class="btn btn-gold" onclick="equipItem('${id}')">✓ Equipar</button>`;
+  else
+    btns=`<button class="btn btn-ghost" onclick="unequipItem('${it.slot}')">✕ Desequipar</button>`;
+  detail.innerHTML=`<div class="item-detail-card">
+    <div class="item-detail-header">
+      <span class="item-detail-icon">${it.icon}</span>
+      <div>
+        <div class="item-detail-name">${it.name}</div>
+        <div class="item-detail-desc">${it.desc}${qty>1?` — Em estoque: ${qty}`:''}</div>
+      </div>
+    </div>
+    <div class="item-detail-btns">${btns}<button class="btn btn-ghost" onclick="document.getElementById('item-detail').innerHTML=''">Fechar</button></div>
+  </div>`;
+}
+
+function useItem(id){
+  if(!G.inventory[id]||G.inventory[id]<=0){ notify('Sem estoque!');return; }
+  const it=ITEMS[id];
+  if(it.type!=='consumable') return;
+  G.inventory[id]--;
+  if(it.effect.hp){ const h=Math.min(totalMaxHP()-G.hp,it.effect.hp);G.hp+=h;notify(`${it.icon} +${h} HP`); }
+  if(it.effect.mp){ const m=Math.min(G.mpMax-G.mp,it.effect.mp);G.mp+=m;notify(`${it.icon} +${m} MP`); }
+  saveGame(); renderInventory();
+}
+
+function equipItem(id){
+  const it=ITEMS[id];if(!it.slot)return;
+  G.equipped[it.slot]=id;
+  notify(`${it.icon} ${it.name} equipado!`);
+  saveGame(); renderInventory();
+}
+
+function unequipItem(slot){
+  const id=G.equipped[slot];if(!id)return;
+  G.equipped[slot]=null;
+  const it=ITEMS[id];
+  notify(`${it.icon} ${it.name} removido.`);
+  saveGame(); renderInventory();
+}
+
+// ═══════════════════════════════════════════════
+//  SHOP
+// ═══════════════════════════════════════════════
+let shopFilter='consumable';
+function filterShop(type,btn){
+  shopFilter=type;
+  document.querySelectorAll('#s-shop .tab').forEach(t=>t.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderShop();
+}
+function renderShop(){
+  if(!G) return;
+  updateGoldHUD();
+  const grid=document.getElementById('shop-grid');
+  grid.innerHTML='';
+  Object.entries(ITEMS).filter(([,it])=>it.type===shopFilter).forEach(([id,it])=>{
+    const div=document.createElement('div');
+    div.className='shop-item';
+    const canAfford=G.gold>=it.price;
+    div.innerHTML=`
+      <div class="shop-item-icon">${it.icon}</div>
+      <div class="shop-item-name">${it.name}</div>
+      <div class="shop-item-desc">${it.desc}</div>
+      <div class="shop-item-price">🪙 ${it.price}</div>
+      <button class="btn btn-gold shop-buy-btn" ${canAfford?'':'disabled'} onclick="buyItem('${id}')">Comprar</button>`;
+    grid.appendChild(div);
+  });
+}
+
+function buyItem(id){
+  const it=ITEMS[id];
+  if(G.gold<it.price){ notify('🪙 Ouro insuficiente!'); return; }
+  G.gold-=it.price;
+  G.inventory[id]=(G.inventory[id]||0)+1;
+  notify(`${it.icon} ${it.name} comprado!`);
+  saveGame(); renderShop(); updateGoldHUD();
+}
+
+// ═══════════════════════════════════════════════
+//  MISSIONS
+// ═══════════════════════════════════════════════
+function checkMissions(){
+  MISSIONS.forEach(m=>{
+    if(G.completedMissions.includes(m.id)) return;
+    const prog=getMissionProgress(m);
+    if(prog.done){
+      G.completedMissions.push(m.id);
+      G.gold+=m.rewards.gold||0;
+      addLog(`📜 Missão "${m.title}" concluída! +${m.rewards.gold||0}🪙`,'gold');
+      gainXP(m.rewards.xp||0);
+      if(m.rewards.item){
+        G.inventory[m.rewards.item]=(G.inventory[m.rewards.item]||0)+1;
+        addLog(`🎁 Recompensa: ${ITEMS[m.rewards.item]?.name}!`,'gold');
+      }
+      notify(`📜 Missão concluída: ${m.title}!`);
+    }
+  });
+  saveGame();
+}
+
+function checkMissionUnlocks(){ checkMissions(); }
+
+function getMissionProgress(m){
+  const r=m.req;
+  if(r.zone){
+    const cur=G.zoneBattles[r.zone]||0;
+    return{cur,total:r.battles,done:cur>=r.battles};
+  }
+  if(r.enemy){
+    const cur=G.kills[r.enemy]||0;
+    return{cur,total:r.count,done:cur>=r.count};
+  }
+  return{cur:0,total:1,done:false};
+}
+
+let missionFilter='active';
+function filterMissions(type,btn){
+  missionFilter=type;
+  document.querySelectorAll('#mission-tabs .tab').forEach(t=>t.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderMissions();
+}
+
+function renderMissions(){
+  if(!G) return;
+  const list=document.getElementById('missions-list');
+  list.innerHTML='';
+  const missions=MISSIONS.filter(m=>
+    missionFilter==='completed'?G.completedMissions.includes(m.id):!G.completedMissions.includes(m.id)
+  );
+  if(!missions.length){list.innerHTML=`<div class="empty-state">${missionFilter==='completed'?'Nenhuma missão concluída ainda.':'Todas as missões foram concluídas!'}</div>`;return;}
+  missions.forEach(m=>{
+    const prog=getMissionProgress(m);
+    const pct=Math.min(100,prog.cur/prog.total*100);
+    const done=G.completedMissions.includes(m.id);
+    const rewards=[
+      m.rewards.gold?`<span class="reward-chip gold">🪙 ${m.rewards.gold}</span>`:'',
+      m.rewards.xp?`<span class="reward-chip xp">⭐ ${m.rewards.xp} XP</span>`:'',
+      m.rewards.item?`<span class="reward-chip item">${ITEMS[m.rewards.item]?.icon} ${ITEMS[m.rewards.item]?.name}</span>`:'',
+    ].join('');
+    const div=document.createElement('div');
+    div.className='mission-card'+(done?' completed':'');
+    div.innerHTML=`
+      <div class="mission-header">
+        <div class="mission-icon">${m.icon}</div>
+        <div>
+          <div class="mission-title">${m.title}${done?' ✓':''}</div>
+          <div class="mission-desc">${m.desc}</div>
+        </div>
+      </div>
+      ${!done?`<div class="mission-progress">
+        <div class="bar-track" style="flex:1;height:6px"><div class="bar-fill" style="width:${pct}%;background:var(--gold)"></div></div>
+        <span class="mission-prog-text">${prog.cur}/${prog.total}</span>
+      </div>`:''}
+      <div class="mission-rewards">${rewards}</div>`;
+    list.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+initMenu();
+showScreen('s-menu');
+</script>
+</body>
+</html>

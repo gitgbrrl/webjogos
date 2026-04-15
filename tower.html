@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Defesa do Reino</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090f;--grid-bg:#0b0f1a;--grid-line:#19273a;
+  --path:#17390a;--path-border:#2d8b12;--spawn-c:#00ff88;--base-c:#ff3366;
+  --gun-c:#f59e0b;--def-c:#3b82f6;--ice-c:#67e8f9;
+  --enemy-s:#ef4444;--enemy-f:#f97316;--enemy-t:#7f1d1d;
+  --gold:#fbbf24;--red:#f43f5e;--blue:#60a5fa;--green:#34d399;
+  --ui-bg:rgba(7,9,15,0.97);--ui-brd:#1e3a5f;
+  --txt:#e2e8f0;--txt-m:#64748b;--accent:#00ff88;
+  --danger:#ff3366;--warn:#fbbf24;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
+  font-family:'Rajdhani',sans-serif;color:var(--txt);user-select:none;-webkit-user-select:none;}
+#app{display:flex;flex-direction:column;width:100%;height:100%;}
+
+/* === HUD (título centralizado na tela, voltar à esquerda) === */
+#hud{height:56px;background:var(--ui-bg);border-bottom:1px solid var(--ui-brd);
+  display:flex;align-items:center;padding:0 14px;flex-shrink:0;z-index:10;
+  box-shadow:0 2px 24px rgba(0,0,0,0.6);position:relative;}
+.hud-left{display:flex;justify-content:flex-start;align-items:center;z-index:1;}
+.hud-center{position:absolute;left:0;right:0;top:0;bottom:0;
+  display:flex;justify-content:center;align-items:center;pointer-events:none;}
+.hud-brand{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:900;
+  color:var(--accent);letter-spacing:2px;text-shadow:0 0 10px var(--accent);}
+
+/* === STATS + GRID: no main, perto do meio (stats à esquerda do tabuleiro, bloco centralizado) === */
+#game-wrap{flex:1;display:flex;flex-direction:row;min-height:0;overflow:hidden;justify-content:center;align-items:center;}
+/* Desktop: stats maiores e mais visíveis */
+#stats-bar{display:flex;flex-direction:column;gap:14px;padding:16px 12px;
+  background:var(--ui-bg);border-right:1px solid var(--ui-brd);width:92px;
+  align-items:center;justify-content:flex-start;flex-shrink:0;}
+.hud-item{display:flex;flex-direction:column;align-items:center;min-width:72px;
+  background:rgba(0,0,0,0.45);border:1px solid var(--ui-brd);border-radius:10px;
+  padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);}
+.hud-item .hud-icon{font-size:26px;line-height:1;margin-bottom:4px;}
+.hud-lbl{font-size:11px;color:var(--txt-m);text-transform:uppercase;letter-spacing:1.2px;line-height:1.2;}
+.hud-val{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:800;line-height:1.25;
+  text-shadow:0 0 16px currentColor, 0 0 8px currentColor, 0 2px 4px rgba(0,0,0,0.9);letter-spacing:0.5px;}
+#val-dinheiro{color:#fde047;}
+#val-vidas{color:#f87171;}
+#val-onda{color:#60a5fa;cursor:pointer;transition:color .2s, transform .15s;}
+#val-onda:hover{color:#93c5fd;}
+.hud-item.hud-ouro{border-color:rgba(253,224,71,.5);}
+.hud-item.hud-vidas{border-color:rgba(248,113,113,.5);}
+.hud-item.hud-onda{border-color:rgba(96,165,250,.5);}
+
+/* === CANVAS AREA (ao lado da stats-bar; bloco [stats+grid] fica centralizado no main) === */
+#game-area{flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;background:var(--bg);}
+#gameCanvas{display:block;cursor:crosshair;touch-action:none;max-width:100%;max-height:100%;object-fit:contain;}
+
+/* === MODE INDICATOR === */
+#mode-bar{position:absolute;top:6px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,0.82);border:1px solid var(--ui-brd);border-radius:20px;
+  padding:4px 14px;font-family:'Orbitron',sans-serif;font-size:9px;
+  color:var(--accent);letter-spacing:1.5px;pointer-events:none;z-index:5;
+  white-space:nowrap;}
+
+/* === BOTTOM ACTION BAR === */
+#action-bar{min-height:80px;background:var(--ui-bg);border-top:1px solid var(--ui-brd);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:8px 12px;flex-shrink:0;z-index:10;flex-wrap:wrap;}
+
+/* === BUTTONS === */
+.btn{font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;
+  padding:9px 12px;border:1px solid transparent;border-radius:4px;cursor:pointer;
+  transition:all .15s;text-transform:uppercase;letter-spacing:.5px;min-width:76px;
+  text-align:center;white-space:nowrap;line-height:1.3;outline:none;}
+.btn:active{transform:scale(.95);}
+.btn-green{background:linear-gradient(135deg,#152d1a,#0a1e0f);border-color:var(--accent);color:var(--accent);}
+.btn-green:hover{background:linear-gradient(135deg,#1e4025,#102a18);box-shadow:0 0 14px rgba(0,255,136,.3);}
+.btn-green.sel{background:var(--accent);color:#000;box-shadow:0 0 18px rgba(0,255,136,.5);}
+.btn-gold{background:linear-gradient(135deg,#2a1d0a,#1a1000);border-color:var(--gun-c);color:var(--gun-c);}
+.btn-gold:hover{box-shadow:0 0 12px rgba(245,158,11,.3);}
+.btn-gold.sel{background:var(--gun-c);color:#000;}
+.btn-blue{background:linear-gradient(135deg,#0a1a30,#061020);border-color:var(--def-c);color:var(--def-c);}
+.btn-blue:hover{box-shadow:0 0 12px rgba(59,130,246,.3);}
+.btn-blue.sel{background:var(--def-c);color:#fff;}
+.btn-red{background:linear-gradient(135deg,#2a0a10,#1a0608);border-color:var(--danger);color:var(--danger);}
+.btn-red:hover{box-shadow:0 0 12px rgba(255,51,102,.3);}
+.btn-gray{background:linear-gradient(135deg,#1a1a2a,#10101a);border-color:var(--txt-m);color:var(--txt-m);}
+.btn-ice{background:linear-gradient(135deg,#0a2530,#061a22);border-color:var(--ice-c);color:var(--ice-c);}
+.btn-ice:hover{box-shadow:0 0 12px rgba(103,232,249,.35);}
+.btn-ice.sel{background:var(--ice-c);color:#000;}
+.btn-purple{background:linear-gradient(135deg,#1e0a2a,#120618);border-color:#a855f7;color:#c084fc;}
+.btn-purple:hover{box-shadow:0 0 12px rgba(168,85,247,.35);}
+.btn-purple.sel{background:#a855f7;color:#fff;}
+.btn-small{font-size:9px;padding:6px 9px;min-width:56px;}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none!important;}
+.btn-tower{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:70px;}
+.btn-tower .btn-icon{font-size:22px;line-height:1;}
+.cost-tag{display:block;font-family:'Share Tech Mono',monospace;font-size:11px;margin-top:1px;opacity:.9;}
+
+/* === TOWER PANEL === */
+#tower-panel{display:none;position:absolute;background:rgba(7,9,20,0.97);
+  border:1px solid var(--ui-brd);border-radius:8px;padding:14px;width:192px;
+  z-index:20;box-shadow:0 6px 30px rgba(0,0,0,.8);}
+#tower-panel.vis{display:block;}
+.tp-title{font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;
+  color:var(--accent);letter-spacing:1px;margin-bottom:10px;}
+.tp-stat{display:flex;justify-content:space-between;font-size:11px;
+  margin-bottom:5px;color:var(--txt-m);}
+.tp-stat span:last-child{color:var(--txt);font-family:'Share Tech Mono',monospace;font-size:12px;}
+.upgrade-dots{display:flex;gap:5px;margin:10px 0 8px;}
+.ud{width:22px;height:5px;border-radius:2px;background:var(--ui-brd);}
+.ud.on{background:var(--accent);}
+.tp-btns{display:flex;gap:6px;margin-top:8px;}
+.tp-close{position:absolute;top:8px;right:8px;background:none;border:none;
+  color:var(--txt-m);cursor:pointer;font-size:15px;padding:2px 6px;
+  transition:color .15s;}
+.tp-close:hover{color:var(--txt);}
+
+/* === FLASH MESSAGE === */
+#flash{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,0.9);border:1px solid var(--accent);border-radius:5px;
+  padding:8px 20px;font-family:'Orbitron',sans-serif;font-size:11px;
+  color:var(--accent);pointer-events:none;opacity:0;transition:opacity .3s;
+  z-index:30;white-space:nowrap;}
+#flash.err{border-color:var(--danger);color:var(--danger);}
+
+/* === WAVE BANNER === */
+#wave-banner{display:none;position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.85);
+  background:rgba(0,0,0,0.92);border:2px solid var(--accent);border-radius:10px;
+  padding:18px 36px;text-align:center;z-index:25;opacity:0;
+  transition:all .4s cubic-bezier(.34,1.56,.64,1);}
+#wave-banner.vis{display:block;opacity:1;transform:translate(-50%,-50%) scale(1);}
+.wb-title{font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;
+  color:var(--accent);text-shadow:0 0 20px var(--accent);}
+.wb-sub{font-size:13px;color:var(--txt-m);margin-top:5px;font-family:'Rajdhani';}
+
+/* === END SCREENS === */
+.end-screen{display:none;position:absolute;inset:0;background:rgba(0,0,0,.88);
+  align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:18px;}
+.end-screen.vis{display:flex;}
+.end-title{font-family:'Orbitron',sans-serif;font-weight:900;
+  text-shadow:0 0 40px currentColor;}
+.end-sub{font-family:'Rajdhani',sans-serif;font-size:17px;color:var(--txt-m);text-align:center;}
+
+/* === DEV PANEL === */
+#dev-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;}
+#dev-overlay.vis{display:block;}
+#dev-panel{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#04060e;border:2px solid #ff3366;border-radius:8px;padding:18px;
+  width:300px;z-index:100;box-shadow:0 0 40px rgba(255,51,102,.4);max-height:92vh;overflow-y:auto;}
+#dev-panel.vis{display:block;}
+.dev-title{font-family:'Orbitron',sans-serif;font-size:12px;color:#ff3366;
+  margin-bottom:14px;text-align:center;letter-spacing:2px;}
+.dev-section{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:1px;
+  margin:12px 0 6px;padding-bottom:3px;border-bottom:1px solid #1a1a2a;}
+.dev-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.dev-lbl{font-size:12px;color:#999;flex:1;font-family:'Rajdhani';}
+.dev-row input[type=range]{flex:1;accent-color:#ff3366;}
+.dev-row input[type=number],.dev-row input[type=password]{
+  background:#0a0f1a;border:1px solid #333;color:#eee;padding:4px 7px;
+  border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:12px;width:80px;}
+.dev-row input[type=password]{width:100%;border-color:#ff3366;}
+.dev-val{font-family:'Share Tech Mono',monospace;font-size:11px;color:#ff3366;width:32px;text-align:right;}
+.dev-dbg{font-family:'Share Tech Mono',monospace;font-size:10px;color:#444;
+  line-height:1.8;white-space:pre;}
+#dev-ctrl{display:none;}
+.back-btn{display:inline-flex;align-items:center;gap:4px;
+  font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;
+  color:var(--txt-m);text-decoration:none;padding:6px 10px;
+  border:1px solid var(--ui-brd);border-radius:4px;
+  background:rgba(15,23,42,.6);transition:color .15s,border-color .15s,background .15s;}
+.back-btn:hover{color:var(--accent);border-color:var(--accent);background:rgba(0,255,136,.08);}
+.back-btn:active{opacity:.85;}
+
+/* === TOWER TOOLTIP === */
+#tower-tooltip{display:none;position:fixed;z-index:35;
+  background:rgba(10,15,28,0.98);border:1px solid var(--ui-brd);border-radius:8px;
+  padding:10px 14px;min-width:180px;box-shadow:0 6px 24px rgba(0,0,0,.7);
+  font-size:11px;pointer-events:none;}
+#tower-tooltip.vis{display:block;}
+.tt-title{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;color:var(--accent);
+  margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.tt-row{display:flex;justify-content:space-between;margin-bottom:4px;color:var(--txt-m);}
+.tt-row span:last-child{color:var(--txt);font-family:'Share Tech Mono',monospace;}
+.tt-ef{font-size:10px;color:var(--ice-c);margin-top:6px;padding-top:6px;border-top:1px solid var(--ui-brd);}
+
+/* === TOWER INFO PANEL (lista de torres) === */
+#tower-info-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:45;cursor:pointer;}
+#tower-info-overlay.vis{display:block;}
+#tower-info-panel{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(7,9,20,0.98);border:1px solid var(--ui-brd);border-radius:10px;
+  padding:18px;max-width:340px;width:92%;max-height:85vh;overflow-y:auto;z-index:46;
+  box-shadow:0 8px 40px rgba(0,0,0,.8);}
+#tower-info-panel.vis{display:block;}
+.tip-title{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:var(--accent);
+  margin-bottom:14px;text-align:center;letter-spacing:1px;}
+.tip-tower{margin-bottom:16px;padding:12px;background:rgba(0,0,0,.4);border-radius:6px;
+  border:1px solid var(--ui-brd);}
+.tip-tower-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;
+  font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;}
+.tip-tower-header .icon{font-size:20px;}
+.tip-tower-stat{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;
+  color:var(--txt-m);}
+.tip-tower-stat span:last-child{color:var(--txt);font-family:'Share Tech Mono',monospace;}
+.tip-tower-ef{font-size:10px;color:var(--ice-c);margin-top:6px;}
+.tip-close{display:block;margin:12px auto 0;padding:8px 20px;}
+#tower-info-panel .cost-tip{color:var(--gold);font-size:11px;}
+
+/* === HELP === */
+#help-hint{position:absolute;bottom:6px;right:8px;font-size:10px;
+  color:var(--txt-m);pointer-events:none;font-family:'Rajdhani';}
+
+/* === ANIMATIONS === */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* === MOBILE === */
+@media(max-width:600px){
+  #game-wrap{flex-direction:column;justify-content:flex-start;align-items:stretch;}
+  #game-area{flex:1;}
+  #stats-bar{flex-direction:row;width:100%;border-right:none;border-bottom:1px solid var(--ui-brd);
+    justify-content:space-around;padding:8px 10px;gap:6px;}
+  .hud-brand{font-size:10px;letter-spacing:1px;}
+  .hud-item{min-width:50px;padding:4px 8px;}
+  .hud-item .hud-icon{font-size:14px;}
+  .hud-val{font-size:14px;}
+  .btn{font-size:9px;padding:8px 10px;min-width:66px;}
+  .btn-tower{min-width:62px;}
+  .btn-tower .btn-icon{font-size:18px;}
+  #tower-panel{position:fixed;bottom:88px;right:6px;width:180px;}
+  #dev-panel{width:290px;}
+}
+@media(max-width:400px){
+  .hud-brand{display:none;}
+  .btn{min-width:58px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HUD: só título e voltar -->
+  <div id="hud">
+    <div class="hud-left">
+      <a href="index.html" class="back-btn">← Voltar</a>
+    </div>
+    <div class="hud-center">
+      <div class="hud-brand">⚔ DEFESA DO REINO</div>
+    </div>
+  </div>
+
+  <!-- Stats à esquerda, ao lado do grid (separadas, quase encostadas); grid usa o resto -->
+  <div id="game-wrap">
+    <div id="stats-bar">
+      <div class="hud-item hud-ouro">
+        <span class="hud-icon">💰</span>
+        <span class="hud-lbl">Ouro</span>
+        <span class="hud-val" id="val-dinheiro">200</span>
+      </div>
+      <div class="hud-item hud-vidas">
+        <span class="hud-icon">❤️</span>
+        <span class="hud-lbl">Vidas</span>
+        <span class="hud-val" id="val-vidas">20</span>
+      </div>
+      <div class="hud-item hud-onda" title="Clique 5× para modo dev">
+        <span class="hud-icon">🌊</span>
+        <span class="hud-lbl">Onda</span>
+        <span class="hud-val" id="val-onda">1/10</span>
+      </div>
+    </div>
+    <div id="game-area">
+    <canvas id="gameCanvas"></canvas>
+    <div id="mode-bar">🔨 CONSTRUINDO CAMINHO</div>
+
+    <!-- Painel de torre -->
+    <div id="tower-panel">
+      <button class="tp-close" onclick="fecharPainel()">✕</button>
+      <div class="tp-title" id="tp-nome">Torre</div>
+      <div class="upgrade-dots">
+        <div class="ud" id="ud0"></div>
+        <div class="ud" id="ud1"></div>
+        <div class="ud" id="ud2"></div>
+      </div>
+      <div class="tp-stat"><span>Dano</span><span id="tp-dano">–</span></div>
+      <div class="tp-stat"><span>Alcance</span><span id="tp-alcance">–</span></div>
+      <div class="tp-stat"><span>Vel. ataque</span><span id="tp-vel">–</span></div>
+      <div class="tp-stat"><span>Abatidos</span><span id="tp-kills">0</span></div>
+      <div class="tp-btns">
+        <button class="btn btn-green btn-small" id="tp-btn-up" onclick="melhorarTorre()">
+          ⬆ Melhorar<span class="cost-tag" id="tp-custo-up">$50</span>
+        </button>
+        <button class="btn btn-red btn-small" onclick="venderTorre()">
+          💰 Vender<span class="cost-tag" id="tp-venda">$30</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Flash message -->
+    <div id="flash"></div>
+
+    <!-- Banner de onda -->
+    <div id="wave-banner">
+      <div class="wb-title" id="wb-titulo">ONDA CONCLUÍDA!</div>
+      <div class="wb-sub" id="wb-sub">Prepare-se para a próxima onda</div>
+    </div>
+
+    <!-- Game Over -->
+    <div class="end-screen" id="tela-derrota">
+      <div class="end-title" style="font-size:34px;color:var(--danger)">DERROTA!</div>
+      <div class="end-sub" id="go-sub">Você foi destruído na onda 1</div>
+      <button class="btn btn-green" onclick="reiniciar()">🔄 Jogar Novamente</button>
+    </div>
+
+    <!-- Vitória -->
+    <div class="end-screen" id="tela-vitoria">
+      <div class="end-title" style="font-size:40px;color:var(--accent)">VITÓRIA!</div>
+      <div class="end-sub">O reino foi defendido com sucesso!</div>
+      <button class="btn btn-green" onclick="reiniciar()">🔄 Jogar Novamente</button>
+    </div>
+
+    <div id="help-hint">Toque/clique para interagir</div>
+    </div>
+  </div>
+
+  <!-- Barra de ações -->
+  <div id="action-bar">
+    <!-- Modo construção de caminho -->
+    <div id="bar-build" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
+      <button class="btn btn-gray" onclick="desfazerCaminho()">↩ Desfazer</button>
+      <button class="btn btn-red" onclick="limparCaminho()">🗑 Limpar</button>
+      <button class="btn btn-green" id="btn-finalizar" onclick="finalizarCaminho()" disabled>
+        ✔ Finalizar Caminho
+      </button>
+    </div>
+    <!-- Modo jogo -->
+    <div id="bar-play" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
+      <button class="btn btn-gold btn-tower" id="btn-artilheiro" data-tipo="gun" onclick="selecionarTorre('gun')">
+        <span class="btn-icon">🔫</span>
+        <span>Artilheiro</span><span class="cost-tag">$60</span>
+      </button>
+      <button class="btn btn-blue btn-tower" id="btn-torre" data-tipo="def" onclick="selecionarTorre('def')">
+        <span class="btn-icon">🛡️</span>
+        <span>Torre Def.</span><span class="cost-tag">$120</span>
+      </button>
+      <button class="btn btn-ice btn-tower" id="btn-gelo" data-tipo="ice" onclick="selecionarTorre('ice')">
+        <span class="btn-icon">❄️</span>
+        <span>Gelo</span><span class="cost-tag">$80</span>
+      </button>
+      <button class="btn btn-purple btn-tower" id="btn-heavy" data-tipo="heavy" onclick="selecionarTorre('heavy')">
+        <span class="btn-icon">💥</span>
+        <span>Canhão</span><span class="cost-tag">$150</span>
+      </button>
+      <button class="btn btn-red" id="btn-onda" onclick="iniciarOnda()">
+        <span class="btn-icon">⚔️</span> Iniciar Onda
+      </button>
+      <button class="btn btn-gray btn-small" id="btn-ver-torres" onclick="abrirInfoTorres()" title="Ver o que cada torre faz">
+        ℹ️ Ver torres
+      </button>
+    </div>
+  </div>
+  <!-- Tooltip ao passar o mouse nos botões de torre -->
+  <div id="tower-tooltip">
+    <div class="tt-title"><span id="tt-icon"></span><span id="tt-nome"></span></div>
+    <div class="tt-row"><span>Custo</span><span id="tt-custo"></span></div>
+    <div class="tt-row"><span>Dano (Nível 1)</span><span id="tt-dano"></span></div>
+    <div class="tt-row"><span>Alcance</span><span id="tt-alcance"></span></div>
+    <div class="tt-row"><span>Disparos/s</span><span id="tt-vel"></span></div>
+    <div class="tt-ef" id="tt-ef" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- Painel "Ver torres" (lista completa) -->
+<div id="tower-info-overlay" onclick="fecharInfoTorres()"></div>
+<div id="tower-info-panel">
+  <div class="tip-title">📋 O que cada torre faz</div>
+  <div id="tower-info-lista"></div>
+  <button class="btn btn-gray tip-close" onclick="fecharInfoTorres()">Fechar</button>
+</div>
+
+<!-- Dev panel overlay -->
+<div id="dev-overlay" onclick="fecharDev()"></div>
+
+<!-- Dev panel -->
+<div id="dev-panel">
+  <div class="dev-title">⚠ MODO DESENVOLVEDOR</div>
+
+  <div id="dev-auth">
+    <div style="font-size:12px;color:#888;text-align:center;margin-bottom:10px;font-family:Rajdhani;">
+      Insira a senha de desenvolvedor:
+    </div>
+    <div class="dev-row">
+      <input type="password" id="dev-senha" placeholder="Senha..." style="width:100%"
+        onkeydown="if(event.key==='Enter')verificarSenha()">
+    </div>
+    <button class="btn btn-red" style="width:100%;margin-top:6px;" onclick="verificarSenha()">
+      Entrar
+    </button>
+  </div>
+
+  <div id="dev-ctrl">
+    <div class="dev-section">💰 Recursos</div>
+    <div class="dev-row">
+      <span class="dev-lbl">Ouro</span>
+      <input type="number" id="dev-ouro" value="200" min="0" max="99999" onchange="devSetOuro()">
+    </div>
+    <div class="dev-row">
+      <span class="dev-lbl">Vidas</span>
+      <input type="number" id="dev-vidas" value="20" min="1" max="999" onchange="devSetVidas()">
+    </div>
+
+    <div class="dev-section">⚔ Multiplicadores</div>
+    <div class="dev-row">
+      <span class="dev-lbl">Dano (torres)</span>
+      <input type="range" id="sl-dano" min="0.5" max="20" value="1" step="0.5"
+        oninput="devSlider('sl-dano','dv-dano','devDanoMult')">
+      <span class="dev-val" id="dv-dano">1x</span>
+    </div>
+    <div class="dev-row">
+      <span class="dev-lbl">HP (inimigos)</span>
+      <input type="range" id="sl-hp" min="0.1" max="5" value="1" step="0.1"
+        oninput="devSlider('sl-hp','dv-hp','devHpMult')">
+      <span class="dev-val" id="dv-hp">1x</span>
+    </div>
+
+    <div class="dev-section">🔧 Ações rápidas</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      <button class="btn btn-red btn-small" onclick="devMatarTodos()">💀 Matar Todos</button>
+      <button class="btn btn-green btn-small" onclick="devProxOnda()">⏭ Próx. Onda</button>
+      <button class="btn btn-gold btn-small" onclick="devMaxOuro()">💰 Max Ouro</button>
+    </div>
+
+    <div class="dev-section">📊 Debug</div>
+    <div class="dev-dbg" id="dev-dbg">…</div>
+  </div>
+
+  <button class="btn btn-red" style="width:100%;margin-top:14px;" onclick="fecharDev()">
+    Sair do Modo Desenvolvedor
+  </button>
+</div>
+
+<script>
+// ================================================================
+// DEFESA DO REINO — Tower Defense
+// Desenvolvido em HTML5 Canvas + JS puro
+// ================================================================
+
+// === CONFIGURAÇÕES ===
+const CFG = {
+  COLS: 20, ROWS: 13,
+  SPAWN_COL: 0, SPAWN_LIN: 6,
+  MIN_CAMINHO: 8, MAX_CAMINHO: 55,
+  OURO_INICIAL: 200, VIDAS_INICIAIS: 20,
+  TOTAL_ONDAS: 10,
+  SENHA_DEV: 'master',
+};
+
+// Grid responsivo: no celular (< 600px) usa 14x13; no computador 20x13
+function getGridConfig(areaWidth, areaHeight) {
+  if (areaWidth < 600) return { COLS: 14, ROWS: 13, SPAWN_COL: 0, SPAWN_LIN: 6, MIN_CAMINHO: 6, MAX_CAMINHO: 42 };
+  return { COLS: 20, ROWS: 13, SPAWN_COL: 0, SPAWN_LIN: 6, MIN_CAMINHO: 8, MAX_CAMINHO: 55 };
+}
+
+// === DEFINIÇÃO DAS TORRES ===
+const DEF_TORRES = {
+  gun: {
+    nome: 'Artilheiro', custo: 60, icon: '🔫',
+    dano:      [14, 24, 38],
+    alcance:   [3.2, 3.8, 4.4],
+    vel:       [1.8, 2.4, 3.2],
+    cor: '#f59e0b', corB: '#b45309',
+    custoUpg: [45, 90],
+  },
+  def: {
+    nome: 'Torre de Defesa', custo: 120, icon: '🛡️',
+    dano:      [38, 64, 100],
+    alcance:   [4.0, 4.6, 5.2],
+    vel:       [0.75, 1.05, 1.45],
+    cor: '#3b82f6', corB: '#1d4ed8',
+    custoUpg: [85, 160],
+  },
+  ice: {
+    nome: 'Torre de Gelo', custo: 80, icon: '❄️',
+    dano:      [8, 14, 22],
+    alcance:   [3.5, 4.0, 4.5],
+    vel:       [1.2, 1.6, 2.0],
+    cor: '#67e8f9', corB: '#22d3ee',
+    custoUpg: [50, 100],
+    aplicaLento: 2,
+  },
+  heavy: {
+    nome: 'Canhão Pesado', custo: 150, icon: '💥',
+    dano:      [80, 130, 200],
+    alcance:   [5.0, 5.5, 6.0],
+    vel:       [0.4, 0.55, 0.75],
+    cor: '#a855f7', corB: '#7c3aed',
+    custoUpg: [100, 200],
+  },
+};
+
+// === DEFINIÇÃO DOS INIMIGOS ===
+const DEF_INIMIGOS = {
+  soldado: { nome:'Soldado', cor:'#ef4444', raioFat:0.34, vel:1.95, recomp:10 },
+  rapido:  { nome:'Explorador', cor:'#f97316', raioFat:0.26, vel:3.4,  recomp:15 },
+  tanque:  { nome:'Tanque', cor:'#991b1b', corB:'#7f1d1d', raioFat:0.50, vel:0.95, recomp:35 },
+};
+
+// HP base por tipo (escalonado por onda)
+const HP_BASE = { soldado:65, rapido:32, tanque:280 };
+
+// === ONDAS ===
+const ONDAS = [
+  [{t:'soldado',q:8,d:1.4}],
+  [{t:'soldado',q:10,d:1.2},{t:'rapido',q:4,d:0.9}],
+  [{t:'soldado',q:8,d:1.0},{t:'rapido',q:6,d:0.8},{t:'tanque',q:1,d:4.0}],
+  [{t:'soldado',q:12,d:0.9},{t:'rapido',q:6,d:0.8},{t:'tanque',q:2,d:3.5}],
+  [{t:'soldado',q:10,d:0.8},{t:'rapido',q:10,d:0.7},{t:'tanque',q:3,d:3.0}],
+  [{t:'soldado',q:14,d:0.7},{t:'rapido',q:10,d:0.65},{t:'tanque',q:4,d:2.5}],
+  [{t:'rapido',q:18,d:0.5},{t:'tanque',q:5,d:2.0}],
+  [{t:'soldado',q:22,d:0.55},{t:'tanque',q:6,d:1.8}],
+  [{t:'rapido',q:22,d:0.42},{t:'tanque',q:8,d:1.5}],
+  [{t:'soldado',q:20,d:0.3},{t:'rapido',q:20,d:0.28},{t:'tanque',q:12,d:1.2}],
+];
+
+function multHp(onda) { return 1 + (onda - 1) * 0.28; }
+
+// === ESTADO GLOBAL ===
+let G = estadoInicial();
+
+function estadoInicial() {
+  return {
+    fase: 'BUILD', // BUILD | PREP | WAVE | FIM
+    onda: 1,
+    ouro: CFG.OURO_INICIAL,
+    vidas: CFG.VIDAS_INICIAIS,
+    caminho: [],        // [{col, lin}, ...]
+    torres: [],
+    inimigos: [],
+    projeteis: [],
+    torripoSel: null,   // tipo de torre selecionado p/ colocar
+    torreSel: null,     // torre selecionada p/ painel
+    fila: [],           // [{t, d}] — tipo + delay
+    spawnTimer: 0,
+    waveDisparou: false,
+    waveConcluida: false,
+    // Dev
+    devAtivo: false,
+    devDanoMult: 1,
+    devHpMult: 1,
+    devClicks: 0,
+    devClickTs: 0,
+  };
+}
+
+// === CANVAS ===
+let canvas, ctx, CS = 40; // CS = Cell Size
+let frameN = 0, lastTs = 0;
+let hoverCell = null;
+let particulas = [];
+let isDrag = false, lastDragCell = null;
+
+// === INICIALIZAÇÃO ===
+function init() {
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+
+  redimensionar();
+  window.addEventListener('resize', redimensionar);
+
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mouseup', () => { isDrag = false; lastDragCell = null; });
+  canvas.addEventListener('mouseleave', () => { hoverCell = null; isDrag = false; });
+  canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+  canvas.addEventListener('touchend', () => { lastDragCell = null; });
+
+  document.getElementById('val-onda').addEventListener('click', onOndaClick);
+
+  // Tooltip ao passar o mouse nos botões de torre
+  document.querySelectorAll('.btn-tower[data-tipo]').forEach(btn => {
+    btn.addEventListener('mouseenter', function(e) {
+      const tipo = this.getAttribute('data-tipo');
+      if (tipo) mostrarTooltipTorre(tipo, this);
+    });
+    btn.addEventListener('mouseleave', esconderTooltipTorre);
+  });
+
+  atualizarUI();
+  requestAnimationFrame(loop);
+}
+
+// === REDIMENSIONAR CANVAS ===
+function redimensionar() {
+  const wrap = document.getElementById('game-wrap');
+  const statsBar = document.getElementById('stats-bar');
+  const isMobile = window.innerWidth <= 600;
+  const w = isMobile ? wrap.clientWidth : (wrap.clientWidth - (statsBar ? statsBar.offsetWidth : 92));
+  const h = isMobile ? (wrap.clientHeight - (statsBar ? statsBar.offsetHeight : 0)) : wrap.clientHeight;
+
+  // Só muda o número de colunas/linhas se ainda não há caminho (evita quebrar jogo em andamento)
+  if (G.caminho.length === 0) {
+    const grid = getGridConfig(w, h);
+    CFG.COLS = grid.COLS;
+    CFG.ROWS = grid.ROWS;
+    CFG.SPAWN_COL = grid.SPAWN_COL;
+    CFG.SPAWN_LIN = grid.SPAWN_LIN;
+    CFG.MIN_CAMINHO = grid.MIN_CAMINHO;
+    CFG.MAX_CAMINHO = grid.MAX_CAMINHO;
+    // Caminho já começa no S — jogador não precisa clicar no S
+    G.caminho = [{ col: CFG.SPAWN_COL, lin: CFG.SPAWN_LIN }];
+    const btnF = document.getElementById('btn-finalizar');
+    if (btnF) btnF.disabled = G.caminho.length < CFG.MIN_CAMINHO;
+  }
+
+  const alvoW = w, alvoH = h;
+  const csPorW = alvoW / CFG.COLS, csPorH = alvoH / CFG.ROWS;
+  const minCS = w < 380 ? 24 : 14;
+  const novoCS = Math.max(minCS, Math.min(72, Math.floor(Math.min(csPorW, csPorH))));
+
+  if (novoCS !== CS && G.inimigos.length > 0) {
+    const escala = novoCS / CS;
+    for (const e of G.inimigos) {
+      e.px *= escala; e.py *= escala;
+    }
+    for (const p of G.projeteis) { p.px *= escala; p.py *= escala; }
+    for (const k of particulas) { k.x *= escala; k.y *= escala; }
+  }
+
+  CS = novoCS;
+  canvas.width  = CS * CFG.COLS;
+  canvas.height = CS * CFG.ROWS;
+  const area = document.getElementById('game-area');
+  if (!isMobile) {
+    area.style.width = (CS * CFG.COLS) + 'px';
+    area.style.height = (CS * CFG.ROWS) + 'px';
+  } else {
+    area.style.width = '';
+    area.style.height = '';
+  }
+}
+
+// === POSIÇÃO NO CAMINHO ===
+// Retorna posição pixel de um inimigo com progresso t (0 = spawn, cam.length-1 = base)
+function posNoPath(t) {
+  const cam = G.caminho;
+  if (!cam || cam.length < 2) return { x: 0, y: 0 };
+  const segs = cam.length - 1;
+  const tc = Math.max(0, Math.min(t, segs));
+  const seg = Math.min(Math.floor(tc), segs - 1);
+  const fr = tc - seg;
+  const A = cam[seg], B = cam[seg + 1];
+  return {
+    x: (A.col + (B.col - A.col) * fr + 0.5) * CS,
+    y: (A.lin + (B.lin - A.lin) * fr + 0.5) * CS,
+  };
+}
+
+// === LOOP PRINCIPAL ===
+function loop(ts) {
+  const dt = Math.min((ts - lastTs) / 1000, 0.1);
+  lastTs = ts;
+  frameN++;
+
+  atualizar(dt);
+  renderizar(ts);
+
+  requestAnimationFrame(loop);
+}
+
+// === ATUALIZAR ===
+function atualizar(dt) {
+  // Contador de cliques dev
+  if (G.devClickTs > 0 && (performance.now() - G.devClickTs) > 2000) {
+    G.devClicks = 0; G.devClickTs = 0;
+  }
+
+  if (G.fase !== 'WAVE') return;
+
+  // Spawn de inimigos
+  G.spawnTimer -= dt;
+  if (G.spawnTimer <= 0 && G.fila.length > 0) {
+    const { t: tipo, d: delay } = G.fila.shift();
+    G.inimigos.push(criarInimigo(tipo));
+    G.spawnTimer = delay;
+    G.waveDisparou = true;
+  }
+
+  // Atualizar inimigos
+  for (let i = G.inimigos.length - 1; i >= 0; i--) {
+    const e = G.inimigos[i];
+    atualizarInimigo(e, dt);
+
+    if (e.chegou) {
+      G.inimigos.splice(i, 1);
+      G.vidas--;
+      piscaVidas();
+      if (G.vidas <= 0) { G.vidas = 0; derrota(); return; }
+      atualizarUI();
+    } else if (e.morto) {
+      criarParticulas(e.px, e.py, e.cor);
+      G.ouro += e.recomp;
+      G.inimigos.splice(i, 1);
+      atualizarUI();
+    }
+  }
+
+  // Torres atiram
+  for (const t of G.torres) atualizarTorre(t, dt);
+
+  // Projéteis
+  for (let i = G.projeteis.length - 1; i >= 0; i--) {
+    atualizarProjetil(G.projeteis[i], dt);
+    if (G.projeteis[i].morto) G.projeteis.splice(i, 1);
+  }
+
+  // Partículas
+  for (let i = particulas.length - 1; i >= 0; i--) {
+    const p = particulas[i];
+    p.vida -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt;
+    if (p.vida <= 0) particulas.splice(i, 1);
+  }
+
+  // Verificar fim de onda
+  if (G.waveDisparou && G.fila.length === 0 && G.inimigos.length === 0 && !G.waveConcluida) {
+    ondaConcluida();
+  }
+}
+
+// === INIMIGOS ===
+function criarInimigo(tipo) {
+  const def = DEF_INIMIGOS[tipo];
+  const hp = HP_BASE[tipo] * multHp(G.onda) * G.devHpMult;
+  const spawnPos = posNoPath(0);
+  return {
+    tipo, t: 0,
+    hp, hpMax: hp,
+    vel: def.vel,
+    cor: def.cor, corB: def.corB || def.cor,
+    raio: def.raioFat * CS,
+    recomp: def.recomp,
+    px: spawnPos.x, py: spawnPos.y,
+    lento: 0,
+    morto: false, chegou: false,
+  };
+}
+
+function atualizarInimigo(e, dt) {
+  if (e.morto || e.chegou) return;
+  const mult = e.lento > 0 ? 0.45 : 1;
+  e.t += e.vel * dt * mult;
+  if (e.lento > 0) e.lento -= dt;
+  const maxT = G.caminho.length - 1;
+  if (e.t >= maxT) { e.t = maxT; e.chegou = true; }
+  const pos = posNoPath(e.t);
+  e.px = pos.x; e.py = pos.y;
+}
+
+// === TORRES ===
+function atualizarTorre(torre, dt) {
+  torre.cooldown -= dt;
+  if (torre.cooldown > 0) return;
+
+  const def = DEF_TORRES[torre.tipo];
+  const n = torre.nivel;
+  const alcPx = def.alcance[n] * CS;
+  const tcx = (torre.col + 0.5) * CS;
+  const tcy = (torre.lin + 0.5) * CS;
+
+  // Selecionar inimigo mais avançado dentro do alcance
+  let alvo = null, maxT = -1;
+  for (const e of G.inimigos) {
+    if (e.morto || e.chegou) continue;
+    const dist = Math.hypot(e.px - tcx, e.py - tcy);
+    if (dist <= alcPx && e.t > maxT) { maxT = e.t; alvo = e; }
+  }
+  if (!alvo) return;
+
+  torre.angulo = Math.atan2(alvo.py - tcy, alvo.px - tcx);
+  torre.cooldown = 1 / def.vel[n];
+
+  const coresProjetil = { gun: '#fcd34d', def: '#93c5fd', ice: '#67e8f9', heavy: '#c084fc' };
+  G.projeteis.push({
+    px: tcx, py: tcy,
+    alvo,
+    dano: def.dano[n] * G.devDanoMult,
+    vel: 7.5 * CS,
+    cor: coresProjetil[torre.tipo] || '#93c5fd',
+    morto: false, torre,
+  });
+}
+
+function atualizarProjetil(p, dt) {
+  const alvo = p.alvo;
+  if (!alvo || alvo.morto || alvo.chegou) { p.morto = true; return; }
+
+  const dx = alvo.px - p.px, dy = alvo.py - p.py;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < 10) {
+    alvo.hp -= p.dano;
+    const defT = DEF_TORRES[p.torre.tipo];
+    if (defT && defT.aplicaLento) alvo.lento = Math.max(alvo.lento || 0, defT.aplicaLento);
+    if (alvo.hp <= 0 && !alvo.morto) {
+      alvo.morto = true;
+      p.torre.abatidos++;
+    }
+    p.morto = true;
+    return;
+  }
+  const s = p.vel * dt;
+  p.px += (dx / dist) * s;
+  p.py += (dy / dist) * s;
+}
+
+// === PARTÍCULAS ===
+function criarParticulas(x, y, cor) {
+  for (let i = 0; i < 7; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 55 + Math.random() * 110;
+    particulas.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90,
+      cor, r: 2 + Math.random() * 2, vida: 0.4 + Math.random() * 0.35,
+    });
+  }
+}
+
+// === RENDERIZAÇÃO ===
+function renderizar(ts) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  desenharGrade();
+  desenharCaminho();
+  desenharHover();
+  desenharTorres(ts);
+  if (G.torreSel) desenharAlcance(G.torreSel);
+  desenharInimigos();
+  desenharProjeteis();
+  desenharParticulas();
+}
+
+// --- Grade ---
+function desenharGrade() {
+  ctx.fillStyle = '#0b0f1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Padrão de fundo sutil
+  ctx.fillStyle = 'rgba(20,35,55,0.18)';
+  for (let c = 0; c < CFG.COLS; c++) for (let r = 0; r < CFG.ROWS; r++) {
+    if ((c + r) % 2 === 0) ctx.fillRect(c * CS, r * CS, CS, CS);
+  }
+
+  // Linhas da grade
+  ctx.strokeStyle = '#19273a'; ctx.lineWidth = 0.5;
+  for (let c = 0; c <= CFG.COLS; c++) {
+    ctx.beginPath(); ctx.moveTo(c * CS, 0); ctx.lineTo(c * CS, canvas.height); ctx.stroke();
+  }
+  for (let r = 0; r <= CFG.ROWS; r++) {
+    ctx.beginPath(); ctx.moveTo(0, r * CS); ctx.lineTo(canvas.width, r * CS); ctx.stroke();
+  }
+
+  // Célula de spawn
+  desenharSpawn(CFG.SPAWN_COL, CFG.SPAWN_LIN);
+
+  // Célula de base (último tile do caminho)
+  if (G.caminho.length > 0) {
+    const b = G.caminho[G.caminho.length - 1];
+    desenharBase(b.col, b.lin);
+  }
+}
+
+function desenharSpawn(col, lin) {
+  const x = col * CS, y = lin * CS;
+  const p = Math.sin(frameN * 0.07) * 0.35 + 0.65;
+
+  ctx.fillStyle = `rgba(0,255,136,${0.13 * p})`;
+  ctx.fillRect(x, y, CS, CS);
+  ctx.strokeStyle = `rgba(0,255,136,${p})`;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, CS - 2, CS - 2);
+
+  ctx.fillStyle = `rgba(0,255,136,${p})`;
+  ctx.font = `bold ${CS * 0.42}px Orbitron, monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('S', x + CS / 2, y + CS / 2);
+}
+
+function desenharBase(col, lin) {
+  const x = col * CS, y = lin * CS;
+  const p = Math.sin(frameN * 0.09) * 0.35 + 0.65;
+
+  ctx.fillStyle = `rgba(255,51,102,${0.18 * p})`;
+  ctx.fillRect(x, y, CS, CS);
+  ctx.strokeStyle = `rgba(255,51,102,${p})`;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, CS - 2, CS - 2);
+
+  ctx.fillStyle = `rgba(255,51,102,${p})`;
+  ctx.font = `bold ${CS * 0.42}px Orbitron, monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('B', x + CS / 2, y + CS / 2);
+}
+
+// --- Caminho ---
+function desenharCaminho() {
+  const cam = G.caminho;
+  for (let i = 0; i < cam.length; i++) {
+    const { col, lin } = cam[i];
+    const x = col * CS, y = lin * CS;
+
+    // Ignorar spawn e base (já desenhados)
+    if (i === 0 || i === cam.length - 1) continue;
+
+    // Fundo do caminho
+    ctx.fillStyle = '#17390a';
+    ctx.fillRect(x, y, CS, CS);
+
+    // Linhas decorativas
+    ctx.strokeStyle = 'rgba(45,139,18,0.4)'; ctx.lineWidth = 1;
+    for (let d = 3; d < CS - 3; d += Math.max(5, CS / 5)) {
+      ctx.beginPath(); ctx.moveTo(x + d, y + 2); ctx.lineTo(x + d, y + CS - 2); ctx.stroke();
+    }
+
+    // Borda
+    ctx.strokeStyle = '#2d8b12'; ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, CS - 1, CS - 1);
+  }
+
+  // Setas de direção
+  if (cam.length >= 3) {
+    ctx.fillStyle = 'rgba(45,139,18,0.6)';
+    for (let i = 1; i < cam.length - 2; i++) {
+      const A = cam[i], B = cam[i + 1];
+      const cx = A.col * CS + CS / 2, cy = A.lin * CS + CS / 2;
+      const ang = Math.atan2(B.lin - A.lin, B.col - A.col);
+      const s = CS * 0.13;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(s * 1.4, 0); ctx.lineTo(-s, -s); ctx.lineTo(-s, s);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+}
+
+// --- Hover ---
+function desenharHover() {
+  if (!hoverCell) return;
+  const { col, lin } = hoverCell;
+  const x = col * CS, y = lin * CS;
+  const cam = G.caminho;
+
+  if (G.fase === 'BUILD') {
+    const isNext = cam.length > 0 && !noPath(col, lin) &&
+      Math.abs(col - cam[cam.length-1].col) + Math.abs(lin - cam[cam.length-1].lin) === 1;
+    ctx.fillStyle = isNext ? 'rgba(0,255,136,0.22)' : 'rgba(255,51,102,0.18)';
+    ctx.fillRect(x, y, CS, CS);
+  }
+
+  if ((G.fase === 'PREP' || G.fase === 'WAVE') && G.torripoSel) {
+    const livre = !noPath(col, lin) && !G.torres.find(t => t.col === col && t.lin === lin);
+    ctx.fillStyle = livre ? 'rgba(0,255,136,0.2)' : 'rgba(255,51,102,0.2)';
+    ctx.fillRect(x, y, CS, CS);
+
+    if (livre) {
+      const def = DEF_TORRES[G.torripoSel];
+      const alc = def.alcance[0] * CS;
+      const cx = x + CS/2, cy = y + CS/2;
+      ctx.beginPath(); ctx.arc(cx, cy, alc, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+}
+
+// --- Torres ---
+function desenharTorres() {
+  for (const t of G.torres) desenharTorre(t);
+}
+
+function desenharTorre(t) {
+  const def = DEF_TORRES[t.tipo];
+  const n = t.nivel;
+  const x = t.col * CS, y = t.lin * CS;
+  const cx = x + CS/2, cy = y + CS/2;
+  const r = CS * 0.37;
+
+  // Fundo da célula
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(x, y, CS, CS);
+
+  if (t.tipo === 'gun' || t.tipo === 'heavy') desenharTorreGun(cx, cy, r, def.cor, t.angulo, n);
+  else desenharTorreDef(cx, cy, r, def.cor, t.angulo, n);
+
+  // Pontinhos de nível
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath(); ctx.arc(x + 6 + i * 7, y + CS - 7, 2.5, 0, Math.PI*2);
+    ctx.fillStyle = def.cor; ctx.fill();
+  }
+
+  // Borda de seleção
+  if (G.torreSel === t) {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 1, y + 1, CS - 2, CS - 2);
+  }
+}
+
+function desenharTorreGun(cx, cy, r, cor, ang, n) {
+  // Base octagonal
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 8;
+    i === 0 ? ctx.moveTo(cx + r*Math.cos(a), cy + r*Math.sin(a))
+             : ctx.lineTo(cx + r*Math.cos(a), cy + r*Math.sin(a));
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#18180a'; ctx.fill();
+  ctx.strokeStyle = cor; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // Canhão
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+  ctx.fillStyle = cor;
+  ctx.fillRect(0, -r * 0.16, r * 1.1, r * 0.32);
+  // Boca do canhão
+  ctx.fillStyle = '#000';
+  ctx.fillRect(r * 0.85, -r * 0.1, r * 0.25, r * 0.2);
+  ctx.restore();
+
+  // Centro
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.42, 0, Math.PI*2);
+  ctx.fillStyle = cor; ctx.fill();
+
+  // Reflexo
+  ctx.beginPath(); ctx.arc(cx - r*0.1, cy - r*0.1, r * 0.14, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+
+  // Anel nível 2
+  if (n >= 1) {
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.65, 0, Math.PI*2);
+    ctx.strokeStyle = cor + '88'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+
+function desenharTorreDef(cx, cy, r, cor, ang, n) {
+  // Base quadrada
+  ctx.fillStyle = '#0a0a1e';
+  ctx.fillRect(cx - r, cy - r, r*2, r*2);
+  ctx.strokeStyle = cor; ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx - r, cy - r, r*2, r*2);
+
+  // Quinas estilizadas
+  const sz = 4;
+  for (const [qx, qy] of [[cx-r,cy-r],[cx+r,cy-r],[cx-r,cy+r],[cx+r,cy+r]]) {
+    ctx.fillStyle = cor;
+    ctx.fillRect(qx - sz/2, qy - sz/2, sz, sz);
+  }
+
+  // Hexágono central
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const rr = r * 0.52;
+    i === 0 ? ctx.moveTo(cx + rr*Math.cos(a), cy + rr*Math.sin(a))
+             : ctx.lineTo(cx + rr*Math.cos(a), cy + rr*Math.sin(a));
+  }
+  ctx.closePath();
+  ctx.fillStyle = cor + '25'; ctx.fill();
+  ctx.strokeStyle = cor + 'aa'; ctx.lineWidth = 1; ctx.stroke();
+
+  // Canhão
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+  ctx.fillStyle = cor;
+  ctx.fillRect(r * 0.28, -r * 0.13, r * 0.95, r * 0.26);
+  ctx.restore();
+
+  // Nível 1+: núcleo brilhante
+  if (n >= 1) {
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.22, 0, Math.PI*2);
+    ctx.fillStyle = cor; ctx.fill();
+  }
+}
+
+function desenharAlcance(t) {
+  const def = DEF_TORRES[t.tipo];
+  const alc = def.alcance[t.nivel] * CS;
+  const cx = (t.col + 0.5) * CS, cy = (t.lin + 0.5) * CS;
+
+  ctx.beginPath(); ctx.arc(cx, cy, alc, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+}
+
+// --- Inimigos ---
+function desenharInimigos() {
+  for (const e of G.inimigos) if (!e.morto && !e.chegou) desenharInimigo(e);
+}
+
+function desenharInimigo(e) {
+  const { px: x, py: y, raio, hp, hpMax, cor, lento } = e;
+
+  // Aura de lentidão
+  if (lento > 0) {
+    ctx.beginPath(); ctx.arc(x, y, raio + 5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(103,232,249,0.28)'; ctx.fill();
+  }
+
+  // Sombra
+  ctx.beginPath(); ctx.arc(x + 2, y + 2, raio, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
+
+  // Corpo
+  const grad = ctx.createRadialGradient(x - raio*0.25, y - raio*0.25, 0, x, y, raio);
+  grad.addColorStop(0, lightenColor(cor, 30));
+  grad.addColorStop(1, cor);
+  ctx.beginPath(); ctx.arc(x, y, raio, 0, Math.PI*2);
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.stroke();
+
+  // Símbolo por tipo
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.font = `bold ${raio * 0.9}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const icones = { soldado:'★', rapido:'▶', tanque:'⬟' };
+  ctx.fillText(icones[e.tipo] || '•', x, y);
+
+  // Barra de vida
+  const bw = raio * 2.4, bh = Math.max(3, CS * 0.07);
+  const bx = x - bw/2, by = y - raio - bh - 4;
+  ctx.fillStyle = '#222'; ctx.fillRect(bx, by, bw, bh);
+  const pct = hp / hpMax;
+  ctx.fillStyle = pct > 0.55 ? '#34d399' : pct > 0.28 ? '#fbbf24' : '#ef4444';
+  ctx.fillRect(bx, by, bw * pct, bh);
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.5;
+  ctx.strokeRect(bx, by, bw, bh);
+}
+
+// --- Projéteis ---
+function desenharProjeteis() {
+  for (const p of G.projeteis) {
+    ctx.save();
+    ctx.shadowBlur = 8; ctx.shadowColor = p.cor;
+    ctx.beginPath(); ctx.arc(p.px, p.py, 3.5, 0, Math.PI*2);
+    ctx.fillStyle = p.cor; ctx.fill();
+    ctx.restore();
+  }
+}
+
+// --- Partículas ---
+function desenharParticulas() {
+  for (const p of particulas) {
+    const al = Math.max(0, p.vida / 0.75);
+    const hex = Math.floor(al * 255).toString(16).padStart(2, '0');
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * al + 0.5, 0, Math.PI*2);
+    ctx.fillStyle = p.cor + hex; ctx.fill();
+  }
+}
+
+// === UTILITÁRIO DE COR ===
+function lightenColor(hex, amt) {
+  let r = parseInt(hex.slice(1,3),16);
+  let g = parseInt(hex.slice(3,5),16);
+  let b = parseInt(hex.slice(5,7),16);
+  r = Math.min(255, r + amt); g = Math.min(255, g + amt); b = Math.min(255, b + amt);
+  return `rgb(${r},${g},${b})`;
+}
+
+// === CAMINHO ===
+function noPath(col, lin) {
+  return G.caminho.some(p => p.col === col && p.lin === lin);
+}
+
+function addCaminho(col, lin) {
+  if (G.caminho.length >= CFG.MAX_CAMINHO) {
+    flash('Comprimento máximo atingido!', true); return;
+  }
+  if (noPath(col, lin)) return;
+
+  const cam = G.caminho;
+  const ult = cam[cam.length - 1];
+  if (Math.abs(col - ult.col) + Math.abs(lin - ult.lin) !== 1) {
+    flash('Células devem ser adjacentes!', true); return;
+  }
+
+  cam.push({ col, lin });
+  document.getElementById('btn-finalizar').disabled = cam.length < CFG.MIN_CAMINHO;
+}
+
+function desfazerCaminho() {
+  // Nunca remove o S (ponto de início)
+  if (G.caminho.length <= 1) return;
+  G.caminho.pop();
+  document.getElementById('btn-finalizar').disabled = G.caminho.length < CFG.MIN_CAMINHO;
+}
+
+function limparCaminho() {
+  G.caminho = [{ col: CFG.SPAWN_COL, lin: CFG.SPAWN_LIN }];
+  document.getElementById('btn-finalizar').disabled = true;
+}
+
+function finalizarCaminho() {
+  if (G.caminho.length < CFG.MIN_CAMINHO) return;
+  G.fase = 'PREP';
+  document.getElementById('bar-build').style.display = 'none';
+  document.getElementById('bar-play').style.display = 'flex';
+  atualizarModoBar();
+  flash('Caminho criado! Coloque suas torres e inicie a onda.', false);
+}
+
+// === TORRES ===
+function selecionarTorre(tipo) {
+  if (G.fase === 'BUILD' || G.fase === 'FIM') return;
+  G.torripoSel = G.torripoSel === tipo ? null : tipo;
+  fecharPainel();
+  atualizarBotoesCompra();
+}
+
+function atualizarBotoesCompra() {
+  document.getElementById('btn-artilheiro').classList.toggle('sel', G.torripoSel === 'gun');
+  document.getElementById('btn-torre').classList.toggle('sel', G.torripoSel === 'def');
+  document.getElementById('btn-gelo').classList.toggle('sel', G.torripoSel === 'ice');
+  document.getElementById('btn-heavy').classList.toggle('sel', G.torripoSel === 'heavy');
+}
+
+// === TOOLTIP E INFO DAS TORRES ===
+function mostrarTooltipTorre(tipo, botao) {
+  const def = DEF_TORRES[tipo];
+  if (!def) return;
+  const tt = document.getElementById('tower-tooltip');
+  document.getElementById('tt-icon').textContent = def.icon || '';
+  document.getElementById('tt-nome').textContent = def.nome;
+  document.getElementById('tt-custo').textContent = '$' + def.custo;
+  document.getElementById('tt-dano').textContent = def.dano[0];
+  document.getElementById('tt-alcance').textContent = def.alcance[0].toFixed(1) + ' cel.';
+  document.getElementById('tt-vel').textContent = def.vel[0].toFixed(2);
+  const ef = document.getElementById('tt-ef');
+  if (def.aplicaLento) {
+    ef.style.display = 'block';
+    ef.textContent = '❄️ Deixa inimigos lentos por ' + def.aplicaLento + 's';
+  } else {
+    ef.style.display = 'none';
+  }
+  const rect = botao.getBoundingClientRect();
+  const w = 180;
+  let left = rect.left + rect.width / 2 - w / 2;
+  left = Math.max(8, Math.min(window.innerWidth - w - 8, left));
+  tt.style.left = left + 'px';
+  tt.style.top = (rect.top - 8) + 'px';
+  tt.style.transform = 'translateY(-100%)';
+  tt.classList.add('vis');
+}
+
+function esconderTooltipTorre() {
+  document.getElementById('tower-tooltip').classList.remove('vis');
+}
+
+function abrirInfoTorres() {
+  const lista = document.getElementById('tower-info-lista');
+  const descEf = {
+    gun: '🔫 Bom custo-benefício; dispara rápido.',
+    def: '🛡️ Alto dano e alcance; velocidade média.',
+    ice: '❄️ Deixa inimigos lentos por 2s ao acertar.',
+    heavy: '💥 Alto dano e grande alcance; dispara mais devagar.',
+  };
+  lista.innerHTML = '';
+  for (const [id, def] of Object.entries(DEF_TORRES)) {
+    const bloco = document.createElement('div');
+    bloco.className = 'tip-tower';
+    bloco.innerHTML =
+      '<div class="tip-tower-header"><span class="icon">' + (def.icon || '') + '</span><span>' + def.nome + '</span><span class="cost-tip"> $' + def.custo + '</span></div>' +
+      '<div class="tip-tower-stat"><span>Dano (Níveis 1–3)</span><span>' + def.dano.join(' → ') + '</span></div>' +
+      '<div class="tip-tower-stat"><span>Alcance</span><span>' + def.alcance[0].toFixed(1) + ' – ' + def.alcance[2].toFixed(1) + ' cel.</span></div>' +
+      '<div class="tip-tower-stat"><span>Disparos/s</span><span>' + def.vel[0].toFixed(2) + ' – ' + def.vel[2].toFixed(2) + '</span></div>' +
+      (descEf[id] ? '<div class="tip-tower-ef">' + descEf[id] + '</div>' : '');
+    lista.appendChild(bloco);
+  }
+  document.getElementById('tower-info-overlay').classList.add('vis');
+  document.getElementById('tower-info-panel').classList.add('vis');
+}
+
+function fecharInfoTorres() {
+  document.getElementById('tower-info-overlay').classList.remove('vis');
+  document.getElementById('tower-info-panel').classList.remove('vis');
+}
+
+function colocarTorre(col, lin) {
+  const tipo = G.torripoSel;
+  if (!tipo) return;
+  const def = DEF_TORRES[tipo];
+  if (G.ouro < def.custo) { flash('Ouro insuficiente!', true); return; }
+  if (noPath(col, lin)) { flash('Não pode colocar sobre o caminho!', true); return; }
+  if (G.torres.find(t => t.col === col && t.lin === lin)) {
+    flash('Já existe uma torre aqui!', true); return;
+  }
+  G.ouro -= def.custo;
+  G.torres.push({ tipo, col, lin, nivel: 0, cooldown: 0, angulo: 0, abatidos: 0, custoTotal: def.custo });
+  atualizarUI();
+}
+
+function melhorarTorre() {
+  const t = G.torreSel; if (!t) return;
+  const def = DEF_TORRES[t.tipo];
+  if (t.nivel >= 2) { flash('Nível máximo!', true); return; }
+  const custo = def.custoUpg[t.nivel];
+  if (G.ouro < custo) { flash('Ouro insuficiente!', true); return; }
+  G.ouro -= custo; t.nivel++; t.custoTotal += custo;
+  atualizarUI(); mostrarPainel(t);
+}
+
+function venderTorre() {
+  const t = G.torreSel; if (!t) return;
+  G.ouro += Math.floor(t.custoTotal * 0.5);
+  G.torres = G.torres.filter(x => x !== t);
+  fecharPainel(); atualizarUI();
+}
+
+// === PAINEL DA TORRE ===
+function mostrarPainel(t) {
+  G.torreSel = t;
+  G.torripoSel = null;
+  atualizarBotoesCompra();
+
+  const def = DEF_TORRES[t.tipo];
+  const n = t.nivel;
+
+  document.getElementById('tp-nome').textContent = def.nome + ' (Nível ' + (n + 1) + ')';
+  document.getElementById('tp-dano').textContent = def.dano[n];
+  document.getElementById('tp-alcance').textContent = def.alcance[n].toFixed(1) + ' cel.';
+  document.getElementById('tp-vel').textContent = def.vel[n].toFixed(2) + '/s';
+  document.getElementById('tp-kills').textContent = t.abatidos;
+
+  for (let i = 0; i < 3; i++)
+    document.getElementById('ud' + i).className = 'ud' + (i <= n ? ' on' : '');
+
+  const btnUp = document.getElementById('tp-btn-up');
+  if (n < 2) {
+    document.getElementById('tp-custo-up').textContent = '$' + def.custoUpg[n];
+    btnUp.disabled = false;
+  } else {
+    document.getElementById('tp-custo-up').textContent = 'MAX';
+    btnUp.disabled = true;
+  }
+  document.getElementById('tp-venda').textContent = '$' + Math.floor(t.custoTotal * 0.5);
+
+  // Posicionar painel
+  const panel = document.getElementById('tower-panel');
+  panel.classList.add('vis');
+
+  // Posição baseada na torre (desktop apenas)
+  if (window.innerWidth > 600) {
+    const canvasRect = canvas.getBoundingClientRect();
+    const areaRect = document.getElementById('game-area').getBoundingClientRect();
+    let px = canvasRect.left - areaRect.left + t.col * CS + CS + 4;
+    let py = canvasRect.top - areaRect.top + t.lin * CS - 10;
+    const pw = 196, ph = 230;
+    if (px + pw > areaRect.width - 4) px = canvasRect.left - areaRect.left + t.col * CS - pw - 4;
+    if (py + ph > areaRect.height - 4) py = areaRect.height - ph - 4;
+    if (py < 4) py = 4;
+    panel.style.left = px + 'px'; panel.style.top = py + 'px';
+    panel.style.right = ''; panel.style.bottom = '';
+  }
+}
+
+function fecharPainel() {
+  document.getElementById('tower-panel').classList.remove('vis');
+  G.torreSel = null;
+}
+
+// === ONDAS ===
+function montarFila(idxOnda) {
+  const conf = idxOnda < ONDAS.length ? ONDAS[idxOnda] : gerarOndaExtra(idxOnda);
+  const fila = [];
+  for (const g of conf) for (let i = 0; i < g.q; i++) fila.push({ t: g.t, d: g.d });
+  return fila;
+}
+
+function gerarOndaExtra(idx) {
+  const e = 1 + (idx - ONDAS.length) * 0.15;
+  return [
+    { t:'soldado', q: Math.floor(18*e), d: 0.3 },
+    { t:'rapido',  q: Math.floor(18*e), d: 0.28 },
+    { t:'tanque',  q: Math.floor(10*e), d: 1.0 },
+  ];
+}
+
+function iniciarOnda() {
+  if (G.fase === 'WAVE') return;
+  if (G.caminho.length < CFG.MIN_CAMINHO) { flash('Construa um caminho primeiro!', true); return; }
+
+  fecharPainel();
+  G.torripoSel = null; atualizarBotoesCompra();
+
+  G.fase = 'WAVE';
+  G.fila = montarFila(G.onda - 1);
+  G.spawnTimer = 0.7;
+  G.waveDisparou = false;
+  G.waveConcluida = false;
+
+  const btn = document.getElementById('btn-onda');
+  btn.disabled = true;
+  btn.textContent = '⚔ Onda em curso...';
+  atualizarModoBar();
+  flash('Onda ' + G.onda + ' iniciada!', false);
+}
+
+function ondaConcluida() {
+  if (G.waveConcluida) return;
+  G.waveConcluida = true;
+
+  if (G.onda >= CFG.TOTAL_ONDAS) {
+    setTimeout(() => document.getElementById('tela-vitoria').classList.add('vis'), 1600);
+    return;
+  }
+
+  G.ouro += 55; atualizarUI();
+  mostrarBanner('ONDA ' + G.onda + ' CONCLUÍDA! +55 🥇', 'Prepare-se para a próxima onda…');
+  G.onda++;
+  G.fase = 'PREP';
+
+  const btn = document.getElementById('btn-onda');
+  btn.disabled = false;
+  btn.textContent = '⚔ Iniciar Onda ' + G.onda;
+
+  atualizarUI();
+  atualizarModoBar();
+}
+
+function derrota() {
+  G.fase = 'FIM';
+  document.getElementById('go-sub').textContent = 'O reino caiu na onda ' + G.onda + '…';
+  document.getElementById('tela-derrota').classList.add('vis');
+}
+
+// === EVENTOS ===
+function celulaDe(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (cx - rect.left) * (canvas.width / rect.width);
+  const y = (cy - rect.top) * (canvas.height / rect.height);
+  const col = Math.floor(x / CS), lin = Math.floor(y / CS);
+  if (col < 0 || col >= CFG.COLS || lin < 0 || lin >= CFG.ROWS) return null;
+  return { col, lin };
+}
+
+function onMouseDown(e) {
+  e.preventDefault();
+  const c = celulaDe(e.clientX, e.clientY); if (!c) return;
+  handleCelula(c.col, c.lin);
+  isDrag = true; lastDragCell = c;
+}
+
+function onMouseMove(e) {
+  const c = celulaDe(e.clientX, e.clientY);
+  hoverCell = c;
+  if (isDrag && (e.buttons & 1) && G.fase === 'BUILD' && c) {
+    if (!lastDragCell || lastDragCell.col !== c.col || lastDragCell.lin !== c.lin) {
+      handleCelula(c.col, c.lin);
+      lastDragCell = c;
+    }
+  }
+}
+
+function onTouchStart(e) {
+  e.preventDefault();
+  const t = e.touches[0];
+  const c = celulaDe(t.clientX, t.clientY); if (!c) return;
+  hoverCell = c; handleCelula(c.col, c.lin); lastDragCell = c;
+}
+
+function onTouchMove(e) {
+  e.preventDefault();
+  const t = e.touches[0];
+  const c = celulaDe(t.clientX, t.clientY);
+  hoverCell = c;
+  if (G.fase === 'BUILD' && c) {
+    if (!lastDragCell || lastDragCell.col !== c.col || lastDragCell.lin !== c.lin) {
+      handleCelula(c.col, c.lin); lastDragCell = c;
+    }
+  }
+}
+
+function handleCelula(col, lin) {
+  if (G.fase === 'FIM') return;
+
+  if (G.fase === 'BUILD') { addCaminho(col, lin); return; }
+
+  if (G.fase === 'PREP' || G.fase === 'WAVE') {
+    // Clicar em torre existente → abrir painel
+    const torre = G.torres.find(t => t.col === col && t.lin === lin);
+    if (torre) {
+      G.torreSel === torre ? fecharPainel() : mostrarPainel(torre);
+      return;
+    }
+    // Colocar torre ou fechar painel
+    if (G.torripoSel) colocarTorre(col, lin);
+    else fecharPainel();
+  }
+}
+
+// === MODO DESENVOLVEDOR ===
+function onOndaClick() {
+  G.devClicks++;
+  G.devClickTs = performance.now();
+  if (G.devClicks >= 5) { G.devClicks = 0; abrirDev(); }
+}
+
+function abrirDev() {
+  document.getElementById('dev-panel').classList.add('vis');
+  document.getElementById('dev-overlay').classList.add('vis');
+  document.getElementById('dev-auth').style.display = 'block';
+  document.getElementById('dev-ctrl').style.display = 'none';
+  document.getElementById('dev-senha').value = '';
+  setTimeout(() => document.getElementById('dev-senha').focus(), 100);
+}
+
+function fecharDev() {
+  document.getElementById('dev-panel').classList.remove('vis');
+  document.getElementById('dev-overlay').classList.remove('vis');
+}
+
+function verificarSenha() {
+  const senha = document.getElementById('dev-senha').value;
+  if (senha === CFG.SENHA_DEV) {
+    document.getElementById('dev-auth').style.display = 'none';
+    document.getElementById('dev-ctrl').style.display = 'block';
+    G.devAtivo = true;
+    document.getElementById('dev-ouro').value = G.ouro;
+    document.getElementById('dev-vidas').value = G.vidas;
+    atualizarDevDbg();
+  } else {
+    const inp = document.getElementById('dev-senha');
+    inp.style.borderColor = '#ff0000';
+    inp.value = '';
+    inp.placeholder = 'Senha incorreta…';
+    setTimeout(() => { inp.style.borderColor = '#ff3366'; inp.placeholder = 'Senha…'; }, 800);
+  }
+}
+
+function devSlider(slId, valId, prop) {
+  const v = parseFloat(document.getElementById(slId).value);
+  document.getElementById(valId).textContent = v.toFixed(1) + 'x';
+  G[prop] = v;
+}
+
+function devSetOuro() {
+  const v = parseInt(document.getElementById('dev-ouro').value);
+  if (!isNaN(v) && v >= 0) { G.ouro = v; atualizarUI(); }
+}
+
+function devSetVidas() {
+  const v = parseInt(document.getElementById('dev-vidas').value);
+  if (!isNaN(v) && v > 0) { G.vidas = v; atualizarUI(); }
+}
+
+function devMatarTodos() {
+  for (const e of G.inimigos) { e.morto = true; G.ouro += e.recomp; }
+  G.inimigos = []; G.fila = [];
+  atualizarUI(); atualizarDevDbg();
+}
+
+function devProxOnda() {
+  G.inimigos = []; G.fila = [];
+  G.waveDisparou = true;
+  ondaConcluida();
+  atualizarDevDbg();
+}
+
+function devMaxOuro() {
+  G.ouro = 99999;
+  document.getElementById('dev-ouro').value = 99999;
+  atualizarUI();
+}
+
+function atualizarDevDbg() {
+  document.getElementById('dev-dbg').textContent =
+    `Fase:       ${G.fase}\n` +
+    `Onda:       ${G.onda}/${CFG.TOTAL_ONDAS}\n` +
+    `Torres:     ${G.torres.length}\n` +
+    `Inimigos:   ${G.inimigos.length}\n` +
+    `Fila:       ${G.fila.length}\n` +
+    `Projéteis:  ${G.projeteis.length}\n` +
+    `Partículas: ${particulas.length}\n` +
+    `CellSize:   ${CS}px\n` +
+    `Caminho:    ${G.caminho.length} células`;
+}
+setInterval(() => {
+  if (G.devAtivo && document.getElementById('dev-panel').classList.contains('vis'))
+    atualizarDevDbg();
+}, 400);
+
+// === UI ===
+function atualizarUI() {
+  document.getElementById('val-dinheiro').textContent = G.ouro;
+  document.getElementById('val-vidas').textContent = G.vidas;
+  document.getElementById('val-onda').textContent = G.onda + '/' + CFG.TOTAL_ONDAS;
+}
+
+function atualizarModoBar() {
+  const modos = {
+    BUILD: '🔨 CONSTRUINDO CAMINHO',
+    PREP:  '🏗 POSICIONANDO TORRES',
+    WAVE:  '⚔ ONDA EM CURSO',
+    FIM:   '💀 FIM DE JOGO',
+  };
+  document.getElementById('mode-bar').textContent = modos[G.fase] || '';
+}
+
+let flashTimer;
+function flash(msg, erro = false) {
+  const el = document.getElementById('flash');
+  el.textContent = msg;
+  el.className = erro ? 'err' : '';
+  el.style.opacity = '1';
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => el.style.opacity = '0', 2200);
+}
+
+let vidasFlashT;
+function piscaVidas() {
+  const el = document.getElementById('val-vidas');
+  el.style.color = '#fff';
+  clearTimeout(vidasFlashT);
+  vidasFlashT = setTimeout(() => el.style.color = 'var(--danger)', 300);
+}
+
+let bannerT;
+function mostrarBanner(titulo, sub) {
+  const el = document.getElementById('wave-banner');
+  document.getElementById('wb-titulo').textContent = titulo;
+  document.getElementById('wb-sub').textContent = sub;
+  el.classList.add('vis');
+  clearTimeout(bannerT);
+  bannerT = setTimeout(() => el.classList.remove('vis'), 3200);
+}
+
+// === REINICIAR ===
+function reiniciar() {
+  G = estadoInicial();
+  particulas = [];
+
+  document.getElementById('tela-derrota').classList.remove('vis');
+  document.getElementById('tela-vitoria').classList.remove('vis');
+  document.getElementById('wave-banner').classList.remove('vis');
+  document.getElementById('tower-panel').classList.remove('vis');
+  document.getElementById('bar-build').style.display = 'flex';
+  document.getElementById('bar-play').style.display = 'none';
+  G.caminho = [{ col: CFG.SPAWN_COL, lin: CFG.SPAWN_LIN }];
+  document.getElementById('btn-finalizar').disabled = G.caminho.length < CFG.MIN_CAMINHO;
+  document.getElementById('btn-onda').disabled = false;
+  document.getElementById('btn-onda').textContent = '⚔ Iniciar Onda';
+
+  atualizarUI();
+  atualizarModoBar();
+}
+
+// === INICIAR ===
+init();
+</script>
+</body>
+</html>

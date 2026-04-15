@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>UNO</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #06060e;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .nebula {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 55% 50% at 15% 25%, rgba(245,158,11,.14) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 50% at 85% 75%, rgba(59,130,246,.12) 0%, transparent 65%);
+    }
+
+    .back-btn {
+      position: fixed; top: 16px; left: 16px; z-index: 300;
+      padding: 9px 17px; font-size: 14px; font-weight: 600;
+      background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 50px; cursor: pointer;
+      backdrop-filter: blur(22px); text-decoration: none; color: #f2f2f7;
+      box-shadow: 0 2px 14px rgba(0,0,0,.4);
+      display: inline-flex; align-items: center; gap: 6px; transition: opacity .2s;
+    }
+    .back-btn:active { opacity: .7; }
+    .theme-btn {
+      position: fixed; top: 16px; right: 16px; z-index: 300;
+      width: 44px; height: 44px;
+      background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 50%; cursor: pointer; backdrop-filter: blur(22px);
+      box-shadow: 0 2px 14px rgba(0,0,0,.4);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+
+    .page { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 68px 12px 24px; }
+
+    /* ── Setup ── */
+    .setup-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      min-height: calc(100dvh - 92px); justify-content: center;
+    }
+    .big-title {
+      font-size: clamp(3rem, 12vw, 4.5rem); font-weight: 900;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b, #fcd34d);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      letter-spacing: -.04em; margin-bottom: 6px;
+    }
+    .setup-sub { font-size: 14px; color: rgba(255,255,255,.44); margin-bottom: 32px; }
+
+    .setup-card {
+      background: rgba(16,16,28,.82); border: 1px solid rgba(255,255,255,.10);
+      border-radius: 22px; padding: 28px 24px;
+      backdrop-filter: blur(22px); box-shadow: 0 8px 32px rgba(0,0,0,.35);
+      width: 100%; max-width: 340px;
+    }
+    .setup-field { margin-bottom: 18px; }
+    .setup-field label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.36); text-transform: uppercase; margin-bottom: 8px; }
+    .setup-field select {
+      width: 100%; padding: 12px 14px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px; color: #f2f2f7; font-size: 15px;
+      outline: none; cursor: pointer;
+      appearance: none; -webkit-appearance: none;
+    }
+    .setup-field select option { background: #1a1a2e; }
+    .start-btn {
+      width: 100%; padding: 16px; font-size: 16px; font-weight: 800;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      border: none; border-radius: 14px; color: #1a1a2e;
+      cursor: pointer; font-family: inherit; letter-spacing: .02em;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(245,158,11,.4); }
+    .start-btn:active { transform: scale(.97); }
+
+    /* ── Game layout ── */
+    #game-screen { display: none; }
+    #game-screen.on { display: block; }
+
+    /* Opponents row */
+    .bots-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .bot-card {
+      flex: 1; min-width: 90px; padding: 10px 12px; text-align: center;
+      background: rgba(16,16,28,.82); border: 1px solid rgba(255,255,255,.10);
+      border-radius: 14px; backdrop-filter: blur(16px);
+      transition: border-color .25s, box-shadow .25s;
+    }
+    .bot-card.active { border-color: rgba(245,158,11,.6); box-shadow: 0 0 18px rgba(245,158,11,.18); }
+    .bot-name { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+    .bot-count { font-size: 22px; font-weight: 900; color: #f2f2f7; }
+    .bot-uno { font-size: 9px; font-weight: 800; color: #fbbf24; letter-spacing: .1em; display: none; }
+    .bot-card.uno-alert .bot-uno { display: block; }
+
+    /* Mesa (table) */
+    .mesa {
+      background: rgba(16,16,28,.80); border: 1px solid rgba(255,255,255,.10);
+      border-radius: 22px; padding: 18px 16px;
+      backdrop-filter: blur(22px); box-shadow: 0 8px 32px rgba(0,0,0,.35);
+      margin-bottom: 14px; display: flex; align-items: center; justify-content: center;
+      gap: 20px; flex-wrap: wrap;
+    }
+    .pile-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .pile-lbl { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.36); text-transform: uppercase; }
+
+    /* UNO card base */
+    .uno-card {
+      width: 72px; height: 104px; border-radius: 10px;
+      border: 3px solid rgba(255,255,255,.18);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.7rem; line-height: 1;
+      box-shadow: 0 6px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2);
+      position: relative; overflow: hidden; flex-shrink: 0;
+    }
+    .uno-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(145deg, rgba(255,255,255,.18) 0%, transparent 55%);
+      pointer-events: none; border-radius: inherit;
+    }
+    .uno-card .card-sym-sm {
+      position: absolute; font-size: .65rem; font-weight: 900;
+      line-height: 1; opacity: .7;
+    }
+    .uno-card .card-sym-sm.tl { top: 5px; left: 7px; }
+    .uno-card .card-sym-sm.br { bottom: 5px; right: 7px; transform: rotate(180deg); }
+
+    .card-r { background: linear-gradient(145deg, #dc2626, #b91c1c); color: #fff; }
+    .card-y { background: linear-gradient(145deg, #d97706, #b45309); color: #fff; }
+    .card-g { background: linear-gradient(145deg, #16a34a, #15803d); color: #fff; }
+    .card-b { background: linear-gradient(145deg, #2563eb, #1d4ed8); color: #fff; }
+    .card-p { background: linear-gradient(145deg, #1f2937, #111827); color: #fff; }
+    .card-back {
+      background: linear-gradient(145deg, #7c3aed, #4c1d95);
+      color: rgba(255,255,255,.6); font-size: 1.2rem; cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .card-back:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(124,58,237,.4); }
+
+    /* Top card display */
+    .topo-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .color-ring {
+      width: 88px; height: 120px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: box-shadow .4s;
+    }
+    .color-ring.cr { box-shadow: 0 0 0 3px #dc2626, 0 0 20px rgba(220,38,38,.4); }
+    .color-ring.cy { box-shadow: 0 0 0 3px #d97706, 0 0 20px rgba(217,119,6,.4); }
+    .color-ring.cg { box-shadow: 0 0 0 3px #16a34a, 0 0 20px rgba(22,163,74,.4); }
+    .color-ring.cb { box-shadow: 0 0 0 3px #2563eb, 0 0 20px rgba(37,99,235,.4); }
+    .color-ring.cp { box-shadow: 0 0 0 3px #6b7280, 0 0 12px rgba(107,114,128,.2); }
+
+    /* Turn info */
+    .turn-bar {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      text-align: center; font-size: 14px; font-weight: 800;
+      letter-spacing: .02em; margin-bottom: 10px; min-height: 22px;
+    }
+    .turn-bar .hl { color: #fbbf24; }
+    .turn-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: #fbbf24; box-shadow: 0 0 8px #fbbf24;
+      animation: pulseDot 1s ease-in-out infinite;
+    }
+    .turn-dot.you { background: #34d399; box-shadow: 0 0 8px #34d399; }
+    .turn-dot.hidden { display: none; }
+    @keyframes pulseDot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.6} }
+
+    /* Event banner */
+    .event-banner {
+      background: rgba(16,16,28,.90); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px; padding: 10px 14px;
+      backdrop-filter: blur(18px); box-shadow: 0 6px 24px rgba(0,0,0,.4);
+      margin-bottom: 10px; min-height: 52px;
+      display: flex; align-items: center; gap: 12px;
+      transition: border-color .3s, box-shadow .3s;
+      overflow: hidden;
+    }
+    .event-banner.ev-skip    { border-color: rgba(251,146,60,.5); box-shadow: 0 0 18px rgba(251,146,60,.15); }
+    .event-banner.ev-reverse { border-color: rgba(96,165,250,.5); box-shadow: 0 0 18px rgba(96,165,250,.15); }
+    .event-banner.ev-draw    { border-color: rgba(248,113,113,.5); box-shadow: 0 0 18px rgba(248,113,113,.15); }
+    .event-banner.ev-wild    { border-color: rgba(167,139,250,.5); box-shadow: 0 0 18px rgba(167,139,250,.15); }
+    .event-banner.ev-draw-card { border-color: rgba(250,204,21,.4); box-shadow: 0 0 14px rgba(250,204,21,.1); }
+    .event-banner.ev-play    { border-color: rgba(255,255,255,.12); }
+
+    .ev-icon {
+      font-size: 1.6rem; flex-shrink: 0; width: 38px; text-align: center;
+      animation: evIconPop .25s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes evIconPop { 0%{transform:scale(0) rotate(-20deg);opacity:0} 100%{transform:scale(1) rotate(0);opacity:1} }
+
+    .ev-body { flex: 1; min-width: 0; }
+    .ev-who  {
+      font-size: 10px; font-weight: 800; letter-spacing: .08em;
+      text-transform: uppercase; color: rgba(255,255,255,.4);
+      margin-bottom: 2px;
+    }
+    .ev-what {
+      font-size: 14px; font-weight: 800; color: #f2f2f7; line-height: 1.2;
+    }
+    .ev-what .ev-card-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 8px; border-radius: 6px; font-size: 13px;
+      font-weight: 900; margin: 0 2px;
+      vertical-align: middle;
+    }
+    .ev-card-chip.chip-r { background: #dc2626; color: #fff; }
+    .ev-card-chip.chip-y { background: #d97706; color: #fff; }
+    .ev-card-chip.chip-g { background: #16a34a; color: #fff; }
+    .ev-card-chip.chip-b { background: #2563eb; color: #fff; }
+    .ev-card-chip.chip-p { background: #374151; color: #fff; }
+
+    .ev-mini-card {
+      width: 36px; height: 52px; border-radius: 6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: .95rem; color: #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,.5);
+      animation: evCardPop .25s cubic-bezier(.34,1.56,.64,1);
+      border: 2px solid rgba(255,255,255,.2);
+    }
+    @keyframes evCardPop { 0%{transform:translateX(20px);opacity:0} 100%{transform:translateX(0);opacity:1} }
+
+    /* UNO toast */
+    .uno-toast {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0);
+      z-index: 800; background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #1a1a2e; font-size: clamp(2.4rem, 10vw, 3.5rem); font-weight: 900;
+      padding: 16px 36px; border-radius: 20px;
+      box-shadow: 0 0 40px rgba(245,158,11,.7), 0 12px 40px rgba(0,0,0,.5);
+      letter-spacing: -.02em; pointer-events: none;
+      transition: transform .2s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+      opacity: 0;
+    }
+    .uno-toast.show { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+
+    /* Player hand */
+    .hand-panel {
+      background: rgba(16,16,28,.80); border: 1px solid rgba(255,255,255,.10);
+      border-radius: 22px; padding: 16px 14px 14px;
+      backdrop-filter: blur(22px); box-shadow: 0 8px 32px rgba(0,0,0,.35);
+    }
+    .hand-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .hand-title { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.36); text-transform: uppercase; }
+    .draw-btn {
+      padding: 8px 14px; font-size: 12px; font-weight: 700;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 10px; color: rgba(255,255,255,.7); font-family: inherit;
+      cursor: pointer; transition: all .15s;
+    }
+    .draw-btn:hover:not(:disabled) { background: rgba(255,255,255,.14); color: #f2f2f7; }
+    .draw-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+    .hand-cards {
+      display: flex; flex-wrap: wrap; gap: 7px;
+      justify-content: center; min-height: 112px;
+    }
+    .hand-card {
+      width: 58px; height: 84px; border-radius: 8px;
+      border: 2px solid rgba(255,255,255,.18);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.3rem; line-height: 1;
+      box-shadow: 0 4px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18);
+      position: relative; overflow: hidden; flex-shrink: 0;
+      transition: transform .15s, box-shadow .15s;
+      cursor: not-allowed; opacity: .5;
+    }
+    .hand-card::before {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(145deg,rgba(255,255,255,.18) 0%,transparent 55%);
+      pointer-events:none;
+    }
+    .hand-card.playable { opacity: 1; cursor: pointer; }
+    .hand-card.playable:hover { transform: translateY(-8px); box-shadow: 0 14px 28px rgba(0,0,0,.5); }
+    .hand-card.playable:active { transform: translateY(-2px) scale(.96); }
+    .hand-card.playable.glow-card { box-shadow: 0 0 14px rgba(245,158,11,.6), 0 6px 20px rgba(0,0,0,.4); border-color: rgba(245,158,11,.7); }
+    .hand-card .csm { position:absolute; font-size:.55rem; font-weight:900; opacity:.7; }
+    .hand-card .csm.tl { top:3px; left:5px; }
+    .hand-card .csm.br { bottom:3px; right:5px; transform:rotate(180deg); }
+
+    /* Color picker */
+    .color-picker {
+      display: none; flex-direction: column; align-items: center;
+      gap: 10px; margin-top: 14px;
+    }
+    .color-picker.open { display: flex; }
+    .color-picker-label { font-size: 12px; font-weight: 700; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: .06em; }
+    .color-picker-row { display: flex; gap: 10px; }
+    .cp-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: 3px solid transparent;
+      cursor: pointer; transition: transform .15s, box-shadow .15s;
+    }
+    .cp-btn:hover { transform: scale(1.12); }
+    .cp-btn.r { background: #dc2626; }
+    .cp-btn.y { background: #d97706; }
+    .cp-btn.g { background: #16a34a; }
+    .cp-btn.b { background: #2563eb; }
+    .cp-btn:hover.r { box-shadow: 0 0 16px rgba(220,38,38,.6); }
+    .cp-btn:hover.y { box-shadow: 0 0 16px rgba(217,119,6,.6); }
+    .cp-btn:hover.g { box-shadow: 0 0 16px rgba(22,163,74,.6); }
+    .cp-btn:hover.b { box-shadow: 0 0 16px rgba(37,99,235,.6); }
+
+    /* End overlay */
+    .overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,.75); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+    .end-box {
+      background: rgba(12,12,26,.96); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 24px; padding: 36px 28px; text-align: center;
+      max-width: 320px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.7);
+      transform: scale(.9); transition: transform .22s;
+    }
+    .overlay.open .end-box { transform: scale(1); }
+    .end-emoji { font-size: 52px; margin-bottom: 12px; display: block; }
+    .end-title { font-size: 26px; font-weight: 900; color: #f2f2f7; margin-bottom: 6px; }
+    .end-sub { font-size: 14px; color: rgba(255,255,255,.44); margin-bottom: 28px; }
+    .end-btn {
+      padding: 14px 28px; font-size: 15px; font-weight: 700;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      border: none; border-radius: 14px; color: #1a1a2e;
+      cursor: pointer; font-family: inherit; transition: opacity .15s;
+    }
+    .end-btn:hover { opacity: .9; }
+
+    /* Light */
+    body.light { background: #fdf8ed; }
+    body.light .nebula { opacity: .4; filter: brightness(1.3); }
+    body.light #stars { opacity: .15; }
+    body.light .back-btn, body.light .theme-btn { background: rgba(255,255,255,.88); border-color: rgba(0,0,0,.08); color: #1c1c1e; }
+    body.light .setup-card, body.light .mesa, body.light .hand-panel { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); }
+    body.light .bot-card { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); }
+    body.light .setup-field select { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); color: #1c1c1e; }
+    body.light .setup-field select option { background: #fff; color: #1c1c1e; }
+    body.light .draw-btn { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.1); color: #3a3a3c; }
+    body.light .turn-bar { color: rgba(0,0,0,.5); }
+    body.light .log-bar { color: rgba(0,0,0,.4); }
+    body.light .end-box { background: rgba(255,255,255,.96); border-color: rgba(0,0,0,.08); }
+    body.light .end-title { color: #1c1c1e; }
+    body.light .bot-name { color: rgba(0,0,0,.4); }
+    body.light .bot-count { color: #1c1c1e; }
+    body.light .event-banner { background: rgba(255,255,255,.88); border-color: rgba(0,0,0,.10); }
+    body.light .ev-who { color: rgba(0,0,0,.4); }
+    body.light .ev-what { color: #1c1c1e; }
+    body.light .turn-bar { color: rgba(0,0,0,.6); }
+  </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div class="nebula"></div>
+
+<a href="index.html" class="back-btn">← Voltar</a>
+<button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
+
+<div class="page">
+
+  <!-- Setup screen -->
+  <div id="setup-screen">
+    <div class="setup-wrap">
+      <div class="big-title">UNO</div>
+      <div class="setup-sub">Configure sua partida</div>
+      <div class="setup-card">
+        <div class="setup-field">
+          <label>Número de bots</label>
+          <select id="num-bots">
+            <option value="1" selected>1 bot</option>
+            <option value="2">2 bots</option>
+            <option value="3">3 bots</option>
+          </select>
+        </div>
+        <div class="setup-field">
+          <label>Dificuldade</label>
+          <select id="dificuldade">
+            <option value="facil">🟢 Fácil — Bot aleatório</option>
+            <option value="medio" selected>🟡 Médio — Bot semi-inteligente</option>
+            <option value="dificil">🔴 Difícil — Bot otimizado</option>
+          </select>
+        </div>
+        <button class="start-btn" onclick="iniciarJogo()">🃏 Iniciar Jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game screen -->
+  <div id="game-screen">
+    <div class="bots-row" id="bots-row"></div>
+
+    <div class="turn-bar" id="turn-bar">
+      <span class="turn-dot you" id="turn-dot"></span>
+      <span id="turn-text">Sua vez!</span>
+    </div>
+
+    <div class="mesa">
+      <div class="pile-wrap">
+        <div class="pile-lbl">Comprar</div>
+        <div class="uno-card card-back" id="pile-deck" onclick="comprarCarta()">🂠</div>
+      </div>
+      <div class="topo-wrap">
+        <div class="pile-lbl">Topo</div>
+        <div class="color-ring" id="color-ring">
+          <div class="uno-card" id="card-topo"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event banner -->
+    <div class="event-banner" id="event-banner">
+      <div class="ev-icon" id="ev-icon">🃏</div>
+      <div class="ev-body">
+        <div class="ev-who" id="ev-who">PARTIDA</div>
+        <div class="ev-what" id="ev-what">Jogo iniciado — boa sorte!</div>
+      </div>
+      <div class="ev-mini-card card-p" id="ev-mini-card" style="display:none"></div>
+    </div>
+
+    <div class="hand-panel">
+      <div class="hand-header">
+        <div class="hand-title">Suas cartas</div>
+        <button class="draw-btn" id="draw-btn" onclick="comprarCarta()">Comprar</button>
+      </div>
+      <div class="hand-cards" id="hand-cards"></div>
+      <div class="color-picker" id="color-picker">
+        <div class="color-picker-label">Escolha a cor</div>
+        <div class="color-picker-row">
+          <button class="cp-btn r" onclick="escolherCor('r')"></button>
+          <button class="cp-btn y" onclick="escolherCor('y')"></button>
+          <button class="cp-btn g" onclick="escolherCor('g')"></button>
+          <button class="cp-btn b" onclick="escolherCor('b')"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- UNO toast -->
+<div class="uno-toast" id="uno-toast">UNO!</div>
+
+<!-- End overlay -->
+<div class="overlay" id="end-overlay">
+  <div class="end-box">
+    <span class="end-emoji" id="end-emoji">🎉</span>
+    <div class="end-title" id="end-title">—</div>
+    <div class="end-sub" id="end-sub">—</div>
+    <button class="end-btn" onclick="voltarSetup()">Nova Partida</button>
+  </div>
+</div>
+
+<script>
+// ── Stars ─────────────────────────────────────────────────────────────────────
+(function(){
+  const cv=document.getElementById('stars'),cx=cv.getContext('2d');let stars=[],t=0;
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;stars=[];const n=Math.min(260,Math.floor(cv.width*cv.height/5000));for(let i=0;i<n;i++){const sz=Math.random();stars.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:sz<.6?.35:sz<.85?.75:1.2,base:.1+Math.random()*.5,spd:.3+Math.random()*1.2,ph:Math.random()*Math.PI*2});}}
+  function draw(){t+=.014;cx.clearRect(0,0,cv.width,cv.height);stars.forEach(s=>{const a=Math.max(.05,s.base+s.base*.7*Math.sin(t*s.spd+s.ph));cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);cx.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`;cx.fill();});requestAnimationFrame(draw);}
+  resize();window.addEventListener('resize',resize);draw();
+})();
+
+// ── UNO Game ──────────────────────────────────────────────────────────────────
+(function(){
+  const CORES = ['r','y','g','b'];
+  const COR_NOME = { r:'Vermelho', y:'Amarelo', g:'Verde', b:'Azul' };
+  const COR_CLASS = { r:'card-r', y:'card-y', g:'card-g', b:'card-b', p:'card-p' };
+  const RING_CLASS = { r:'cr', y:'cy', g:'cg', b:'cb', p:'cp' };
+
+  function criarBaralho() {
+    const b = [];
+    for (const c of CORES) {
+      b.push({c,t:'0'}); // one 0
+      for (let i=1;i<=9;i++) { b.push({c,t:String(i)}); b.push({c,t:String(i)}); }
+      for (const t of ['skip','reverse','draw2']) { b.push({c,t}); b.push({c,t}); }
+    }
+    for (let i=0;i<4;i++) { b.push({c:'p',t:'wild',w:true}); b.push({c:'p',t:'wild4',w:true}); }
+    return b;
+  }
+
+  function embaralhar(a) {
+    const x=[...a];
+    for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}
+    return x;
+  }
+
+  function textoCard(c) {
+    if(c.t==='skip')    return '⏭';
+    if(c.t==='reverse') return '↺';
+    if(c.t==='draw2')   return '+2';
+    if(c.t==='wild')    return '🌈';
+    if(c.t==='wild4')   return '🌈+4';
+    return c.t;
+  }
+
+  function podeJogar(carta, topo, corAtual) {
+    if(carta.w) return true;
+    if(carta.c===corAtual) return true;
+    if(carta.t===topo.t) return true;
+    return false;
+  }
+
+  let E = null; // game state
+  let unoTimer = null;
+
+  const COR_GLOW = { r:'rgba(220,38,38,.6)', y:'rgba(217,119,6,.6)', g:'rgba(22,163,74,.6)', b:'rgba(37,99,235,.6)', p:'rgba(107,114,128,.3)' };
+
+  function setTurno(isYou, nomeBot) {
+    const dot  = document.getElementById('turn-dot');
+    const txt  = document.getElementById('turn-text');
+    if(isYou) {
+      dot.className = 'turn-dot you';
+      txt.innerHTML = 'Sua vez!';
+    } else {
+      dot.className = 'turn-dot';
+      txt.innerHTML = `<span class="hl">${nomeBot}</span> está jogando…`;
+    }
+  }
+
+  function showEvent(opts) {
+    // opts: { icon, who, what, cardCor, cardSym, type }
+    const banner  = document.getElementById('event-banner');
+    const evIcon  = document.getElementById('ev-icon');
+    const evWho   = document.getElementById('ev-who');
+    const evWhat  = document.getElementById('ev-what');
+    const evMini  = document.getElementById('ev-mini-card');
+
+    banner.className = 'event-banner ' + (opts.type || 'ev-play');
+    evIcon.textContent = opts.icon || '🃏';
+    // force re-animation
+    evIcon.style.animation = 'none';
+    evIcon.offsetHeight;
+    evIcon.style.animation = '';
+
+    evWho.textContent = opts.who || '';
+    evWhat.innerHTML  = opts.what || '';
+
+    if(opts.cardCor && opts.cardSym) {
+      evMini.style.display = 'flex';
+      evMini.className = 'ev-mini-card card-' + opts.cardCor;
+      evMini.textContent = opts.cardSym;
+      evMini.style.animation = 'none'; evMini.offsetHeight; evMini.style.animation = '';
+    } else {
+      evMini.style.display = 'none';
+    }
+  }
+
+  function showUnoToast(nome) {
+    const t = document.getElementById('uno-toast');
+    t.textContent = (nome === 'Você' ? '🎉 ' : '') + 'UNO!';
+    t.classList.add('show');
+    clearTimeout(unoTimer);
+    unoTimer = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  function cardChip(cor, sym) {
+    return `<span class="ev-card-chip chip-${cor}">${sym}</span>`;
+  }
+
+  function atualizarTopo() {
+    const topo = E.descarte[E.descarte.length-1];
+    const corMostra = E.corAtual || topo.c;
+    const cardEl = document.getElementById('card-topo');
+    cardEl.className = 'uno-card ' + COR_CLASS[corMostra];
+    const sym = textoCard(topo);
+    cardEl.innerHTML = `<span class="card-sym-sm tl">${sym}</span>${sym}<span class="card-sym-sm br">${sym}</span>`;
+    const ring = document.getElementById('color-ring');
+    ring.className = 'color-ring ' + RING_CLASS[corMostra];
+  }
+
+  function atualizarBots() {
+    const row = document.getElementById('bots-row');
+    row.innerHTML = '';
+    for(let i=1;i<E.jogadores.length;i++) {
+      const j = E.jogadores[i];
+      const div = document.createElement('div');
+      div.className = 'bot-card' + (E.vez===i ? ' active':'') + (j.cartas.length===1?' uno-alert':'');
+      div.innerHTML = `<div class="bot-name">${j.nome}</div><div class="bot-count">${j.cartas.length}</div><div class="bot-uno">UNO!</div>`;
+      row.appendChild(div);
+    }
+  }
+
+  function cartasJogaveis() {
+    const topo = E.descarte[E.descarte.length-1];
+    const cor = E.corAtual || topo.c;
+    return E.jogadores[0].cartas.filter(c => podeJogar(c, topo, cor));
+  }
+
+  function renderHand() {
+    const jogaveis = cartasJogaveis();
+    const cont = document.getElementById('hand-cards');
+    cont.innerHTML = '';
+    E.jogadores[0].cartas.forEach((c, i) => {
+      const jogavel = E.vez===0 && jogaveis.some(x=>x===c);
+      const div = document.createElement('div');
+      const sym = textoCard(c);
+      div.className = 'hand-card ' + COR_CLASS[c.c] + (jogavel?' playable glow-card':'');
+      div.innerHTML = `<span class="csm tl">${sym}</span>${sym}<span class="csm br">${sym}</span>`;
+      if(jogavel) div.addEventListener('click', ()=>jogarCarta(i));
+      cont.appendChild(div);
+    });
+    document.getElementById('draw-btn').disabled = E.vez !== 0;
+  }
+
+  function executarJogada(jogIdx, cardIdx, corEsc) {
+    const jog = E.jogadores[jogIdx];
+    const carta = jog.cartas[cardIdx];
+    jog.cartas.splice(cardIdx, 1);
+    E.descarte.push(carta);
+
+    if(carta.w) E.corAtual = corEsc || CORES[Math.floor(Math.random()*4)];
+    else E.corAtual = null;
+
+    const n = E.jogadores.length;
+    let prox = (E.vez + E.dir + n) % n;
+    const proxNome = E.jogadores[prox].nome;
+    const quem = jogIdx===0 ? 'Você' : jog.nome;
+    const sym = textoCard(carta);
+    const corExib = carta.w ? (E.corAtual||'p') : carta.c;
+
+    // Build event
+    let evIcon='🃏', evWhat='', evType='ev-play';
+    if(carta.t==='skip') {
+      prox = (prox + E.dir + n) % n;
+      evIcon='⏭'; evType='ev-skip';
+      evWhat = `Jogou ${cardChip(corExib,sym)} — <b>${E.jogadores[(E.vez+E.dir+n)%n].nome}</b> perdeu a vez!`;
+    } else if(carta.t==='reverse') {
+      E.dir *= -1;
+      prox = (E.vez + E.dir + n) % n;
+      evIcon='↺'; evType='ev-reverse';
+      evWhat = `Jogou ${cardChip(corExib,sym)} — sentido invertido!`;
+    } else if(carta.t==='draw2') {
+      reporMonte();
+      for(let k=0;k<2;k++) if(E.monte.length) E.jogadores[prox].cartas.push(E.monte.pop());
+      evIcon='📥'; evType='ev-draw';
+      evWhat = `Jogou ${cardChip(corExib,sym)} — <b>${proxNome}</b> comprou 2 cartas!`;
+      prox = (prox + E.dir + n) % n;
+    } else if(carta.t==='wild4') {
+      reporMonte();
+      for(let k=0;k<4;k++) if(E.monte.length) E.jogadores[prox].cartas.push(E.monte.pop());
+      evIcon='🌈'; evType='ev-wild';
+      const corNome = COR_NOME[E.corAtual]||'?';
+      evWhat = `Jogou ${cardChip('p',sym)} — <b>${proxNome}</b> comprou 4! Cor: ${cardChip(E.corAtual,corNome)}`;
+      prox = (prox + E.dir + n) % n;
+    } else if(carta.t==='wild') {
+      evIcon='🌈'; evType='ev-wild';
+      const corNome = COR_NOME[E.corAtual]||'?';
+      evWhat = `Jogou ${cardChip('p',sym)} — nova cor: ${cardChip(E.corAtual,corNome)}`;
+    } else {
+      evIcon = carta.c==='r'?'🔴':carta.c==='y'?'🟡':carta.c==='g'?'🟢':'🔵';
+      evWhat = `Jogou ${cardChip(corExib,sym)}`;
+    }
+
+    showEvent({ icon:evIcon, who:quem, what:evWhat, cardCor:corExib, cardSym:sym, type:evType });
+
+    E.vez = prox;
+    document.getElementById('color-picker').classList.remove('open');
+    E.wildPendente = null;
+
+    if(jog.cartas.length === 0) { fimJogo(jogIdx===0?'Você ganhou!':jog.nome+' ganhou!', jogIdx===0); return; }
+
+    // UNO alert
+    if(jog.cartas.length === 1) showUnoToast(quem);
+
+    atualizarTopo(); atualizarBots();
+    if(jogIdx===0) renderHand();
+
+    if(E.vez===0) {
+      setTurno(true);
+      renderHand();
+    } else {
+      setTurno(false, E.jogadores[E.vez].nome);
+      setTimeout(turnoBot, 820);
+    }
+  }
+
+  function turnoBot() {
+    if(E.vez===0) return;
+    const idx = E.vez;
+    const bot = E.jogadores[idx];
+    const topo = E.descarte[E.descarte.length-1];
+    const cor = E.corAtual || topo.c;
+    const jogaveis = bot.cartas.map((c,i)=>({c,i})).filter(({c})=>podeJogar(c,topo,cor));
+    let escolha = null;
+    const dif = E.dificuldade;
+
+    if(jogaveis.length>0) {
+      if(dif==='facil') {
+        escolha = jogaveis[Math.floor(Math.random()*jogaveis.length)];
+      } else {
+        const esp = jogaveis.filter(({c})=>['skip','reverse','draw2','wild4'].includes(c.t));
+        const num = jogaveis.filter(({c})=>!esp.some(e=>e.c===c));
+        if(dif==='dificil' && esp.length>0) {
+          const menorOp = Math.min(...E.jogadores.filter((_,i)=>i!==idx).map(p=>p.cartas.length));
+          if(menorOp<=2) escolha = esp[Math.floor(Math.random()*esp.length)];
+        }
+        if(!escolha && num.length>0) {
+          const porCor={};
+          num.forEach(({c})=>{porCor[c.c]=(porCor[c.c]||0)+1;});
+          const mc=Object.entries(porCor).sort((a,b)=>b[1]-a[1])[0][0];
+          escolha = num.find(({c})=>c.c===mc)||num[0];
+        }
+        if(!escolha) escolha = jogaveis[Math.floor(Math.random()*jogaveis.length)];
+      }
+    }
+
+    if(escolha) {
+      let corEsc = null;
+      if(escolha.c.w) {
+        const coresM={};
+        bot.cartas.forEach(c=>{if(c.c!=='p')coresM[c.c]=(coresM[c.c]||0)+1;});
+        const ent=Object.entries(coresM).sort((a,b)=>b[1]-a[1]);
+        corEsc = ent.length>0 ? ent[0][0] : CORES[Math.floor(Math.random()*4)];
+      }
+      executarJogada(idx, escolha.i, corEsc);
+    } else {
+      reporMonte();
+      if(E.monte.length) {
+        bot.cartas.push(E.monte.pop());
+        showEvent({ icon:'📤', who:bot.nome, what:'Comprou uma carta (sem jogada possível)', type:'ev-draw-card' });
+      }
+      E.vez = (idx + E.dir + E.jogadores.length) % E.jogadores.length;
+      atualizarBots();
+      if(E.vez===0) {
+        setTurno(true);
+        renderHand();
+      } else {
+        setTurno(false, E.jogadores[E.vez].nome);
+        setTimeout(turnoBot, 600);
+      }
+    }
+  }
+
+  function jogarCarta(idx) {
+    if(E.vez!==0) return;
+    const jogaveis = cartasJogaveis();
+    const carta = E.jogadores[0].cartas[idx];
+    if(!jogaveis.some(c=>c===carta)) return;
+    if(carta.w) {
+      document.getElementById('color-picker').classList.add('open');
+      E.wildPendente = idx;
+      return;
+    }
+    executarJogada(0, idx);
+  }
+
+  window.escolherCor = function(cor) {
+    if(E.wildPendente===null && E.wildPendente!==0) return;
+    const idx = E.wildPendente;
+    E.wildPendente = null;
+    executarJogada(0, idx, cor);
+  };
+
+  function reporMonte() {
+    if(E.monte.length>0) return;
+    const topo = E.descarte.pop();
+    E.monte = embaralhar(E.descarte);
+    E.descarte = [topo];
+  }
+
+  window.comprarCarta = function() {
+    if(E.vez!==0) return;
+    reporMonte();
+    if(!E.monte.length) return;
+    E.jogadores[0].cartas.push(E.monte.pop());
+    showEvent({ icon:'📤', who:'Você', what:'Comprou uma carta do monte', type:'ev-draw-card' });
+    E.vez = (E.dir + E.jogadores.length) % E.jogadores.length;
+    atualizarBots();
+    if(E.vez===0) { renderHand(); }
+    else {
+      setTurno(false, E.jogadores[E.vez].nome);
+      renderHand();
+      setTimeout(turnoBot, 600);
+    }
+  };
+
+  function fimJogo(msg, playerWon) {
+    document.getElementById('end-emoji').textContent = playerWon ? '🏆' : '😔';
+    document.getElementById('end-title').textContent = playerWon ? 'Você ganhou!' : 'Fim de jogo!';
+    document.getElementById('end-sub').textContent = msg;
+    document.getElementById('end-overlay').classList.add('open');
+  }
+
+  window.voltarSetup = function() {
+    document.getElementById('end-overlay').classList.remove('open');
+    document.getElementById('game-screen').classList.remove('on');
+    document.getElementById('setup-screen').style.display = '';
+  };
+
+  window.iniciarJogo = function() {
+    const numBots = parseInt(document.getElementById('num-bots').value, 10);
+    const dif = document.getElementById('dificuldade').value;
+    const baralho = embaralhar(criarBaralho());
+    const jogadores = [
+      { nome:'Você', cartas:[] },
+      ...Array.from({length:numBots},(_,i)=>({ nome:'Bot '+(i+1), cartas:[] }))
+    ];
+    for(let i=0;i<7;i++) jogadores.forEach(p=>p.cartas.push(baralho.pop()));
+    let primeira = baralho.pop();
+    while(primeira.w) { baralho.unshift(primeira); primeira=baralho.pop(); }
+
+    E = { monte:baralho, descarte:[primeira], jogadores, vez:0, dir:1, corAtual:null, dificuldade:dif, wildPendente:null };
+
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('game-screen').classList.add('on');
+    document.getElementById('color-picker').classList.remove('open');
+    atualizarTopo(); atualizarBots(); renderHand();
+    setTurno(true);
+    showEvent({ icon:'🚀', who:'PARTIDA', what:'Jogo iniciado — boa sorte!', type:'ev-play' });
+  };
+})();
+
+// ── Theme ─────────────────────────────────────────────────────────────────────
+let isDark = localStorage.getItem('unodark') !== '0';
+function applyTheme(){ document.body.classList.toggle('light',!isDark); document.getElementById('theme-btn').textContent=isDark?'☀️':'🌙'; }
+function toggleTheme(){ isDark=!isDark; localStorage.setItem('unodark',isDark?'1':'0'); applyTheme(); }
+applyTheme();
+</script>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Block Blast</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background:
+                radial-gradient(ellipse 65% 55% at 15% 8%,  rgba(0,150,255,.18) 0%, transparent 100%),
+                radial-gradient(ellipse 55% 65% at 85% 92%, rgba(180,80,240,.14) 0%, transparent 100%),
+                radial-gradient(ellipse 60% 40% at 75% 12%, rgba(255,70,130,.10) 0%, transparent 100%),
+                linear-gradient(175deg, #f6fbff 0%, #eef2ff 100%);
+            min-height: 100dvh;
+            display: flex; flex-direction: column; align-items: center;
+            overflow: hidden;
+        }
+
+        /* ── Back ── */
+        .back-btn {
+            position: fixed; top: 16px; left: 16px;
+            padding: 9px 17px; font-size: 14px; font-weight: 600;
+            background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.95);
+            border-radius: 50px; cursor: pointer; z-index: 300;
+            backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+            text-decoration: none; color: #1c1c1e;
+            box-shadow: 0 2px 14px rgba(0,0,0,.09);
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: opacity .2s, transform .15s;
+        }
+        .back-btn:active { opacity: .8; transform: scale(.97); }
+
+        /* ── App shell ── */
+        .app {
+            width: 100%; max-width: 420px;
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
+            padding: 76px 16px 28px;
+        }
+
+        /* ── Stats ── */
+        .stats { display: flex; gap: 12px; width: 100%; }
+        .stat-card {
+            flex: 1; padding: 13px 10px; text-align: center;
+            background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.95);
+            border-radius: 22px;
+            backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+            box-shadow: 0 4px 20px rgba(0,0,0,.07);
+        }
+        .stat-label { font-size: 11px; font-weight: 600; letter-spacing: .07em; color: #8e8e93; text-transform: uppercase; margin-bottom: 2px; }
+        .stat-value { font-size: 26px; font-weight: 800; color: #1c1c1e; letter-spacing: -.02em; line-height: 1; }
+
+        /* ── Grid ── */
+        .grid-wrap {
+            background: rgba(255,255,255,.68); border: 1px solid rgba(255,255,255,.95);
+            border-radius: 28px; padding: 12px;
+            backdrop-filter: blur(26px) saturate(2); -webkit-backdrop-filter: blur(26px) saturate(2);
+            box-shadow: 0 8px 36px rgba(0,0,0,.09), inset 0 1px 0 rgba(255,255,255,.85);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(8, var(--cell));
+            grid-template-rows: repeat(8, var(--cell));
+            gap: 3px;
+        }
+        .cell {
+            width: var(--cell); height: var(--cell);
+            border-radius: calc(var(--cell) * .2);
+            background: rgba(0,0,0,.042); border: 1px solid rgba(0,0,0,.038);
+            position: relative; overflow: hidden;
+        }
+        /* Block colors */
+        .cell.c1 { background: linear-gradient(145deg,#33d8ff,#00aad6); box-shadow: 0 2px 8px rgba(0,178,230,.42); }
+        .cell.c2 { background: linear-gradient(145deg,#ff5299,#d4004f); box-shadow: 0 2px 8px rgba(220,0,80,.42); }
+        .cell.c3 { background: linear-gradient(145deg,#4dda6e,#21a83c); box-shadow: 0 2px 8px rgba(38,178,60,.42); }
+        .cell.c4 { background: linear-gradient(145deg,#ffbb40,#df7600); box-shadow: 0 2px 8px rgba(228,130,0,.42); }
+        .cell.c5 { background: linear-gradient(145deg,#cc6dff,#9922ef); box-shadow: 0 2px 8px rgba(158,50,232,.42); }
+        .cell.c6 { background: linear-gradient(145deg,#339aff,#0056cc); box-shadow: 0 2px 8px rgba(0,100,220,.42); }
+        .cell.c7 { background: linear-gradient(145deg,#ffe840,#c9a900); box-shadow: 0 2px 8px rgba(200,170,0,.42); }
+        .cell.c8 { background: linear-gradient(145deg,#ff8080,#cc2424); box-shadow: 0 2px 8px rgba(200,30,30,.42); }
+        /* Gloss sheen on filled cells */
+        .cell.c1::after,.cell.c2::after,.cell.c3::after,.cell.c4::after,
+        .cell.c5::after,.cell.c6::after,.cell.c7::after,.cell.c8::after {
+            content:''; position:absolute; top:0; left:0; right:0; height:46%;
+            background: linear-gradient(rgba(255,255,255,.42), transparent);
+            border-radius: inherit;
+        }
+        .cell.preview     { background: rgba(10,132,255,.22) !important; border: 1.5px solid rgba(10,132,255,.55) !important; box-shadow: none !important; }
+        .cell.preview::after { display: none; }
+        .cell.preview-bad { background: rgba(255,59,48,.18) !important; border: 1.5px solid rgba(255,59,48,.45) !important; box-shadow: none !important; }
+
+        @keyframes cellClear {
+            0%   { transform: scale(1); opacity: 1; }
+            35%  { transform: scale(1.14); background: #fff; box-shadow: 0 0 18px rgba(255,255,255,.95); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .cell.clearing { animation: cellClear .38s cubic-bezier(.4,0,.2,1) forwards; }
+
+        @keyframes popUp {
+            0%   { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+            75%  { opacity: 1; }
+            100% { transform: translate(-50%,-120%) scale(.85); opacity: 0; }
+        }
+
+        /* ── Piece panel ── */
+        .piece-panel {
+            display: flex; align-items: center; justify-content: space-around;
+            width: 100%; gap: 6px;
+            background: rgba(255,255,255,.68); border: 1px solid rgba(255,255,255,.95);
+            border-radius: 32px; padding: 18px 10px;
+            backdrop-filter: blur(26px) saturate(2); -webkit-backdrop-filter: blur(26px) saturate(2);
+            box-shadow: 0 8px 36px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.85);
+        }
+        .piece-slot {
+            flex: 1; min-height: 96px; display: flex; align-items: center; justify-content: center;
+            border-radius: 20px; padding: 6px; cursor: grab;
+            transition: transform .15s, opacity .2s;
+        }
+        .piece-slot:active   { cursor: grabbing; }
+        .piece-slot.used     { opacity: .18; pointer-events: none; }
+        .piece-slot.dragging { opacity: .35; transform: scale(.94); }
+
+        /* ── Ghost ── */
+        #ghost { position: fixed; pointer-events: none; z-index: 1000; opacity: .88; }
+        #ghost.hidden { display: none; }
+
+        /* ── Overlays ── */
+        .overlay {
+            position: fixed; inset: 0; z-index: 400;
+            display: flex; align-items: center; justify-content: center; padding: 24px;
+            background: rgba(0,0,0,.38);
+            backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
+        }
+        .overlay.hidden { display: none; }
+        .ov-card {
+            background: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.98);
+            border-radius: 32px; padding: 36px 28px;
+            text-align: center; max-width: 300px; width: 100%;
+            backdrop-filter: blur(32px) saturate(2); -webkit-backdrop-filter: blur(32px) saturate(2);
+            box-shadow: 0 22px 64px rgba(0,0,0,.18);
+        }
+        .ov-card h2   { font-size: 30px; font-weight: 800; color: #1c1c1e; margin-bottom: 6px; }
+        .ov-sub       { font-size: 15px; color: #8e8e93; margin-bottom: 2px; }
+        .ov-score     {
+            font-size: 58px; font-weight: 800; letter-spacing: -.03em; line-height: 1;
+            background: linear-gradient(135deg,#0A84FF,#BF5AF2);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin: 10px 0 22px;
+        }
+        .rec-badge {
+            display: inline-block; background: linear-gradient(135deg,#FFD60A,#FF9F0A);
+            color: #1c1c1e; font-size: 12px; font-weight: 700;
+            padding: 4px 12px; border-radius: 50px; margin-bottom: 14px; letter-spacing: .06em;
+        }
+        .btn-play {
+            width: 100%; padding: 16px; font-size: 17px; font-weight: 700;
+            background: linear-gradient(135deg,#0A84FF,#7B61FF);
+            color: #fff; border: none; border-radius: 18px; cursor: pointer;
+            box-shadow: 0 4px 18px rgba(10,132,255,.38); font-family: inherit;
+            transition: opacity .2s, transform .1s;
+        }
+        .btn-play:active { opacity: .88; transform: scale(.97); }
+
+        /* ── Theme toggle button ── */
+        .theme-btn {
+            position: fixed; top: 16px; right: 16px;
+            width: 44px; height: 44px;
+            background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.95);
+            border-radius: 50%; cursor: pointer; z-index: 300;
+            backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+            box-shadow: 0 2px 14px rgba(0,0,0,.09);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; transition: transform .15s, opacity .2s;
+        }
+        .theme-btn:active { transform: scale(.9); opacity: .8; }
+
+        /* ── Dark mode ── */
+        [data-dark] body {
+            background:
+                radial-gradient(ellipse 65% 55% at 15% 8%,  rgba(0,80,220,.28) 0%, transparent 100%),
+                radial-gradient(ellipse 55% 65% at 85% 92%, rgba(140,40,220,.22) 0%, transparent 100%),
+                radial-gradient(ellipse 60% 40% at 75% 12%, rgba(180,30,100,.16) 0%, transparent 100%),
+                linear-gradient(175deg, #08080f 0%, #0d0a1c 100%);
+        }
+        [data-dark] .back-btn,
+        [data-dark] .theme-btn {
+            background: rgba(28,28,44,.82); border-color: rgba(255,255,255,.12);
+            color: #f2f2f7; box-shadow: 0 2px 14px rgba(0,0,0,.35);
+        }
+        [data-dark] .stat-card {
+            background: rgba(28,28,44,.78); border-color: rgba(255,255,255,.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,.3);
+        }
+        [data-dark] .stat-value { color: #f2f2f7; }
+        [data-dark] .stat-label { color: rgba(255,255,255,.4); }
+        [data-dark] .grid-wrap {
+            background: rgba(20,20,36,.82); border-color: rgba(255,255,255,.1);
+            box-shadow: 0 8px 36px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
+        }
+        [data-dark] .cell:not(.c1):not(.c2):not(.c3):not(.c4):not(.c5):not(.c6):not(.c7):not(.c8):not(.preview):not(.preview-bad) {
+            background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.05);
+        }
+        [data-dark] .piece-panel {
+            background: rgba(20,20,36,.82); border-color: rgba(255,255,255,.1);
+            box-shadow: 0 8px 36px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.08);
+        }
+        [data-dark] .ov-card {
+            background: rgba(22,22,38,.92); border-color: rgba(255,255,255,.12);
+            box-shadow: 0 22px 64px rgba(0,0,0,.55);
+        }
+        [data-dark] .ov-card h2 { color: #f2f2f7; }
+        [data-dark] .ov-sub { color: rgba(255,255,255,.42); }
+
+        /* Smooth theme transitions (only on containers, not game cells) */
+        body, .back-btn, .theme-btn, .stat-card, .grid-wrap, .piece-panel, .ov-card, .stat-value, .stat-label {
+            transition: background .32s ease, border-color .32s ease, box-shadow .32s ease, color .32s ease;
+        }
+    </style>
+    <script>
+        /* Dark mode é o padrão; só usa claro se o usuário escolheu explicitamente */
+        if (localStorage.getItem('bb2dark') !== '0') {
+            document.documentElement.setAttribute('data-dark', '');
+        }
+    </script>
+</head>
+<body>
+
+<a href="index.html" class="back-btn">← Voltar</a>
+<button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Modo escuro"></button>
+
+<div class="app">
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Pontos</div>
+            <div class="stat-value" id="score-el">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Recorde</div>
+            <div class="stat-value" id="best-el">0</div>
+        </div>
+    </div>
+
+    <div class="grid-wrap">
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="piece-panel" id="piece-panel">
+        <div class="piece-slot" id="slot-0"></div>
+        <div class="piece-slot" id="slot-1"></div>
+        <div class="piece-slot" id="slot-2"></div>
+    </div>
+</div>
+
+<div id="ghost" class="hidden"></div>
+
+<div id="gameover" class="overlay hidden">
+    <div class="ov-card">
+        <div id="rec-badge" class="rec-badge" style="display:none">⭐ NOVO RECORDE</div>
+        <h2>Game Over</h2>
+        <div class="ov-sub">Pontuação final</div>
+        <div class="ov-score" id="ov-score">0</div>
+        <button class="btn-play" onclick="newGame()">Jogar Novamente</button>
+    </div>
+</div>
+
+<script>
+// ── COLORS & SHAPES ───────────────────────────────────────────────────────────
+const CLR = [
+    ['#33d8ff','#00aad6'], ['#ff5299','#d4004f'], ['#4dda6e','#21a83c'],
+    ['#ffbb40','#df7600'], ['#cc6dff','#9922ef'], ['#339aff','#0056cc'],
+    ['#ffe840','#c9a900'], ['#ff8080','#cc2424']
+];
+
+const SHAPES = [
+    [[1]],
+    [[1,1]], [[1],[1]],
+    [[1,1,1]], [[1],[1],[1]],
+    [[1,1,1,1]], [[1],[1],[1],[1]],
+    [[1,1,1,1,1]], [[1],[1],[1],[1],[1]],
+    [[1,1],[1,1]],
+    [[1,1,1],[1,1,1],[1,1,1]],
+    [[1,1],[1,1],[1,1]],
+    // L corners
+    [[1,0],[1,1]], [[1,1],[1,0]], [[0,1],[1,1]], [[1,1],[0,1]],
+    // L shapes 4-cell
+    [[1,0],[1,0],[1,1]], [[0,1],[0,1],[1,1]],
+    [[1,1],[1,0],[1,0]], [[1,1],[0,1],[0,1]],
+    [[1,1,1],[0,0,1]], [[1,0,0],[1,1,1]],
+    [[1,1,1],[1,0,0]], [[0,0,1],[1,1,1]],
+    // T shapes
+    [[1,1,1],[0,1,0]], [[0,1,0],[1,1,1]],
+    [[1,0],[1,1],[1,0]], [[0,1],[1,1],[0,1]],
+    // S/Z shapes
+    [[0,1,1],[1,1,0]], [[1,1,0],[0,1,1]],
+    [[1,0],[1,1],[0,1]], [[0,1],[1,1],[1,0]],
+];
+
+// ── AUDIO ─────────────────────────────────────────────────────────────────────
+const AC = (() => { try { return new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return null; } })();
+function _rac() { if (AC && AC.state === 'suspended') AC.resume(); }
+document.addEventListener('pointerdown', _rac, { once: true });
+document.addEventListener('keydown',     _rac, { once: true });
+
+function _note(freq, type, dur, vol, delay = 0) {
+    if (!AC) return;
+    const t = AC.currentTime + delay;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function _sweep(f0, f1, type, dur, vol, delay = 0) {
+    if (!AC) return;
+    const t = AC.currentTime + delay;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+
+// Block Blast sound effects
+function sndBBPlace()    { _note(200, 'sine', 0.10, 0.14); }
+function sndBBClear(n)   {
+    const f = [523, 659, 784, 1047, 1319];
+    const cnt = Math.min(n + 1, 5);
+    for (let i = 0; i < cnt; i++) _note(f[i], 'triangle', 0.20, 0.17, i * 0.065);
+    if (n > 1) setTimeout(() => {
+        [900, 1100, 1400].forEach((fr, i) => _note(fr, 'sine', 0.12, 0.11, i * 0.05));
+    }, cnt * 65 + 30);
+}
+function sndBBGameOver() { [440, 370, 311, 261, 196].forEach((f, i) => _note(f, 'triangle', 0.30, 0.12, i * 0.13)); }
+
+// ── THEME ─────────────────────────────────────────────────────────────────────
+let dark = localStorage.getItem('bb2dark') !== '0';
+
+function applyTheme() {
+    if (dark) {
+        document.documentElement.setAttribute('data-dark', '');
+    } else {
+        document.documentElement.removeAttribute('data-dark');
+    }
+    document.getElementById('theme-btn').textContent = dark ? '☀️' : '🌙';
+}
+
+function toggleTheme() {
+    dark = !dark;
+    localStorage.setItem('bb2dark', dark ? '1' : '0');
+    applyTheme();
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let G, pieces, score, best, locked;
+let dg = { on: false, idx: -1, shape: null, color: 0, rows: 0, cols: 0, pr: -1, pc: -1 };
+
+// ── CELL SIZE ─────────────────────────────────────────────────────────────────
+let CELL = 40;
+function setCell() {
+    CELL = Math.floor((Math.min(window.innerWidth, 420) - 77) / 8);
+    CELL = Math.max(30, Math.min(52, CELL));
+    document.documentElement.style.setProperty('--cell', CELL + 'px');
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────────
+setCell();
+(function buildGridDOM() {
+    const g = document.getElementById('grid');
+    for (let i = 0; i < 64; i++) {
+        const d = document.createElement('div');
+        d.className = 'cell'; d.dataset.i = i;
+        g.appendChild(d);
+    }
+})();
+best = parseInt(localStorage.getItem('bb2hi') || '0');
+applyTheme();
+newGame();
+window.addEventListener('resize', () => { setCell(); renderGrid(); renderPieces(); });
+
+// ── GAME ──────────────────────────────────────────────────────────────────────
+function newGame() {
+    G = Array.from({ length: 8 }, () => Array(8).fill(0));
+    pieces = [null, null, null];
+    score = 0; locked = false;
+    document.getElementById('gameover').classList.add('hidden');
+    document.getElementById('score-el').textContent = '0';
+    document.getElementById('best-el').textContent = best;
+    fillPieces();
+    renderGrid();
+}
+
+function fillPieces() {
+    for (let i = 0; i < 3; i++) pieces[i] = rndPiece();
+    renderPieces();
+}
+
+function rndPiece() {
+    return {
+        shape: SHAPES[Math.floor(Math.random() * SHAPES.length)],
+        color: Math.floor(Math.random() * 8) + 1
+    };
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderGrid(pv = [], pvOk = true) {
+    const pvSet = new Set(pv.map(([r, c]) => r * 8 + c));
+    document.querySelectorAll('#grid .cell').forEach((el, i) => {
+        const v = G[Math.floor(i / 8)][i % 8];
+        let cls = 'cell';
+        if (v) cls += ` c${v}`;
+        else if (pvSet.has(i)) cls += pvOk ? ' preview' : ' preview-bad';
+        el.className = cls;
+    });
+}
+
+function renderPieces() {
+    for (let i = 0; i < 3; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        const p = pieces[i];
+        slot.innerHTML = '';
+        if (!p) { slot.classList.add('used'); continue; }
+        slot.classList.remove('used');
+        const sz = Math.min(24, Math.floor(76 / Math.max(p.shape.length, p.shape[0].length)));
+        slot.appendChild(mkPieceEl(p.shape, p.color, sz, 2));
+        slot.onpointerdown = e => startDrag(e, i);
+    }
+}
+
+function mkPieceEl(shape, color, sz, gap) {
+    const rows = shape.length, cols = shape[0].length;
+    const [c1, c2] = CLR[color - 1];
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `display:grid;grid-template-columns:repeat(${cols},${sz}px);grid-template-rows:repeat(${rows},${sz}px);gap:${gap}px;`;
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const d = document.createElement('div');
+            if (shape[r][c]) {
+                const br = Math.max(3, Math.round(sz * .2));
+                d.style.cssText = `background:linear-gradient(145deg,${c1},${c2});border-radius:${br}px;position:relative;overflow:hidden;box-shadow:inset 0 ${Math.ceil(sz*.08)}px 0 rgba(255,255,255,.42),0 ${Math.ceil(sz*.1)}px ${Math.ceil(sz*.2)}px rgba(0,0,0,.2);`;
+                const sh = document.createElement('div');
+                sh.style.cssText = 'position:absolute;top:0;left:0;right:0;height:46%;background:linear-gradient(rgba(255,255,255,.4),transparent);border-radius:inherit;';
+                d.appendChild(sh);
+            }
+            wrap.appendChild(d);
+        }
+    }
+    return wrap;
+}
+
+// ── DRAG ──────────────────────────────────────────────────────────────────────
+function startDrag(e, idx) {
+    if (locked || !pieces[idx]) return;
+    e.preventDefault();
+    const p = pieces[idx];
+    dg = { on: true, idx, shape: p.shape, color: p.color, rows: p.shape.length, cols: p.shape[0].length, pr: -1, pc: -1 };
+
+    document.getElementById(`slot-${idx}`).classList.add('dragging');
+
+    const ghost = document.getElementById('ghost');
+    ghost.innerHTML = '';
+    ghost.appendChild(mkPieceEl(p.shape, p.color, CELL, 3));
+    ghost.classList.remove('hidden');
+
+    moveGhost(e.clientX, e.clientY);
+    calcPrev(e.clientX, e.clientY);
+
+    document.addEventListener('pointermove', onMove, { passive: false });
+    document.addEventListener('pointerup', onUp);
+}
+
+function onMove(e) {
+    e.preventDefault();
+    if (!dg.on) return;
+    moveGhost(e.clientX, e.clientY);
+    calcPrev(e.clientX, e.clientY);
+}
+
+function moveGhost(cx, cy) {
+    const g = document.getElementById('ghost');
+    const pw = dg.cols * (CELL + 3) - 3;
+    const ph = dg.rows * (CELL + 3) - 3;
+    g.style.left = (cx - pw / 2) + 'px';
+    g.style.top  = (cy - ph - CELL * .85) + 'px';
+}
+
+function calcPrev(cx, cy) {
+    const rect = document.getElementById('grid').getBoundingClientRect();
+    const step = CELL + 3;
+    const pieceL = cx - (dg.cols * step) / 2;
+    const pieceT = cy - (dg.rows * step) - CELL * .85;
+    dg.pr = Math.round((pieceT - rect.top)  / step);
+    dg.pc = Math.round((pieceL - rect.left) / step);
+    const cells = occupied(dg.shape, dg.pr, dg.pc);
+    renderGrid(cells, canPlace(dg.shape, dg.pr, dg.pc));
+}
+
+function onUp() {
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    if (!dg.on) return;
+    const idx = dg.idx;
+    dg.on = false;
+    document.getElementById('ghost').classList.add('hidden');
+    document.getElementById(`slot-${idx}`)?.classList.remove('dragging');
+
+    if (canPlace(dg.shape, dg.pr, dg.pc)) {
+        doPlace(idx);
+    } else {
+        renderGrid();
+    }
+}
+
+// ── GAME LOGIC ────────────────────────────────────────────────────────────────
+async function doPlace(idx) {
+    locked = true;
+    const { shape, color, pr: row, pc: col } = dg;
+
+    // Place cells
+    const cells = occupied(shape, row, col);
+    cells.forEach(([r, c]) => G[r][c] = color);
+    addScore(cells.length * 10);
+    pieces[idx] = null;
+
+    if (navigator.vibrate) navigator.vibrate(8);
+    sndBBPlace();
+    renderGrid(); renderPieces();
+
+    // Detect full lines
+    const fullR = [], fullC = [];
+    for (let r = 0; r < 8; r++) if (G[r].every(v => v)) fullR.push(r);
+    for (let c = 0; c < 8; c++) if (G.every(row => row[c])) fullC.push(c);
+
+    if (fullR.length + fullC.length > 0) {
+        // Animate cleared cells
+        const toClear = new Set();
+        fullR.forEach(r => { for (let c = 0; c < 8; c++) toClear.add(r * 8 + c); });
+        fullC.forEach(c => { for (let r = 0; r < 8; r++) toClear.add(r * 8 + c); });
+        document.querySelectorAll('#grid .cell').forEach((el, i) => { if (toClear.has(i)) el.classList.add('clearing'); });
+
+        const n = fullR.length + fullC.length;
+        const bonus = n * 100 * Math.max(1, n);
+        addScore(bonus);
+        showPopup(`+${bonus}`, n > 1 ? `${n}× COMBO!` : '');
+        if (navigator.vibrate) navigator.vibrate([15, 40, 15]);
+        sndBBClear(n);
+
+        await sleep(420);
+
+        // Apply clears
+        fullR.forEach(r => { for (let c = 0; c < 8; c++) G[r][c] = 0; });
+        fullC.forEach(c => { for (let r = 0; r < 8; r++) G[r][c] = 0; });
+        renderGrid();
+    }
+
+    // Refill if all 3 used
+    if (pieces.every(p => p === null)) fillPieces();
+    else renderPieces();
+
+    // Check game over
+    if (gameOver()) triggerGameOver();
+    else locked = false;
+}
+
+function occupied(shape, sr, sc) {
+    const out = [];
+    for (let r = 0; r < shape.length; r++)
+        for (let c = 0; c < shape[r].length; c++)
+            if (shape[r][c]) out.push([sr + r, sc + c]);
+    return out;
+}
+
+function canPlace(shape, sr, sc) {
+    const cells = occupied(shape, sr, sc);
+    if (!cells.length) return false;
+    for (const [r, c] of cells) {
+        if (r < 0 || r >= 8 || c < 0 || c >= 8 || G[r][c]) return false;
+    }
+    return true;
+}
+
+function gameOver() {
+    for (const p of pieces) {
+        if (!p) continue;
+        for (let r = 0; r <= 8 - p.shape.length; r++)
+            for (let c = 0; c <= 8 - p.shape[0].length; c++)
+                if (canPlace(p.shape, r, c)) return false;
+    }
+    return true;
+}
+
+function triggerGameOver() {
+    sndBBGameOver();
+    const isNew = score > 0 && score >= best;
+    if (score > best) { best = score; localStorage.setItem('bb2hi', best); }
+    document.getElementById('ov-score').textContent = score;
+    document.getElementById('best-el').textContent = best;
+    document.getElementById('rec-badge').style.display = isNew ? 'inline-block' : 'none';
+    document.getElementById('gameover').classList.remove('hidden');
+}
+
+function addScore(pts) {
+    score += pts;
+    document.getElementById('score-el').textContent = score;
+    if (score > best) {
+        best = score;
+        localStorage.setItem('bb2hi', best);
+        document.getElementById('best-el').textContent = best;
+    }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showPopup(main, sub) {
+    const rect = document.getElementById('grid').getBoundingClientRect();
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 2}px;transform:translate(-50%,-50%);font-family:inherit;font-size:24px;font-weight:800;color:#0A84FF;text-shadow:0 2px 14px rgba(10,132,255,.5);pointer-events:none;z-index:500;text-align:center;line-height:1.35;animation:popUp .75s ease forwards;`;
+    el.innerHTML = main + (sub ? `<br><span style="font-size:16px;color:#BF5AF2;font-weight:700">${sub}</span>` : '');
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 750);
+}
+</script>
+</body>
+</html>
