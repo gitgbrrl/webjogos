@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jogo do Milhão — Show de Prêmios</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Outfit:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #020410;
+            --bg-card: rgba(10, 15, 45, 0.85);
+            --gold: #ffcc00;
+            --gold-glow: rgba(255, 204, 0, 0.4);
+            --gold-dark: #cc9900;
+            --blue-accent: #0066ff;
+            --blue-glow: rgba(0, 102, 255, 0.4);
+            --text-main: #ffffff;
+            --text-sub: rgba(255, 255, 255, 0.7);
+            --success: #00ff88;
+            --danger: #ff3366;
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-main);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 20% 20%, var(--blue-glow) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(100, 0, 255, 0.2) 0%, transparent 40%),
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-blend-mode: overlay;
+        }
+
+        /* ═══════ HEADER ═══════ */
+        header {
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 100;
+        }
+
+        .back-btn {
+            padding: 10px 18px;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(-5px);
+            border-color: var(--gold);
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(20px, 4vw, 28px);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(180deg, #fff 10%, var(--gold) 60%, var(--gold-dark) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px var(--gold-glow));
+        }
+
+        /* ═══════ MAIN LAYOUT ═══════ */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 25px;
+            padding: 25px;
+            max-width: 1500px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 1100px) {
+            main {
+                grid-template-columns: 1fr;
+                padding: 15px;
+            }
+            .sidebar {
+                display: none !important;
+            }
+            .mobile-prize-bar {
+                display: flex !important;
+            }
+        }
+
+        .mobile-prize-bar {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            padding: 12px 20px;
+            border-radius: 15px;
+            border: 1px solid var(--gold);
+            margin-bottom: 15px;
+        }
+
+        .mobile-prize-label { font-size: 12px; color: var(--gold); font-weight: 800; text-transform: uppercase; }
+        .mobile-prize-value { font-size: 18px; font-weight: 900; color: #fff; }
+
+        /* ═══════ GAME AREA ═══════ */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .help-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .help-btn {
+            padding: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--blue-accent);
+            border-radius: 18px;
+            color: var(--text-main);
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .help-btn.btn-stop { border-color: var(--danger); }
+        .help-btn.btn-stop:not(:disabled):hover { background: var(--danger); box-shadow: 0 0 20px rgba(255, 51, 102, 0.4); }
+
+        .help-btn:not(:disabled):hover {
+            background: var(--blue-accent);
+            box-shadow: 0 0 20px var(--blue-glow);
+            transform: translateY(-5px) scale(1.05);
+        }
+
+        .help-btn:disabled {
+            opacity: 0.2;
+            cursor: not-allowed;
+            border-color: var(--glass-border);
+            filter: grayscale(1);
+        }
+
+        .help-btn span { font-size: 10px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .help-btn .icon { font-size: 20px; }
+
+        .question-card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: clamp(20px, 5vw, 45px);
+            position: relative;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .question-number {
+            font-size: 13px;
+            color: var(--gold);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: rgba(255, 204, 0, 0.1);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 204, 0, 0.2);
+        }
+
+        .question-text {
+            font-size: clamp(20px, 3.5vw, 28px);
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 35px;
+            font-family: 'Outfit', sans-serif;
+            text-wrap: balance;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 650px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .help-bar { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 22px;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            color: var(--text-main);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-letter {
+            width: 36px;
+            height: 36px;
+            background: rgba(0, 102, 255, 0.15);
+            border: 1.5px solid var(--blue-accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--blue-accent);
+            font-weight: 900;
+            flex-shrink: 0;
+            transition: 0.3s;
+        }
+
+        .option:hover:not(.disabled):not(.selected):not(.correct):not(.wrong) {
+            background: rgba(0, 102, 255, 0.08);
+            border-color: var(--blue-accent);
+            transform: scale(1.03) translateX(5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .option:hover .option-letter { background: var(--blue-accent); color: #fff; }
+
+        .option.selected {
+            background: rgba(255, 204, 0, 0.15) !important;
+            border-color: var(--gold) !important;
+            box-shadow: 0 0 20px var(--gold-glow);
+        }
+        .option.selected .option-letter { background: var(--gold); border-color: var(--gold); color: #000; }
+
+        .option.correct {
+            background: rgba(0, 255, 136, 0.2) !important;
+            border-color: var(--success) !important;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+            animation: pulseSuccess 0.4s infinite alternate;
+        }
+        .option.correct .option-letter { background: var(--success); border-color: var(--success); color: #000; }
+
+        .option.wrong {
+            background: rgba(255, 51, 102, 0.2) !important;
+            border-color: var(--danger) !important;
+            box-shadow: 0 0 30px rgba(255, 51, 102, 0.3);
+        }
+        .option.wrong .option-letter { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+        .option.hidden { opacity: 0; pointer-events: none; transform: scale(0.9); }
+
+        @keyframes pulseSuccess {
+            from { transform: scale(1); }
+            to { transform: scale(1.02); }
+        }
+
+        /* ═══════ SIDEBAR (LADDER) ═══════ */
+        .sidebar {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        .ladder-header {
+            padding: 22px;
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-align: center;
+            border-bottom: 1px solid var(--glass-border);
+            color: var(--gold);
+        }
+
+        .ladder-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column-reverse;
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .ladder-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+            transition: 0.3s;
+        }
+
+        .ladder-item.active {
+            background: var(--gold);
+            color: #000;
+            transform: scale(1.06);
+            box-shadow: 0 8px 25px var(--gold-glow);
+            z-index: 5;
+        }
+
+        .ladder-item.passed { color: var(--gold); opacity: 0.6; }
+        .ladder-item.safe { border-left: 4px solid var(--success); }
+
+        /* ═══════ MODALS ═══════ */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 2px solid var(--gold);
+            border-radius: 40px;
+            padding: 50px 30px;
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(255, 204, 0, 0.25);
+            animation: modalIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.8) translateY(50px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal h2 { font-family: 'Outfit', sans-serif; font-size: 36px; margin-bottom: 20px; color: #fff; }
+        .modal p { color: var(--text-sub); margin-bottom: 10px; font-weight: 600; }
+
+        .prize-win {
+            font-size: clamp(40px, 10vw, 64px);
+            font-weight: 900;
+            color: var(--gold);
+            margin: 25px 0;
+            text-shadow: 0 0 30px var(--gold-glow);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 20px;
+            border-radius: 20px;
+            border: none;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 15px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary { background: linear-gradient(135deg, var(--gold), #ffaa00); color: #000; }
+        .btn-primary:hover { transform: translateY(-5px); box-shadow: 0 15px 30px var(--gold-glow); }
+
+        /* ═══════ CARDS HELP ═══════ */
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .card-help {
+            aspect-ratio: 2/3;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            border: 3px solid white;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-help:hover { transform: translateY(-10px) rotateY(10deg); }
+        .card-help.flipped { transform: rotateY(180deg); }
+
+        .card-help .front, .card-help .back {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backface-visibility: hidden;
+            border-radius: 8px;
+        }
+
+        .card-help .back {
+            transform: rotateY(180deg);
+            background: var(--bg-card);
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--gold);
+            border: 2px solid var(--gold);
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="back-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Voltar
+        </a>
+        <div class="logo">Jogo do Milhão</div>
+        <div style="width: 80px"></div>
+    </header>
+
+    <main>
+        <div class="game-container">
+            <div class="mobile-prize-bar">
+                <div>
+                    <div class="mobile-prize-label">Nível Atual</div>
+                    <div class="mobile-prize-value" id="m-current-level">1</div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="mobile-prize-label">Prêmio Atual</div>
+                    <div class="mobile-prize-value" id="m-prize-value">R$ 0</div>
+                </div>
+            </div>
+
+            <div class="help-bar">
+                <button class="help-btn" id="btn-5050" onclick="use5050()">
+                    <div class="icon">🖐️</div>
+                    <span>50 / 50</span>
+                </button>
+                <button class="help-btn" id="btn-pular" onclick="usePular()">
+                    <div class="icon">⏭️</div>
+                    <span id="skip-count">Pular (3)</span>
+                </button>
+                <button class="help-btn" id="btn-cartas" onclick="showCardsModal()">
+                    <div class="icon">🃏</div>
+                    <span>Cartas</span>
+                </button>
+                <button class="help-btn btn-stop" id="btn-parar" onclick="useParar()">
+                    <div class="icon">🛑</div>
+                    <span>Parar</span>
+                </button>
+            </div>
+
+            <div class="question-card">
+                <div class="question-header">
+                    <div class="question-number" id="q-level">Pergunta 1</div>
+                    <div style="color: var(--text-sub); font-size: 12px; font-weight: 700;">VALENDO R$ <span id="q-prize">1.000</span></div>
+                </div>
+                <div class="question-text" id="q-text">Preparando sua pergunta...</div>
+                
+                <div class="options-grid" id="options">
+                    <button class="option" onclick="checkAnswer(0)">
+                        <div class="option-letter">A</div>
+                        <span class="option-text"></span>
+                    </button>
+                    <button class="option" onclick="checkAnswer(1)">
+                        <div class="option-letter">B</div>
+                        <span class="option-text"></span>
+                    </button>
+                    <button class="option" onclick="checkAnswer(2)">
+                        <div class="option-letter">C</div>
+                        <span class="option-text"></span>
+                    </button>
+                    <button class="option" onclick="checkAnswer(3)">
+                        <div class="option-letter">D</div>
+                        <span class="option-text"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="ladder-header">PREMIAÇÃO</div>
+            <div class="ladder-list" id="ladder"></div>
+        </aside>
+    </main>
+
+    <!-- Modals -->
+    <div class="modal" id="modal-gameover">
+        <div class="modal-content">
+            <h2 id="modal-title">Fim de Jogo!</h2>
+            <p>Você acumulou:</p>
+            <div class="prize-win" id="modal-prize">R$ 0</div>
+            <button class="btn-action btn-primary" onclick="restartGame()">Tentar Novamente</button>
+            <button class="btn-action" style="background: transparent; border: 2px solid var(--glass-border); color: white;" onclick="location.href='index.html'">Voltar ao Início</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-cards">
+        <div class="modal-content">
+            <h2>Escolha uma carta</h2>
+            <p>As cartas podem remover 0, 1, 2 ou 3 respostas erradas da pergunta atual.</p>
+            <div class="cards-container" id="cards-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        const prizes = [
+            1000, 2000, 3000, 4000, 5000, 
+            10000, 20000, 30000, 40000, 50000,
+            100000, 200000, 300000, 400000, 500000,
+            1000000
+        ];
+
+        const questionsPool = {
+            easy: [
+                { q: "Qual é a capital do Brasil?", options: ["Rio de Janeiro", "São Paulo", "Brasília", "Belo Horizonte"], correct: 2 },
+                { q: "Quantos meses tem um ano?", options: ["10", "11", "12", "13"], correct: 2 },
+                { q: "Qual é o maior animal terrestre?", options: ["Leão", "Elefante", "Girafa", "Tubarão"], correct: 1 },
+                { q: "Quem pintou a Mona Lisa?", options: ["Van Gogh", "Picasso", "Leonardo da Vinci", "Dalí"], correct: 2 },
+                { q: "Qual planeta é conhecido como o Planeta Vermelho?", options: ["Marte", "Júpiter", "Vênus", "Saturno"], correct: 0 },
+                { q: "Quantos continentes existem no mundo?", options: ["4", "5", "6", "7"], correct: 2 },
+                { q: "Qual é o idioma oficial do Brasil?", options: ["Espanhol", "Inglês", "Português", "Francês"], correct: 2 },
+                { q: "Qual é a cor resultante da mistura de azul e amarelo?", options: ["Verde", "Roxo", "Laranja", "Marrom"], correct: 0 },
+                { q: "Qual é o satélite natural da Terra?", options: ["Sol", "Marte", "Lua", "Vênus"], correct: 2 },
+                { q: "Quantos lados tem um triângulo?", options: ["2", "3", "4", "5"], correct: 1 },
+                { q: "Qual é a fruta produzida pela videira?", options: ["Maçã", "Uva", "Banana", "Laranja"], correct: 1 },
+                { q: "Qual é o maior estado do Brasil em território?", options: ["São Paulo", "Minas Gerais", "Amazonas", "Bahia"], correct: 2 },
+                { q: "Quem descobriu a América?", options: ["Pedro Álvares Cabral", "Vasco da Gama", "Cristóvão Colombo", "Marco Polo"], correct: 2 },
+                { q: "Qual o nome da fada amiga do Peter Pan?", options: ["Sininho", "Morgana", "Flora", "Madrinha"], correct: 0 },
+                { q: "Qual é o metal cujo símbolo é Fe?", options: ["Ouro", "Prata", "Ferro", "Cobre"], correct: 2 },
+                { q: "Em que país surgiu a Pizza?", options: ["Brasil", "Espanha", "França", "Itália"], correct: 3 },
+                { q: "Quem é o autor de 'Sítio do Picapau Amarelo'?", options: ["Ziraldo", "Monteiro Lobato", "Maurício de Sousa", "Ruth Rocha"], correct: 1 }
+            ],
+            medium: [
+                { q: "Qual é o elemento químico representado pelo símbolo 'Au'?", options: ["Prata", "Cobre", "Ouro", "Ferro"], correct: 2 },
+                { q: "Quem escreveu 'Dom Casmurro'?", options: ["Machado de Assis", "Monteiro Lobato", "Jorge Amado", "Clarice Lispector"], correct: 0 },
+                { q: "Qual é o oceano mais profundo do mundo?", options: ["Atlântico", "Índico", "Glacial Ártico", "Pacífico"], correct: 3 },
+                { q: "Em que ano o homem pisou na Lua pela primeira vez?", options: ["1965", "1969", "1972", "1959"], correct: 1 },
+                { q: "Qual é a montanha mais alta do mundo?", options: ["K2", "Monte Everest", "Mont Blanc", "Kilimanjaro"], correct: 1 },
+                { q: "Qual país sediou a primeira Copa do Mundo em 1930?", options: ["Brasil", "Itália", "Uruguai", "França"], correct: 2 },
+                { q: "Qual é a capital da França?", options: ["Lyon", "Marselha", "Paris", "Nice"], correct: 2 },
+                { q: "Qual é o maior planeta do sistema solar?", options: ["Terra", "Marte", "Júpiter", "Saturno"], correct: 2 },
+                { q: "Qual é a unidade de medida da corrente elétrica?", options: ["Volt", "Watt", "Ampere", "Ohm"], correct: 2 },
+                { q: "Quantos anos durou a Guerra dos Cem Anos?", options: ["100", "116", "99", "105"], correct: 1 },
+                { q: "Qual é o autor da obra 'O Pequeno Príncipe'?", options: ["Antoine de Saint-Exupéry", "Victor Hugo", "Jules Verne", "Charles Baudelaire"], correct: 0 },
+                { q: "Qual o nome do inventor da lâmpada elétrica?", options: ["Thomas Edison", "Nikola Tesla", "Graham Bell", "Isaac Newton"], correct: 0 },
+                { q: "Em qual continente fica o deserto do Saara?", options: ["Ásia", "África", "América", "Oceania"], correct: 1 },
+                { q: "Qual é o rio mais longo do mundo?", options: ["Rio Nilo", "Rio Amazonas", "Rio Mississipi", "Rio Yangtzé"], correct: 1 }
+            ],
+            hard: [
+                { q: "Qual é o maior país do mundo em extensão territorial?", options: ["Canadá", "China", "EUA", "Rússia"], correct: 3 },
+                { q: "Quantos ossos tem o corpo humano adulto?", options: ["206", "180", "212", "200"], correct: 0 },
+                { q: "Qual é a velocidade da luz?", options: ["150.000 km/s", "300.000 km/s", "450.000 km/s", "200.000 km/s"], correct: 1 },
+                { q: "Qual filósofo disse 'Penso, logo existo'?", options: ["Platão", "Aristóteles", "Sócrates", "René Descartes"], correct: 3 },
+                { q: "Qual é o menor país do mundo?", options: ["Mônaco", "Vaticano", "San Marino", "Malta"], correct: 1 },
+                { q: "Qual é a capital da Austrália?", options: ["Sydney", "Melbourne", "Canberra", "Perth"], correct: 2 },
+                { q: "Quem desenvolveu a teoria da relatividade?", options: ["Isaac Newton", "Albert Einstein", "Stephen Hawking", "Galileu Galilei"], correct: 1 },
+                { q: "Em que ano terminou a Segunda Guerra Mundial?", options: ["1943", "1945", "1944", "1946"], correct: 1 },
+                { q: "Quem pintou o teto da Capela Sistina?", options: ["Leonardo da Vinci", "Michelangelo", "Rafael", "Donatello"], correct: 1 },
+                { q: "Qual o nome da primeira mulher a ganhar um Prêmio Nobel?", options: ["Marie Curie", "Ada Lovelace", "Rosalind Franklin", "Florence Nightingale"], correct: 0 },
+                { q: "Quantas cordas tem um violoncelo?", options: ["3", "4", "5", "6"], correct: 1 },
+                { q: "Qual país presenteou os EUA com a Estátua da Liberdade?", options: ["Inglaterra", "França", "Alemanha", "Espanha"], correct: 1 }
+            ],
+            million: [
+                { q: "Qual destes elementos não é um gás nobre?", options: ["Hélio", "Argônio", "Radônio", "Nitrogênio"], correct: 3 },
+                { q: "Quantas teclas tem um piano clássico?", options: ["84", "88", "92", "96"], correct: 1 },
+                { q: "Qual é o osso mais longo do corpo humano?", options: ["Fêmur", "Tíbia", "Fíbula", "Úmero"], correct: 0 },
+                { q: "Qual cidade é conhecida como a Cidade dos Canais?", options: ["Veneza", "Amsterdã", "Bruges", "Estocolmo"], correct: 0 },
+                { q: "Qual é a capital da Mongólia?", options: ["Ulaanbaatar", "Astana", "Tashkent", "Baku"], correct: 0 },
+                { q: "Quem foi o primeiro presidente dos Estados Unidos?", options: ["Thomas Jefferson", "Abraham Lincoln", "George Washington", "John Adams"], correct: 2 },
+                { q: "Em qual ano a TV a cores foi lançada oficialmente no Brasil?", options: ["1968", "1970", "1972", "1974"], correct: 2 },
+                { q: "Qual é o nome da galáxia mais próxima da Via Láctea?", options: ["Andrômeda", "Sombreiro", "Triângulo", "Redemoinho"], correct: 0 }
+            ]
+        };
+
+        let currentStep = 0;
+        let currentQuestion = null;
+        let skipsLeft = 3;
+        let used5050 = false;
+        let usedCards = false;
+        let currentPool = [];
+        let isAnswering = false;
+
+        function init() {
+            renderLadder();
+            loadQuestion();
+        }
+
+        function renderLadder() {
+            const ladder = document.getElementById('ladder');
+            ladder.innerHTML = prizes.map((p, i) => `
+                <div class="ladder-item ${i === currentStep ? 'active' : (i < currentStep ? 'passed' : '')} ${i === 4 || i === 9 || i === 14 ? 'safe' : ''}">
+                    <span>${i + 1}</span>
+                    <span>R$ ${p.toLocaleString('pt-BR')}</span>
+                </div>
+            `).join('');
+
+            // Mobile updates
+            const mobLevel = document.getElementById('m-current-level');
+            const mobPrize = document.getElementById('m-prize-value');
+            if(mobLevel) mobLevel.innerText = currentStep + 1;
+            if(mobPrize) mobPrize.innerText = `R$ ${ (currentStep > 0 ? prizes[currentStep-1] : 0).toLocaleString('pt-BR') }`;
+        }
+
+        function getDifficulty() {
+            if (currentStep < 5) return 'easy';
+            if (currentStep < 10) return 'medium';
+            if (currentStep < 15) return 'hard';
+            return 'million';
+        }
+
+        function loadQuestion() {
+            isAnswering = false;
+            const diff = getDifficulty();
+            
+            if (currentPool.length === 0) {
+                currentPool = [...questionsPool[diff]];
+            }
+            
+            const idx = Math.floor(Math.random() * currentPool.length);
+            currentQuestion = currentPool.splice(idx, 1)[0];
+
+            document.getElementById('q-level').innerText = `Pergunta ${currentStep + 1}`;
+            document.getElementById('q-prize').innerText = prizes[currentStep].toLocaleString('pt-BR');
+            document.getElementById('q-text').innerText = currentQuestion.q;
+            
+            const options = document.querySelectorAll('.option');
+            options.forEach((opt, i) => {
+                opt.querySelector('.option-text').innerText = currentQuestion.options[i];
+                opt.className = 'option';
+                opt.disabled = false;
+            });
+
+            renderLadder();
+        }
+
+        function checkAnswer(index) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const options = document.querySelectorAll('.option');
+            options.forEach(opt => opt.disabled = true);
+            
+            options[index].classList.add('selected');
+
+            setTimeout(() => {
+                if (index === currentQuestion.correct) {
+                    options[index].classList.add('correct');
+                    setTimeout(() => {
+                        if (currentStep === prizes.length - 1) {
+                            showEndGame("🏆 VOCÊ É O NOVO MILIONÁRIO!", prizes[currentStep]);
+                        } else {
+                            currentStep++;
+                            loadQuestion();
+                        }
+                    }, 1500);
+                } else {
+                    options[index].classList.add('wrong');
+                    options[currentQuestion.correct].classList.add('correct');
+                    
+                    let prize = 0;
+                    if (currentStep >= 15) prize = 0; // Errou a do milhão
+                    else if (currentStep >= 10) prize = 100000;
+                    else if (currentStep >= 5) prize = 10000;
+                    else prize = 0;
+
+                    setTimeout(() => showEndGame("Fim da Jornada", prize), 2000);
+                }
+            }, 1200);
+        }
+
+        function use5050() {
+            if (used5050 || isAnswering) return;
+            used5050 = true;
+            document.getElementById('btn-5050').disabled = true;
+
+            const options = document.querySelectorAll('.option');
+            let removedCount = 0;
+            const indices = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+
+            for (let i of indices) {
+                if (i !== currentQuestion.correct && removedCount < 2) {
+                    options[i].classList.add('hidden');
+                    options[i].disabled = true;
+                    removedCount++;
+                }
+            }
+        }
+
+        function usePular() {
+            if (skipsLeft <= 0 || isAnswering) return;
+            skipsLeft--;
+            document.getElementById('skip-count').innerText = `Pular (${skipsLeft})`;
+            if (skipsLeft === 0) document.getElementById('btn-pular').disabled = true;
+            loadQuestion();
+        }
+
+        function showCardsModal() {
+            if (usedCards || isAnswering) return;
+            const modal = document.getElementById('modal-cards');
+            modal.style.display = 'flex';
+            
+            const grid = document.getElementById('cards-grid');
+            grid.innerHTML = '';
+            
+            const values = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+            
+            values.forEach(v => {
+                const card = document.createElement('div');
+                card.className = 'card-help';
+                card.innerHTML = `<div class="front">🃏</div><div class="back">${v}</div>`;
+                card.onclick = () => {
+                    if (card.classList.contains('flipped')) return;
+                    card.classList.add('flipped');
+                    usedCards = true;
+                    document.getElementById('btn-cartas').disabled = true;
+                    
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        removeWrongOptions(v);
+                    }, 1500);
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        function removeWrongOptions(count) {
+            if (count === 0) return;
+            const options = document.querySelectorAll('.option');
+            let removed = 0;
+            const indices = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+
+            for (let i of indices) {
+                if (i !== currentQuestion.correct && !options[i].classList.contains('hidden') && removed < count) {
+                    options[i].classList.add('hidden');
+                    options[i].disabled = true;
+                    removed++;
+                }
+            }
+        }
+
+        function useParar() {
+            if (isAnswering) return;
+            let currentPrize = currentStep > 0 ? prizes[currentStep - 1] : 0;
+            showEndGame("Você Parou!", currentPrize);
+        }
+
+        function showEndGame(title, prize) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-prize').innerText = `R$ ${prize.toLocaleString('pt-BR')}`;
+            document.getElementById('modal-gameover').style.display = 'flex';
+        }
+
+        function restartGame() {
+            currentStep = 0;
+            skipsLeft = 3;
+            used5050 = false;
+            usedCards = false;
+            currentPool = [];
+            
+            document.getElementById('btn-5050').disabled = false;
+            document.getElementById('btn-pular').disabled = false;
+            document.getElementById('btn-cartas').disabled = false;
+            document.getElementById('skip-count').innerText = `Pular (3)`;
+            document.getElementById('modal-gameover').style.display = 'none';
+            
+            init();
+        }
+
+        init();
+    </script>
+</body>
+</html>
