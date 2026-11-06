@@ -1,288 +1,750 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="cyan">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Pedra Papel Tesoura</title>
+  <title>Pedra Papel Tesoura — Web Jogos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    /* ════════════════════════════════════════════════════════════
+       SISTEMA DE DESIGN CYBER GAMER COM GLASSMORPHISM
+       ════════════════════════════════════════════════════════════ */
+    :root {
+      --accent: #00f0ff;
+      --accent-rgb: 0, 240, 255;
+      --accent-secondary: #0088ff;
+      --accent-glow: rgba(0, 240, 255, 0.45);
+      --accent-glow-subtle: rgba(0, 240, 255, 0.16);
+      --bg-deep: #05050a;
+      --bg-card: rgba(14, 18, 36, 0.82);
+      --border-card: rgba(255, 255, 255, 0.12);
+      --text-primary: #ffffff;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Orbitron', -apple-system, sans-serif;
+    }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
-      background: #06060e;
+    [data-theme="cyan"] {
+      --accent: #00f0ff;
+      --accent-rgb: 0, 240, 255;
+      --accent-secondary: #0088ff;
+      --accent-glow: rgba(0, 240, 255, 0.45);
+      --accent-glow-subtle: rgba(0, 240, 255, 0.16);
+    }
+    [data-theme="purple"] {
+      --accent: #b026ff;
+      --accent-rgb: 176, 38, 255;
+      --accent-secondary: #ff007f;
+      --accent-glow: rgba(176, 38, 255, 0.45);
+      --accent-glow-subtle: rgba(176, 38, 255, 0.16);
+    }
+    [data-theme="green"] {
+      --accent: #00ff66;
+      --accent-rgb: 0, 255, 102;
+      --accent-secondary: #00e5ff;
+      --accent-glow: rgba(0, 255, 102, 0.45);
+      --accent-glow-subtle: rgba(0, 255, 102, 0.16);
+    }
+    [data-theme="crimson"] {
+      --accent: #ff2a55;
+      --accent-rgb: 255, 42, 85;
+      --accent-secondary: #ff8800;
+      --accent-glow: rgba(255, 42, 85, 0.45);
+      --accent-glow-subtle: rgba(255, 42, 85, 0.16);
+    }
+    [data-theme="gold"] {
+      --accent: #ffb700;
+      --accent-rgb: 255, 183, 0;
+      --accent-secondary: #ff3300;
+      --accent-glow: rgba(255, 183, 0, 0.45);
+      --accent-glow-subtle: rgba(255, 183, 0, 0.16);
+    }
+    [data-theme="chroma"] {
+      --accent: #00f0ff;
+      --accent-rgb: 0, 240, 255;
+      --accent-secondary: #ff00ff;
+      --accent-glow: rgba(0, 240, 255, 0.55);
+      --accent-glow-subtle: rgba(0, 240, 255, 0.25);
+      animation: chromaFullRotate 8s linear infinite;
+    }
+    @keyframes chromaFullRotate {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
       min-height: 100dvh;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-main);
       overflow-x: hidden;
-      padding: 70px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
     }
 
-    #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-    .nebula {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background:
-        radial-gradient(ellipse 55% 50% at 15% 25%, rgba(14,140,230,.16) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 50% at 85% 75%, rgba(245,158,11,.12) 0%, transparent 65%);
+    /* Fundo Cyber & Ambient Orbs */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(var(--accent-rgb), 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb), 0.035) 1px, transparent 1px);
+      background-size: 38px 38px;
+      pointer-events: none;
+      z-index: 0;
     }
 
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.35;
+      transition: background 0.8s ease;
+      animation: orbFloat 18s ease-in-out infinite alternate;
+    }
+    .orb-top-left {
+      width: 420px;
+      height: 420px;
+      top: -140px;
+      left: -120px;
+      background: var(--accent);
+    }
+    .orb-bottom-right {
+      width: 440px;
+      height: 440px;
+      bottom: -150px;
+      right: -120px;
+      background: var(--accent-secondary);
+      animation-delay: -6s;
+    }
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, 35px) scale(1.06); }
+      100% { transform: translate(-20px, 15px) scale(0.95); }
+    }
+
+    /* ════════ BOTÃO VOLTAR OFICIAL WEB JOGOS ════════ */
     .back-btn {
-      position: fixed; top: 16px; left: 16px; z-index: 300;
-      padding: 9px 17px; font-size: 14px; font-weight: 600;
-      background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
-      border-radius: 50px; cursor: pointer;
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      text-decoration: none; color: #f2f2f7;
-      box-shadow: 0 2px 14px rgba(0,0,0,.4);
-      display: inline-flex; align-items: center; gap: 6px;
-      transition: opacity .2s;
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 300;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px 0 6px;
+      background: linear-gradient(175deg, rgba(32, 42, 74, 0.85) 0%, rgba(14, 18, 36, 0.95) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.28), 0 0 14px rgba(var(--accent-rgb), 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .back-btn:active { opacity: .7; }
-    .theme-btn {
-      position: fixed; top: 16px; right: 16px; z-index: 300;
-      width: 44px; height: 44px;
-      background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
-      border-radius: 50%; cursor: pointer;
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 2px 14px rgba(0,0,0,.4);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px; transition: opacity .2s;
+    .back-btn-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28) 0%, rgba(var(--accent-rgb), 0.08) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 10px rgba(var(--accent-rgb), 0.25);
     }
-    .theme-btn:active { opacity: .7; }
+    .back-btn-icon svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 2.8;
+      transition: transform 0.25s ease;
+    }
+    .back-btn-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .back-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 0 24px var(--accent-glow);
+    }
+    .back-btn:hover .back-btn-icon svg { transform: translateX(-3px); }
 
-    .screen { position: relative; z-index: 1; display: none; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 420px; }
+    /* ════════ BOTÃO & MODAL DE TEMA ════════ */
+    .theme-launch {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 300;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: linear-gradient(175deg, rgba(32, 42, 74, 0.85) 0%, rgba(14, 18, 36, 0.95) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--accent-rgb), 0.12);
+      transition: all 0.25s ease;
+    }
+    .theme-launch:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 20px var(--accent-glow);
+    }
+    .theme-pop {
+      position: fixed;
+      top: 64px;
+      right: 18px;
+      z-index: 300;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 230px;
+      padding: 12px;
+      background: rgba(10, 14, 28, 0.95);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      border-radius: 16px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.6), 0 0 28px var(--accent-glow-subtle);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .theme-pop.open { display: grid; }
+    .theme-pop button {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border-radius: 10px;
+      padding: 9px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .theme-pop button:hover, .theme-pop button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.14);
+      box-shadow: 0 0 12px var(--accent-glow-subtle);
+    }
+
+    /* ════════ LAYOUT & TELAS ════════ */
+    .game-wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 480px;
+      padding: 80px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
     .screen.active { display: flex; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    /* ── Start ── */
+    /* ════════ TELA INICIAL (SETUP GLASS) ════════ */
+    .cyber-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-top: 1px solid rgba(var(--accent-rgb), 0.55);
+      border-radius: 24px;
+      padding: 32px 24px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 32px var(--accent-glow-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cyber-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .cyber-badge {
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.12);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
     .title {
-      font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 900; letter-spacing: -.03em;
-      background: linear-gradient(135deg, #38bdf8, #fbbf24);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 6vw, 2.4rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-align: center;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
       margin-bottom: 6px;
     }
-    .subtitle { font-size: 14px; color: rgba(255,255,255,.44); margin-bottom: 36px; }
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-bottom: 28px;
+    }
 
-    .diff-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 280px; }
+    .diff-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 340px;
+    }
     .diff-btn {
-      padding: 16px 24px;
-      background: rgba(16,16,28,.82); border: 1px solid rgba(255,255,255,.10);
-      border-radius: 16px; cursor: pointer;
-      display: flex; align-items: center; gap: 12px;
-      font-size: 15px; font-weight: 700; color: #f2f2f7;
-      backdrop-filter: blur(16px); box-shadow: 0 4px 18px rgba(0,0,0,.3);
-      transition: transform .15s, box-shadow .15s;
+      padding: 16px 20px;
+      background: rgba(22, 28, 48, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .diff-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
-    .diff-btn:active { transform: scale(.97); }
-    .diff-btn.easy   { border-color: rgba(34,197,94,.3); }
-    .diff-btn.medium { border-color: rgba(250,204,21,.3); }
-    .diff-btn.hard   { border-color: rgba(239,68,68,.3); }
-    .diff-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-    .diff-btn.easy .diff-dot   { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .diff-btn.medium .diff-dot { background: #facc15; box-shadow: 0 0 8px #facc15; }
-    .diff-btn.hard .diff-dot   { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-    .diff-sub { font-size: 11px; color: rgba(255,255,255,.40); font-weight: 500; margin-left: auto; }
-
-    /* ── Game screen ── */
-    .score-bar { display: flex; gap: 8px; width: 100%; margin-bottom: 22px; }
-    .score-pill {
-      flex: 1; padding: 10px 8px; text-align: center;
-      background: rgba(20,20,34,.82); border: 1px solid rgba(255,255,255,.10);
-      border-radius: 14px; backdrop-filter: blur(16px);
+    .diff-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px var(--accent-glow-subtle);
     }
-    .score-lbl { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.36); text-transform: uppercase; margin-bottom: 2px; }
-    .score-val { font-size: 22px; font-weight: 800; }
-    .sp-you .score-val { color: #38bdf8; text-shadow: 0 0 12px rgba(56,189,248,.5); }
-    .sp-bot .score-val { color: #f472b6; text-shadow: 0 0 12px rgba(244,114,182,.5); }
-    .sp-tie .score-val { color: rgba(255,255,255,.55); }
-
-    /* Arena */
-    .arena {
-      width: 100%; background: rgba(16,16,28,.80);
-      border: 1px solid rgba(255,255,255,.10); border-radius: 22px;
-      padding: 20px 16px; margin-bottom: 20px;
-      backdrop-filter: blur(22px); box-shadow: 0 8px 32px rgba(0,0,0,.35);
-    }
-    .arena-row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 16px;
-    }
-    .arena-side {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; gap: 6px;
-    }
-    .arena-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.36); text-transform: uppercase; }
-    .arena-choice {
-      width: 80px; height: 80px; border-radius: 50%;
-      background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.10);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 2.4rem;
-      transition: all .3s cubic-bezier(.34,1.56,.64,1);
-    }
-    .arena-choice.you-win  { border-color: rgba(56,189,248,.6); box-shadow: 0 0 24px rgba(56,189,248,.3); background: rgba(56,189,248,.12); }
-    .arena-choice.bot-win  { border-color: rgba(244,114,182,.6); box-shadow: 0 0 24px rgba(244,114,182,.3); background: rgba(244,114,182,.12); }
-    .arena-choice.tie-res  { border-color: rgba(250,204,21,.4); box-shadow: 0 0 14px rgba(250,204,21,.2); }
-    .arena-vs {
-      font-size: 18px; font-weight: 900; color: rgba(255,255,255,.2);
+    .diff-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
       flex-shrink: 0;
     }
-    .arena-result {
-      text-align: center; min-height: 28px;
-      font-size: 16px; font-weight: 800; letter-spacing: .02em;
-      color: rgba(255,255,255,.88);
+    .diff-btn.easy .diff-dot { background: #00ff88; box-shadow: 0 0 10px #00ff88; }
+    .diff-btn.medium .diff-dot { background: #ffb700; box-shadow: 0 0 10px #ffb700; }
+    .diff-btn.hard .diff-dot { background: #ff0055; box-shadow: 0 0 10px #ff0055; }
+    .diff-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.5px;
     }
-    .arena-result.win  { color: #38bdf8; text-shadow: 0 0 14px rgba(56,189,248,.5); }
-    .arena-result.lose { color: #f472b6; text-shadow: 0 0 14px rgba(244,114,182,.5); }
-    .arena-result.tie  { color: #fbbf24; text-shadow: 0 0 14px rgba(251,191,36,.4); }
+    .diff-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: auto;
+      font-weight: 500;
+    }
 
-    /* Shake animation for bot */
-    @keyframes shake {
-      0%,100% { transform: rotate(0deg); }
-      25% { transform: rotate(-18deg) scale(1.1); }
-      75% { transform: rotate(18deg) scale(1.1); }
+    /* ════════ TELA DE PARTIDA (HUD GLASS) ════════ */
+    .score-bar {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 20px;
     }
-    .arena-choice.shaking { animation: shake .15s ease infinite; }
+    .score-pill {
+      flex: 1;
+      padding: 12px 10px;
+      text-align: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    .score-lbl {
+      font-family: var(--font-display);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .score-val {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .sp-you .score-val { color: var(--accent); text-shadow: 0 0 14px var(--accent-glow); }
+    .sp-tie .score-val { color: #f8fafc; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+    .sp-bot .score-val { color: #ff007f; text-shadow: 0 0 14px rgba(255,0,127,0.45); }
+
+    /* Arena Holográfica */
+    .arena {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-top: 1px solid rgba(var(--accent-rgb), 0.4);
+      border-radius: 22px;
+      padding: 24px 20px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 24px var(--accent-glow-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .arena-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      width: 100%;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .arena-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .arena-label {
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .arena-choice {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.5);
+    }
+    .arena-choice.you-win {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+      box-shadow: 0 0 28px var(--accent-glow);
+    }
+    .arena-choice.bot-win {
+      border-color: #ff007f;
+      background: rgba(255, 0, 127, 0.16);
+      box-shadow: 0 0 28px rgba(255, 0, 127, 0.45);
+    }
+    .arena-choice.tie-res {
+      border-color: #ffb700;
+      box-shadow: 0 0 20px rgba(255, 183, 0, 0.35);
+    }
+
+    .arena-vs {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .arena-result {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-align: center;
+      min-height: 24px;
+      color: var(--text-primary);
+    }
+    .arena-result.win { color: var(--accent); text-shadow: 0 0 16px var(--accent-glow); }
+    .arena-result.lose { color: #ff007f; text-shadow: 0 0 16px rgba(255,0,127,0.45); }
+    .arena-result.tie { color: #ffb700; text-shadow: 0 0 16px rgba(255,183,0,0.45); }
+
+    /* Animações da escolha do bot */
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-16deg) scale(1.08); }
+      75% { transform: rotate(16deg) scale(1.08); }
+    }
+    .arena-choice.shaking { animation: shake 0.15s ease infinite; }
     @keyframes revealPop {
-      0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+      0% { transform: scale(0.6) rotate(-15deg); opacity: 0; }
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
-    .arena-choice.popped { animation: revealPop .3s cubic-bezier(.34,1.56,.64,1) forwards; }
+    .arena-choice.popped { animation: revealPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-    /* Choice buttons */
-    .choices-title { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.36); text-transform: uppercase; margin-bottom: 12px; }
-    .choices-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
-    .choice-btn {
-      width: 110px; height: 110px; border-radius: 20px;
-      background: rgba(16,16,28,.82); border: 1px solid rgba(255,255,255,.10);
-      cursor: pointer; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 6px;
-      transition: transform .15s, box-shadow .15s, border-color .15s;
-      backdrop-filter: blur(16px);
+    /* Botões de Ação do Jogador */
+    .choices-title {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      text-align: center;
     }
-    .choice-btn:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(56,189,248,.15); border-color: rgba(56,189,248,.4); }
-    .choice-btn:active { transform: scale(.93); }
-    .choice-btn.chosen { border-color: rgba(56,189,248,.6); box-shadow: 0 0 20px rgba(56,189,248,.25); }
-    .choice-emoji { font-size: 2.8rem; line-height: 1; }
-    .choice-name { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.5); letter-spacing: .04em; }
+    .choices-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      width: 100%;
+      margin-bottom: 22px;
+    }
+    .choice-btn {
+      flex: 1;
+      max-width: 115px;
+      height: 115px;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .choice-btn:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 20px var(--accent-glow-subtle);
+    }
+    .choice-btn:active { transform: scale(0.94); }
+    .choice-btn.chosen {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.15);
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+    .choice-emoji { font-size: 2.6rem; line-height: 1; }
+    .choice-name {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+    }
 
     .action-btn {
-      padding: 13px 28px; font-size: 13px; font-weight: 700;
-      background: rgba(16,16,28,.82); border: 1px solid rgba(255,255,255,.10);
-      border-radius: 14px; color: rgba(255,255,255,.7); font-family: inherit;
-      cursor: pointer; backdrop-filter: blur(16px); transition: all .15s;
+      padding: 12px 24px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(22, 28, 48, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: all 0.2s;
     }
-    .action-btn:hover { background: rgba(255,255,255,.08); color: #f2f2f7; }
-    .action-btn:active { transform: scale(.96); }
-
-    /* Light */
-    body.light { background: #edf2ff; }
-    body.light .nebula { background: radial-gradient(ellipse 55% 50% at 15% 25%, rgba(14,140,230,.06) 0%, transparent 65%), radial-gradient(ellipse 50% 50% at 85% 75%, rgba(245,158,11,.05) 0%, transparent 65%); }
-    body.light #stars { opacity: .2; }
-    body.light .back-btn, body.light .theme-btn { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); color: #1c1c1e; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
-    body.light .score-pill { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); }
-    body.light .arena { background: rgba(255,255,255,.76); border-color: rgba(0,0,0,.08); }
-    body.light .arena-choice { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); }
-    body.light .choice-btn { background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.08); }
-    body.light .action-btn { background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.08); color: #3a3a3c; }
-    body.light .diff-btn { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); color: #1c1c1e; }
-    body.light .choice-name { color: rgba(0,0,0,.5); }
-    body.light .arena-vs { color: rgba(0,0,0,.2); }
-    body.light .arena-result { color: #1c1c1e; }
+    .action-btn:hover {
+      color: #ffffff;
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 14px var(--accent-glow-subtle);
+    }
   </style>
 </head>
 <body>
 
-<canvas id="stars"></canvas>
-<div class="nebula"></div>
-
-<a href="/" class="back-btn">← Voltar</a>
-<button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
-
-<!-- Start screen -->
-<div class="screen active" id="screen-start">
-  <div class="title">Pedra Papel Tesoura</div>
-  <div class="subtitle">Escolha a dificuldade do bot</div>
-  <div class="diff-grid">
-    <button class="diff-btn easy" onclick="startGame('easy')">
-      <span class="diff-dot"></span> Fácil
-      <span class="diff-sub">Bot aleatório</span>
-    </button>
-    <button class="diff-btn medium" onclick="startGame('medium')">
-      <span class="diff-dot"></span> Médio
-      <span class="diff-sub">Lê padrões</span>
-    </button>
-    <button class="diff-btn hard" onclick="startGame('hard')">
-      <span class="diff-dot"></span> Difícil
-      <span class="diff-sub">Contra-ataca sempre</span>
-    </button>
-  </div>
+<!-- Ambient Orbs -->
+<div class="ambient-glow">
+  <div class="glow-orb orb-top-left"></div>
+  <div class="glow-orb orb-bottom-right"></div>
 </div>
 
-<!-- Game screen -->
-<div class="screen" id="screen-game">
-  <div class="score-bar">
-    <div class="score-pill sp-you">
-      <div class="score-lbl">Você</div>
-      <div class="score-val" id="sc-you">0</div>
-    </div>
-    <div class="score-pill sp-tie">
-      <div class="score-lbl">Empates</div>
-      <div class="score-val" id="sc-tie">0</div>
-    </div>
-    <div class="score-pill sp-bot">
-      <div class="score-lbl">Bot</div>
-      <div class="score-val" id="sc-bot">0</div>
-    </div>
+<!-- Botão Voltar Web Jogos -->
+<a href="/" class="back-btn" id="btnBack">
+  <div class="back-btn-icon">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M15 19l-7-7 7-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
   </div>
+  <span class="back-btn-label">Voltar</span>
+  <span class="back-btn-dot"></span>
+</a>
 
-  <div class="arena">
-    <div class="arena-row">
-      <div class="arena-side">
-        <div class="arena-label">Você</div>
-        <div class="arena-choice" id="you-display">❓</div>
+<!-- Botão de Cores -->
+<button class="theme-launch" id="themeLaunch" type="button" title="Mudar tema de cores">
+  <span>🎨</span>
+  <span>Tema</span>
+</button>
+<div class="theme-pop" id="themePop">
+  <button type="button" data-theme="cyan">Ciano</button>
+  <button type="button" data-theme="purple">Roxo</button>
+  <button type="button" data-theme="green">Verde</button>
+  <button type="button" data-theme="crimson">Vermelho</button>
+  <button type="button" data-theme="gold">Ouro</button>
+  <button type="button" data-theme="chroma">Arco-íris</button>
+</div>
+
+<div class="game-wrapper">
+  <!-- Tela de Seleção / Início -->
+  <div class="screen active" id="screen-start">
+    <div class="cyber-card">
+      <div class="cyber-badge">Modo Duelo</div>
+      <h1 class="title">Pedra Papel Tesoura</h1>
+      <p class="subtitle">Escolha o nível tático da IA para a partida</p>
+      <div class="diff-grid">
+        <button class="diff-btn easy" onclick="startGame('easy')">
+          <span class="diff-dot"></span>
+          <span class="diff-title">Fácil</span>
+          <span class="diff-sub">Aleatório</span>
+        </button>
+        <button class="diff-btn medium" onclick="startGame('medium')">
+          <span class="diff-dot"></span>
+          <span class="diff-title">Médio</span>
+          <span class="diff-sub">Lê padrões</span>
+        </button>
+        <button class="diff-btn hard" onclick="startGame('hard')">
+          <span class="diff-dot"></span>
+          <span class="diff-title">Difícil</span>
+          <span class="diff-sub">Contra-ataca</span>
+        </button>
       </div>
-      <div class="arena-vs">VS</div>
-      <div class="arena-side">
-        <div class="arena-label">Bot</div>
-        <div class="arena-choice" id="bot-display">❓</div>
+    </div>
+  </div>
+
+  <!-- Tela de Jogo / Batalha -->
+  <div class="screen" id="screen-game">
+    <div class="score-bar">
+      <div class="score-pill sp-you">
+        <div class="score-lbl">Você</div>
+        <div class="score-val" id="sc-you">0</div>
+      </div>
+      <div class="score-pill sp-tie">
+        <div class="score-lbl">Empates</div>
+        <div class="score-val" id="sc-tie">0</div>
+      </div>
+      <div class="score-pill sp-bot">
+        <div class="score-lbl">IA Bot</div>
+        <div class="score-val" id="sc-bot">0</div>
       </div>
     </div>
-    <div class="arena-result" id="arena-result">Escolha sua jogada!</div>
-  </div>
 
-  <div class="choices-title">Sua escolha</div>
-  <div class="choices-row">
-    <button class="choice-btn" data-c="0">
-      <span class="choice-emoji">🪨</span>
-      <span class="choice-name">PEDRA</span>
-    </button>
-    <button class="choice-btn" data-c="1">
-      <span class="choice-emoji">📄</span>
-      <span class="choice-name">PAPEL</span>
-    </button>
-    <button class="choice-btn" data-c="2">
-      <span class="choice-emoji">✂️</span>
-      <span class="choice-name">TESOURA</span>
-    </button>
-  </div>
+    <div class="arena">
+      <div class="arena-row">
+        <div class="arena-side">
+          <div class="arena-label">Sua Jogada</div>
+          <div class="arena-choice" id="you-display">❓</div>
+        </div>
+        <div class="arena-vs">VS</div>
+        <div class="arena-side">
+          <div class="arena-label">IA Bot</div>
+          <div class="arena-choice" id="bot-display">❓</div>
+        </div>
+      </div>
+      <div class="arena-result" id="arena-result">Escolha sua jogada abaixo</div>
+    </div>
 
-  <button class="action-btn" onclick="backToMenu()">← Mudar dificuldade</button>
+    <div class="choices-title">Selecione seu movimento</div>
+    <div class="choices-row">
+      <button class="choice-btn" data-c="0">
+        <span class="choice-emoji">🪨</span>
+        <span class="choice-name">PEDRA</span>
+      </button>
+      <button class="choice-btn" data-c="1">
+        <span class="choice-emoji">📄</span>
+        <span class="choice-name">PAPEL</span>
+      </button>
+      <button class="choice-btn" data-c="2">
+        <span class="choice-emoji">✂️</span>
+        <span class="choice-name">TESOURA</span>
+      </button>
+    </div>
+
+    <button class="action-btn" onclick="backToMenu()">← Trocar Dificuldade</button>
+  </div>
 </div>
 
 <script>
-// ── Stars ─────────────────────────────────────────────────────────────────────
-(function(){
-  const cv=document.getElementById('stars'),cx=cv.getContext('2d'),stars=[];let t=0;
-  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;stars.length=0;const n=Math.min(250,Math.floor(cv.width*cv.height/5000));for(let i=0;i<n;i++){const sz=Math.random();stars.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:sz<.6?.35:sz<.85?.75:1.2,base:.1+Math.random()*.5,spd:.3+Math.random()*1.2,ph:Math.random()*Math.PI*2});}}
-  function draw(){t+=.014;cx.clearRect(0,0,cv.width,cv.height);stars.forEach(s=>{const a=Math.max(.05,s.base+s.base*.7*Math.sin(t*s.spd+s.ph));cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);cx.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`;cx.fill();});requestAnimationFrame(draw);}
-  resize();window.addEventListener('resize',resize);draw();
-})();
-
-// ── Game ──────────────────────────────────────────────────────────────────────
+// ── Lógica de Jogo ─────────────────────────────────────────────────────────────
 const EMOJI = ['🪨','📄','✂️'];
 const NAMES = ['Pedra','Papel','Tesoura'];
 const BEATS = [2, 0, 1]; // index i beats BEATS[i]
 
-let scYou=0, scBot=0, scTie=0, diff='easy', history=[], busy=false;
+let scYou = 0, scBot = 0, scTie = 0, diff = 'easy', history = [], busy = false;
 
 const screenStart = document.getElementById('screen-start');
 const screenGame  = document.getElementById('screen-game');
@@ -291,7 +753,7 @@ const botDisp     = document.getElementById('bot-display');
 const arenaRes    = document.getElementById('arena-result');
 
 function startGame(lvl) {
-  diff = lvl; scYou=0; scBot=0; scTie=0; history=[];
+  diff = lvl; scYou = 0; scBot = 0; scTie = 0; history = [];
   updateScore();
   screenStart.classList.remove('active');
   screenGame.classList.add('active');
@@ -312,22 +774,22 @@ function updateScore() {
 function resetArena() {
   youDisp.textContent = '❓'; youDisp.className = 'arena-choice';
   botDisp.textContent = '❓'; botDisp.className = 'arena-choice';
-  arenaRes.textContent = 'Escolha sua jogada!';
+  arenaRes.textContent = 'Escolha sua jogada abaixo';
   arenaRes.className = 'arena-result';
   document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
 }
 
 function botPick(userC) {
-  if (diff === 'easy') return Math.floor(Math.random()*3);
+  if (diff === 'easy') return Math.floor(Math.random() * 3);
   const counter = (userC + 1) % 3;
-  if (diff === 'hard') return Math.random() < .82 ? counter : Math.floor(Math.random()*3);
-  // medium — predict based on history
-  if (history.length >= 2 && Math.random() < .55) {
-    const last = history[history.length-1];
-    const predict = (last + 1) % 3; // assume player repeats
-    return (predict + 1) % 3; // counter it
+  if (diff === 'hard') return Math.random() < 0.82 ? counter : Math.floor(Math.random() * 3);
+  // Médio — prediz baseado no histórico
+  if (history.length >= 2 && Math.random() < 0.55) {
+    const last = history[history.length - 1];
+    const predict = (last + 1) % 3;
+    return (predict + 1) % 3;
   }
-  return Math.random() < .45 ? counter : Math.floor(Math.random()*3);
+  return Math.random() < 0.45 ? counter : Math.floor(Math.random() * 3);
 }
 
 function play(userC) {
@@ -335,24 +797,22 @@ function play(userC) {
   busy = true;
   history.push(userC);
 
-  // show user pick immediately
   youDisp.textContent = EMOJI[userC];
   youDisp.className = 'arena-choice';
   document.querySelectorAll('.choice-btn').forEach(b => {
     b.classList.toggle('chosen', parseInt(b.dataset.c) === userC);
   });
 
-  // animate bot "thinking"
-  botDisp.textContent = '🤔';
+  botDisp.textContent = '⚡';
   botDisp.classList.add('shaking');
-  arenaRes.textContent = 'Bot está pensando…';
+  arenaRes.textContent = 'Calculando probabilidade…';
   arenaRes.className = 'arena-result';
 
   let frame = 0;
   const shakeInterval = setInterval(() => {
     frame++;
-    botDisp.textContent = EMOJI[Math.floor(Math.random()*3)];
-  }, 80);
+    botDisp.textContent = EMOJI[Math.floor(Math.random() * 3)];
+  }, 75);
 
   setTimeout(() => {
     clearInterval(shakeInterval);
@@ -362,27 +822,57 @@ function play(userC) {
     botDisp.textContent = EMOJI[botC];
     botDisp.classList.add('popped');
 
-    const win  = BEATS[userC] === botC;
-    const tie  = userC === botC;
+    const win = BEATS[userC] === botC;
+    const tie = userC === botC;
 
-    if (win)       { scYou++; youDisp.classList.add('you-win'); arenaRes.textContent = '🏆 Você ganhou! ' + NAMES[userC] + ' vence ' + NAMES[botC]; arenaRes.className = 'arena-result win'; }
-    else if (tie)  { scTie++; youDisp.classList.add('tie-res'); botDisp.classList.add('tie-res'); arenaRes.textContent = '🤝 Empate! Ambos escolheram ' + NAMES[userC]; arenaRes.className = 'arena-result tie'; }
-    else           { scBot++; botDisp.classList.add('bot-win'); arenaRes.textContent = '🤖 Bot venceu! ' + NAMES[botC] + ' vence ' + NAMES[userC]; arenaRes.className = 'arena-result lose'; }
+    if (win) {
+      scYou++;
+      youDisp.classList.add('you-win');
+      arenaRes.textContent = 'VITÓRIA! ' + NAMES[userC] + ' neutraliza ' + NAMES[botC];
+      arenaRes.className = 'arena-result win';
+    } else if (tie) {
+      scTie++;
+      youDisp.classList.add('tie-res');
+      botDisp.classList.add('tie-res');
+      arenaRes.textContent = 'EMPATE! Ambos acionaram ' + NAMES[userC];
+      arenaRes.className = 'arena-result tie';
+    } else {
+      scBot++;
+      botDisp.classList.add('bot-win');
+      arenaRes.textContent = 'DERROTA! ' + NAMES[botC] + ' sobrepõe ' + NAMES[userC];
+      arenaRes.className = 'arena-result lose';
+    }
 
     updateScore();
-    setTimeout(() => { busy = false; }, 600);
-  }, 700);
+    setTimeout(() => { busy = false; }, 450);
+  }, 650);
 }
 
 document.querySelectorAll('.choice-btn').forEach(btn => {
   btn.addEventListener('click', () => play(parseInt(btn.dataset.c, 10)));
 });
 
-// ── Theme ─────────────────────────────────────────────────────────────────────
-let isDark = localStorage.getItem('rpsdark') !== '0';
-function applyTheme(){ document.body.classList.toggle('light',!isDark); document.getElementById('theme-btn').textContent=isDark?'☀️':'🌙'; }
-function toggleTheme(){ isDark=!isDark; localStorage.setItem('rpsdark',isDark?'1':'0'); applyTheme(); }
-applyTheme();
+// ── Sistema de Tema Cyber ──────────────────────────────────────────────────────
+(function () {
+  const saved = localStorage.getItem('webjogos_rps_theme') || 'cyan';
+  const pop = document.getElementById('themePop');
+  function mark(id) {
+    document.documentElement.setAttribute('data-theme', id);
+    pop.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.theme === id));
+  }
+  mark(saved);
+  document.getElementById('themeLaunch').onclick = (e) => {
+    e.stopPropagation();
+    pop.classList.toggle('open');
+  };
+  pop.querySelectorAll('button').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    localStorage.setItem('webjogos_rps_theme', b.dataset.theme);
+    mark(b.dataset.theme);
+    pop.classList.remove('open');
+  });
+  document.addEventListener('click', () => pop.classList.remove('open'));
+})();
 </script>
 </body>
 </html>

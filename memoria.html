@@ -1,756 +1,795 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="cyan">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Jogo da Memória</title>
+  <title>Jogo da Memória — Web Jogos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    /* ════════════════════════════════════════════════════════════
+       SISTEMA DE DESIGN CYBER GAMER COM GLASSMORPHISM
+       ════════════════════════════════════════════════════════════ */
+    :root {
+      --accent: #00f0ff;
+      --accent-rgb: 0, 240, 255;
+      --accent-secondary: #0088ff;
+      --accent-glow: rgba(0, 240, 255, 0.45);
+      --accent-glow-subtle: rgba(0, 240, 255, 0.16);
+      --bg-deep: #05050a;
+      --bg-card: rgba(14, 18, 36, 0.85);
+      --border-card: rgba(255, 255, 255, 0.12);
+      --text-primary: #ffffff;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Orbitron', -apple-system, sans-serif;
+    }
+
+    [data-theme="cyan"] {
+      --accent: #00f0ff;
+      --accent-rgb: 0, 240, 255;
+      --accent-secondary: #0088ff;
+      --accent-glow: rgba(0, 240, 255, 0.45);
+      --accent-glow-subtle: rgba(0, 240, 255, 0.16);
+    }
+    [data-theme="purple"] {
+      --accent: #b026ff;
+      --accent-rgb: 176, 38, 255;
+      --accent-secondary: #ff007f;
+      --accent-glow: rgba(176, 38, 255, 0.45);
+      --accent-glow-subtle: rgba(176, 38, 255, 0.16);
+    }
+    [data-theme="green"] {
+      --accent: #00ff66;
+      --accent-rgb: 0, 255, 102;
+      --accent-secondary: #00e5ff;
+      --accent-glow: rgba(0, 255, 102, 0.45);
+      --accent-glow-subtle: rgba(0, 255, 102, 0.16);
+    }
+    [data-theme="crimson"] {
+      --accent: #ff2a55;
+      --accent-rgb: 255, 42, 85;
+      --accent-secondary: #ff8800;
+      --accent-glow: rgba(255, 42, 85, 0.45);
+      --accent-glow-subtle: rgba(255, 42, 85, 0.16);
+    }
+    [data-theme="gold"] {
+      --accent: #ffb700;
+      --accent-rgb: 255, 183, 0;
+      --accent-secondary: #ff3300;
+      --accent-glow: rgba(255, 183, 0, 0.45);
+      --accent-glow-subtle: rgba(255, 183, 0, 0.16);
+    }
+    [data-theme="chroma"] {
+      --accent: #00f0ff;
+      --accent-rgb: 0, 240, 255;
+      --accent-secondary: #ff00ff;
+      --accent-glow: rgba(0, 240, 255, 0.55);
+      --accent-glow-subtle: rgba(0, 240, 255, 0.25);
+      animation: chromaFullRotate 8s linear infinite;
+    }
+    @keyframes chromaFullRotate {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
 
     html, body {
       width: 100%;
+      min-height: 100vh;
       min-height: 100dvh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      overflow-x: hidden;
+      position: relative;
     }
 
-    /* Valores base = neumorfismo claro; ao mudar data-ui, as regras abaixo sobrescrevem */
-    body {
-      --bg: #e8ecf0;
-      --bg2: #dde3ea;
-      --text: #2d3748;
-      --muted: #64748b;
-      --accent: #6366f1;
-      --accent2: #8b5cf6;
-      --card-back: #cbd5e1;
-      --card-front: #f8fafc;
-      --shadow: rgba(0, 0, 0, 0.12);
-      --shadow-in: rgba(255, 255, 255, 0.85);
-      --panel: #e8ecf0;
-      --border: rgba(0, 0, 0, 0.06);
-      --danger: #dc2626;
-      --radius: 18px;
-      --radius-sm: 12px;
-      background: var(--bg);
-      color: var(--text);
-      transition: background 0.35s ease, color 0.35s ease;
-    }
-
-    body[data-ui="modern"] {
-      --bg: #0f172a;
-      --bg2: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22d3ee;
-      --accent2: #f472b6;
-      --card-back: #334155;
-      --card-front: #1e293b;
-      --shadow: rgba(0, 0, 0, 0.35);
-      --shadow-in: transparent;
-      --panel: #1e293b;
-      --border: rgba(148, 163, 184, 0.2);
-      --danger: #fb7185;
-    }
-
-    /* Glassmorfismo: fundo vivo + camadas transparentes; o blur precisa de cor por trás */
-    body[data-ui="glass"] {
-      --text: #f8fafc;
-      --muted: rgba(226, 232, 240, 0.72);
-      --accent: #7dd3fc;
-      --accent2: #c4b5fd;
-      --shadow: rgba(0, 0, 0, 0.5);
-      --shadow-in: rgba(255, 255, 255, 0.12);
-      --danger: #fca5a5;
-      --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.08) 100%);
-      --glass-border: rgba(255, 255, 255, 0.32);
-      --glass-border-soft: rgba(255, 255, 255, 0.18);
-      --glass-blur: blur(28px) saturate(200%);
-      --glass-blur-strong: blur(40px) saturate(220%);
-      --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
-      --panel: rgba(255, 255, 255, 0.06);
-      --border: var(--glass-border-soft);
-      --card-back: rgba(255, 255, 255, 0.08);
-      --card-front: rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      background-color: #070b18;
-      background-image:
-        radial-gradient(ellipse 100% 80% at 10% 15%, rgba(56, 189, 248, 0.45), transparent 52%),
-        radial-gradient(ellipse 90% 70% at 92% 8%, rgba(167, 139, 250, 0.42), transparent 48%),
-        radial-gradient(ellipse 70% 55% at 75% 88%, rgba(244, 114, 182, 0.28), transparent 45%),
-        radial-gradient(ellipse 60% 50% at 25% 75%, rgba(34, 211, 238, 0.2), transparent 42%),
-        linear-gradient(168deg, #060a14 0%, #0f1028 38%, #0a0f22 72%, #070b18 100%);
-      background-attachment: fixed;
-    }
-
-    body[data-ui="skeuo"] {
-      --bg: linear-gradient(160deg, #5c4033 0%, #3d2918 50%, #2a1a0f 100%);
-      --bg2: #3d2918;
-      --text: #fdf6e3;
-      --muted: #c4b59a;
-      --accent: #d4a574;
-      --accent2: #e8c9a0;
-      --card-back: linear-gradient(145deg, #6b4e3d, #4a3528);
-      --card-front: linear-gradient(160deg, #f5ebe0, #e8dcc8);
-      --shadow: rgba(0, 0, 0, 0.55);
-      --shadow-in: rgba(255, 255, 255, 0.15);
-      --panel: rgba(60, 42, 30, 0.92);
-      --border: rgba(212, 165, 116, 0.35);
-      --danger: #ef4444;
-    }
-
-    body[data-ui="skeuo"] { background: #3d2918; }
-    body[data-ui="skeuo"]::before {
-      content: "";
+    /* Grade de fundo cyber & ambient orbs */
+    body::before {
+      content: '';
       position: fixed;
       inset: 0;
-      background: linear-gradient(160deg, #5c4033 0%, #3d2918 50%, #2a1a0f 100%);
-      z-index: -1;
+      background-image:
+        linear-gradient(rgba(var(--accent-rgb), 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb), 0.035) 1px, transparent 1px);
+      background-size: 38px 38px;
+      pointer-events: none;
+      z-index: 0;
     }
 
-    /* Menu inicial: largura como antes (~480px). No jogo, em ecrãs grandes, alarga o tabuleiro */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.35;
+      transition: background 0.8s ease;
+      animation: orbFloat 18s ease-in-out infinite alternate;
+    }
+    .orb-top-left {
+      width: 440px;
+      height: 440px;
+      top: -140px;
+      left: -120px;
+      background: var(--accent);
+    }
+    .orb-bottom-right {
+      width: 460px;
+      height: 460px;
+      bottom: -160px;
+      right: -130px;
+      background: var(--accent-secondary);
+      animation-delay: -6s;
+    }
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(35px, 40px) scale(1.08); }
+      100% { transform: translate(-25px, 20px) scale(0.95); }
+    }
+
+    /* ════════ BOTÃO VOLTAR OFICIAL WEB JOGOS ════════ */
+    .back-btn {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 300;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px 0 6px;
+      background: linear-gradient(175deg, rgba(32, 42, 74, 0.85) 0%, rgba(14, 18, 36, 0.95) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.28), 0 0 14px rgba(var(--accent-rgb), 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .back-btn-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28) 0%, rgba(var(--accent-rgb), 0.08) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 10px rgba(var(--accent-rgb), 0.25);
+    }
+    .back-btn-icon svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 2.8;
+      transition: transform 0.25s ease;
+    }
+    .back-btn-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .back-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 0 24px var(--accent-glow);
+    }
+    .back-btn:hover .back-btn-icon svg { transform: translateX(-3px); }
+
+    /* ════════ BOTÃO & MODAL DE TEMA ════════ */
+    .theme-launch {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 300;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: linear-gradient(175deg, rgba(32, 42, 74, 0.85) 0%, rgba(14, 18, 36, 0.95) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--accent-rgb), 0.12);
+      transition: all 0.25s ease;
+    }
+    .theme-launch:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 20px var(--accent-glow);
+    }
+    .theme-pop {
+      position: fixed;
+      top: 64px;
+      right: 18px;
+      z-index: 300;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 230px;
+      padding: 12px;
+      background: rgba(10, 14, 28, 0.96);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      border-radius: 16px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.6), 0 0 28px var(--accent-glow-subtle);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .theme-pop.open { display: grid; }
+    .theme-pop button {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border-radius: 10px;
+      padding: 9px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .theme-pop button:hover, .theme-pop button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.14);
+      box-shadow: 0 0 12px var(--accent-glow-subtle);
+    }
+
+    /* ════════ ESTRUTURA GERAL DA APLICAÇÃO ════════ */
     #app {
-      width: 100%;
-      max-width: 480px;
-      min-height: 100dvh;
-      min-height: 100svh;
-      margin: 0 auto;
       position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
-      padding: max(10px, env(safe-area-inset-top)) clamp(8px, 3.5vw, 28px) max(12px, env(safe-area-inset-bottom));
+      padding: 80px 16px 24px;
       box-sizing: border-box;
+      transition: max-width 0.35s ease;
     }
 
     @media (min-width: 900px) {
       #app:has(#screenGame.active) {
-        max-width: min(920px, 100%);
+        max-width: min(940px, 94vw);
       }
     }
 
     .screen {
       display: none;
       flex-direction: column;
-      align-items: stretch;
-      gap: clamp(14px, 3vw, 22px);
+      width: 100%;
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .screen.active { display: flex; }
-
-    #screenGame.active {
-      flex: 1;
-      min-height: 0;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    h1 {
-      font-size: clamp(1.75rem, 6vw, 2.25rem);
+    /* ════════ TELA INICIAL (SETUP CYBER) ════════ */
+    .cyber-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-top: 1px solid rgba(var(--accent-rgb), 0.55);
+      border-radius: 24px;
+      padding: 32px 24px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 32px var(--accent-glow-subtle);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      gap: 20px;
+    }
+    .cyber-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .setup-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .cyber-badge {
+      font-family: var(--font-display);
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: -0.03em;
-      text-align: center;
-      margin-top: 8px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.12);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
     }
-
-    body[data-ui="neumo"] h1 {
-      color: var(--text);
-      text-shadow: 3px 3px 6px var(--shadow), -2px -2px 5px var(--shadow-in);
-    }
-    body[data-ui="glass"] h1 {
-      background: linear-gradient(125deg, #e0f2fe, #ddd6fe 45%, #fce7f3);
+    .title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 7vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent) 100%);
       -webkit-background-clip: text;
-      background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 16px rgba(56, 189, 248, 0.35)) drop-shadow(0 0 24px rgba(167, 139, 250, 0.2));
+      margin-bottom: 6px;
     }
-    body[data-ui="skeuo"] h1 {
-      color: var(--accent2);
-      text-shadow: 0 2px 0 var(--shadow);
-    }
-    body[data-ui="modern"] h1 {
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
     .subtitle {
-      text-align: center;
-      font-size: 14px;
-      color: var(--muted);
-      margin-top: -8px;
-    }
-    body[data-ui="glass"] .subtitle {
-      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+      font-size: 13px;
+      color: var(--text-secondary);
     }
 
     .block-label {
+      font-family: var(--font-display);
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
+      font-weight: 800;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 10px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .block-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent);
     }
 
     .opt-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
     }
-
-    .opt-grid-2 { grid-template-columns: 1fr 1fr; }
     .opt-grid-3 { grid-template-columns: repeat(3, 1fr); }
     .opt-grid-4 { grid-template-columns: repeat(2, 1fr); }
-
-    @media (min-width: 380px) {
-      .opt-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    @media (min-width: 480px) {
+      .opt-grid-4 { grid-template-columns: repeat(5, 1fr); }
     }
 
     .opt {
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-      text-align: center;
-      padding: 14px 12px;
-      border-radius: var(--radius);
-      color: var(--text);
-      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s, background 0.2s;
-    }
-
-    body[data-ui="neumo"] .opt {
-      background: var(--panel);
-      box-shadow: 8px 8px 16px var(--shadow), -6px -6px 14px var(--shadow-in);
-      border: 1px solid var(--border);
-    }
-    body[data-ui="neumo"] .opt:hover {
-      box-shadow: 6px 6px 12px var(--shadow), -4px -4px 10px var(--shadow-in);
-    }
-    body[data-ui="neumo"] .opt.is-selected {
-      box-shadow: inset 5px 5px 10px var(--shadow), inset -4px -4px 10px var(--shadow-in);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    body[data-ui="glass"] .opt {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      box-shadow:
-        0 12px 40px rgba(0, 0, 0, 0.38),
-        var(--glass-inset),
-        0 0 0 1px rgba(255, 255, 255, 0.06);
-    }
-    body[data-ui="glass"] .opt:hover {
-      border-color: rgba(255, 255, 255, 0.42);
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 100%);
-    }
-    body[data-ui="glass"] .opt.is-selected {
-      border-color: rgba(125, 211, 252, 0.75);
-      background: linear-gradient(145deg, rgba(56, 189, 248, 0.22) 0%, rgba(167, 139, 250, 0.12) 100%);
-      box-shadow:
-        0 0 0 2px rgba(56, 189, 248, 0.45),
-        0 0 28px rgba(56, 189, 248, 0.2),
-        0 12px 40px rgba(0, 0, 0, 0.35),
-        var(--glass-inset);
-    }
-
-    body[data-ui="skeuo"] .opt {
-      background: linear-gradient(180deg, rgba(90, 65, 50, 0.95), rgba(55, 40, 30, 0.98));
-      border: 2px solid var(--border);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px var(--shadow);
-    }
-    body[data-ui="skeuo"] .opt.is-selected {
-      border-color: var(--accent2);
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--accent);
-    }
-
-    body[data-ui="modern"] .opt {
-      background: var(--panel);
-      border: 2px solid var(--border);
+      background: rgba(22, 28, 48, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 14px;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      box-shadow: none;
+      padding: 12px 10px;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    body[data-ui="modern"] .opt.is-selected {
+    .opt:hover {
+      border-color: rgba(var(--accent-rgb), 0.5);
+      background: rgba(var(--accent-rgb), 0.08);
+      transform: translateY(-2px);
+    }
+    .opt.is-selected {
       border-color: var(--accent);
-      background: rgba(34, 211, 238, 0.08);
+      background: rgba(var(--accent-rgb), 0.16);
+      box-shadow: 0 0 16px var(--accent-glow-subtle), inset 0 0 12px rgba(var(--accent-rgb), 0.15);
+    }
+    .opt-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .opt-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .opt-preview {
+      font-size: 18px;
+      margin-top: 4px;
+      letter-spacing: 2px;
     }
 
-    .opt:active { transform: scale(0.98); }
-    .opt-title { font-weight: 700; font-size: 14px; display: block; }
-    .opt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; display: block; }
-    .opt-preview { font-size: 22px; margin-top: 6px; letter-spacing: 2px; }
-
-    .btn-primary {
-      margin-top: 8px;
+    .btn-start {
       width: 100%;
       padding: 16px;
       border: none;
-      border-radius: var(--radius);
-      font-size: 16px;
-      font-weight: 800;
-      font-family: inherit;
+      border-radius: 16px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #05050a;
+      background: linear-gradient(135deg, var(--accent) 0%, #ffffff 100%);
+      box-shadow: 0 10px 28px var(--accent-glow);
       cursor: pointer;
-      color: #fff;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      box-shadow: 0 10px 28px var(--shadow);
-      transition: transform 0.15s, filter 0.2s;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      margin-top: 6px;
     }
-    .btn-primary:hover { filter: brightness(1.06); }
-    .btn-primary:active { transform: scale(0.98); }
+    .btn-start:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px var(--accent-glow), 0 0 24px var(--accent);
+    }
+    .btn-start:active { transform: scale(0.98); }
 
-    body[data-ui="neumo"] .btn-primary {
-      box-shadow: 6px 6px 14px var(--shadow), -3px -3px 10px var(--shadow-in), 0 8px 24px rgba(99, 102, 241, 0.35);
-    }
-    body[data-ui="glass"] .btn-primary {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(167, 139, 250, 0.5));
-      border: 1px solid rgba(255, 255, 255, 0.38);
-      backdrop-filter: blur(16px) saturate(180%);
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      box-shadow:
-        0 8px 32px rgba(56, 189, 248, 0.25),
-        0 4px 16px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    }
-    body[data-ui="glass"] .btn-primary:hover {
-      filter: brightness(1.08);
-    }
-
-    /* Game bar */
-    .game-bar {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
+    /* ════════ TELA DO JOGO (HUD & TABULEIRO CYBER) ════════ */
+    .game-hud {
+      display: flex;
       align-items: center;
-      gap: clamp(6px, 2vw, 12px);
-      margin-bottom: 2px;
-      flex-shrink: 0;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 14px;
     }
-
-    .btn-icon {
-      padding: clamp(8px, 2vw, 12px) clamp(10px, 2.5vw, 14px);
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
-      font-family: inherit;
+    .hud-btn {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: opacity 0.2s, transform 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s;
     }
-    body[data-ui="neumo"] .btn-icon {
-      box-shadow: 4px 4px 10px var(--shadow), -3px -3px 8px var(--shadow-in);
-      border: 1px solid var(--border);
+    .hud-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 14px var(--accent-glow-subtle);
     }
-    body[data-ui="glass"] .btn-icon {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.32),
-        var(--glass-inset);
-    }
-    body[data-ui="skeuo"] .btn-icon {
-      background: linear-gradient(180deg, rgba(90, 65, 50, 0.9), rgba(50, 36, 28, 0.95));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    }
-    .btn-icon:active { transform: scale(0.96); }
-    .btn-icon:disabled {
+    .hud-btn:disabled {
       opacity: 0.4;
-      cursor: not-allowed;
-      transform: none;
+      pointer-events: none;
     }
-    a.btn-icon {
-      text-decoration: none;
-      color: inherit;
+    .timer-pill {
+      height: 38px;
+      padding: 0 20px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid rgba(var(--accent-rgb), 0.4);
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .start-header {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      min-height: 3rem;
-      margin-bottom: 4px;
-      padding-bottom: 4px;
-    }
-    .start-header h1 {
-      margin-top: 0;
-      margin-bottom: 0;
-    }
-    .start-header-back {
-      position: absolute;
-      left: 0;
-      bottom: 2px;
-      padding: 8px 12px;
-      font-size: 12px;
-    }
-
-    .bot-options {
-      display: none;
-    }
-    .bot-options.visible {
-      display: block;
-    }
-
-    .timer-pill {
-      text-align: center;
-      padding: clamp(8px, 2vw, 12px) clamp(10px, 3vw, 18px);
-      border-radius: var(--radius);
-      font-variant-numeric: tabular-nums;
-      font-weight: 800;
-      font-size: clamp(16px, 4.2vw, 22px);
-      letter-spacing: 0.04em;
-      border: 1px solid var(--border);
-      background: var(--panel);
-    }
-    body[data-ui="neumo"] .timer-pill {
-      box-shadow: inset 3px 3px 8px var(--shadow), inset -3px -3px 8px var(--shadow-in);
-    }
-    body[data-ui="glass"] .timer-pill {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      box-shadow:
-        0 10px 32px rgba(0, 0, 0, 0.35),
-        var(--glass-inset),
-        inset 0 0 32px rgba(56, 189, 248, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), 0 0 16px var(--accent-glow-subtle);
     }
 
     .turn-row {
       display: none;
       justify-content: center;
-      gap: clamp(6px, 2vw, 10px);
-      flex-wrap: wrap;
-      font-size: clamp(11px, 3vw, 13px);
-      font-weight: 700;
-      flex-shrink: 0;
+      gap: 10px;
+      margin-bottom: 16px;
     }
     .turn-row.visible { display: flex; }
     .turn-pill {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      opacity: 0.55;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      opacity: 0.65;
+      transition: all 0.25s;
     }
     .turn-pill.active {
       opacity: 1;
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+      color: #ffffff;
+      background: rgba(var(--accent-rgb), 0.15);
+      box-shadow: 0 0 18px var(--accent-glow-subtle);
     }
-    body[data-ui="glass"] .turn-pill {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border-soft);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      box-shadow: var(--glass-inset);
-    }
-    body[data-ui="glass"] .turn-pill.active {
-      border-color: rgba(125, 211, 252, 0.65);
-      box-shadow:
-        0 0 0 2px rgba(56, 189, 248, 0.4),
-        0 0 20px rgba(56, 189, 248, 0.15),
-        var(--glass-inset);
-    }
-    body[data-ui="modern"] .turn-pill.active { border-color: var(--accent); }
 
-    .board-wrap {
-      flex: 1;
-      min-height: 0;
+    /* Tabuleiro & Cartas Cyber */
+    .board-container {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-top: 1px solid rgba(var(--accent-rgb), 0.45);
+      border-radius: 24px;
+      padding: 16px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 0 0 32px var(--accent-glow-subtle);
       display: flex;
-      align-items: center;
       justify-content: center;
-      border-radius: calc(var(--radius) + 4px);
-      padding: clamp(6px, 2vw, 14px);
-      border: 1px solid var(--border);
-      background: var(--panel);
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
+      align-items: center;
     }
-    body[data-ui="neumo"] .board-wrap {
-      box-shadow: 10px 10px 22px var(--shadow), -8px -8px 20px var(--shadow-in);
-    }
-    body[data-ui="glass"] .board-wrap {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.08) 100%);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: var(--glass-blur-strong);
-      -webkit-backdrop-filter: var(--glass-blur-strong);
-      box-shadow:
-        0 16px 48px rgba(0, 0, 0, 0.45),
-        var(--glass-inset),
-        0 0 0 1px rgba(255, 255, 255, 0.05);
-    }
-    body[data-ui="skeuo"] .board-wrap {
-      background: rgba(45, 32, 24, 0.85);
-      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.4), 0 8px 24px var(--shadow);
-    }
-
     .board {
       display: grid;
-      margin: 0 auto;
-      box-sizing: border-box;
-      /* Encaixa no ecrã: limita pela largura e pela altura útil (HUD em cima); grelha N×N inalterada */
-      width: min(
-        100%,
-        calc(100vw - max(20px, env(safe-area-inset-left) + env(safe-area-inset-right))),
-        calc(100svh - clamp(6.75rem, 22vmin, 9.5rem)),
-        var(--board-max, 820px)
-      );
-      max-width: 100%;
-      min-width: 0;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
     }
     .board.board--4 {
-      --board-max: 640px;
-      gap: clamp(5px, 1.5vw, 10px);
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 440px;
     }
     .board.board--6 {
-      --board-max: 720px;
-      gap: clamp(4px, 1.2vw, 8px);
+      grid-template-columns: repeat(6, 1fr);
+      max-width: 620px;
+      gap: 8px;
     }
     .board.board--8 {
-      --board-max: 820px;
-      gap: clamp(3px, 0.85vw, 6px);
-    }
-    /* ≤640px: 6×6 vira 5×7 e 8×8 vira 7×9 — largura limitada pela altura (células um pouco maiores que 6×6/8×8 no mesmo ecrã) */
-    @media (max-width: 640px) {
-      .board.board--6.board--compact-rect {
-        width: min(
-          100%,
-          calc(100vw - max(20px, env(safe-area-inset-left) + env(safe-area-inset-right))),
-          calc((100svh - clamp(6.75rem, 22vmin, 9.5rem)) * (5 / 7)),
-          600px
-        );
-      }
-      .board.board--8.board--compact-rect {
-        width: min(
-          100%,
-          calc(100vw - max(20px, env(safe-area-inset-left) + env(safe-area-inset-right))),
-          calc((100svh - clamp(6.75rem, 22vmin, 9.5rem)) * (7 / 9)),
-          720px
-        );
-      }
-    }
-    .board-spacer {
-      aspect-ratio: 1;
-      width: 100%;
-      pointer-events: none;
-      visibility: hidden;
-    }
-    .board.board--4 .card-face {
-      font-size: clamp(1.25rem, 6vmin, 2.4rem);
-    }
-    .board.board--4 .card-back {
-      font-size: clamp(0.85rem, 4vmin, 1.2rem);
-    }
-    .board.board--6 .card-face {
-      font-size: clamp(0.85rem, 4.2vmin, 1.55rem);
-    }
-    .board.board--6 .card-back {
-      font-size: clamp(0.65rem, 3.2vmin, 1.05rem);
-    }
-    .board.board--8 .card-face {
-      font-size: clamp(0.58rem, 3.2vmin, 1.15rem);
-    }
-    .board.board--8 .card-back {
-      font-size: clamp(0.45rem, 2.4vmin, 0.8rem);
+      grid-template-columns: repeat(8, 1fr);
+      max-width: 820px;
+      gap: 6px;
     }
 
-    /* Cartas em div (não <button>): botões achatam transformações 3D no browser e quebram o flip */
+    /* Cartas Holográficas Cyber */
     .card {
-      position: relative;
       aspect-ratio: 1;
       width: 100%;
+      position: relative;
       border: none;
-      padding: 0;
-      cursor: pointer;
-      font-family: inherit;
       background: transparent;
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+      perspective: 1000px;
+      transform-style: preserve-3d;
+      padding: 0;
+      border-radius: 14px;
     }
-    .card:focus { outline: none; }
     .card:focus-visible {
       outline: 2px solid var(--accent);
-      outline-offset: 3px;
+      outline-offset: 2px;
     }
     .card.is-disabled {
       cursor: default;
-      pointer-events: none;
     }
 
     .card-face {
       position: absolute;
       inset: 0;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: var(--radius-sm);
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s, border-color 0.25s, box-shadow 0.25s, background 0.25s;
     }
 
     .card-back {
-      z-index: 1;
-      background: var(--card-back);
-      color: var(--muted);
-      font-weight: 800;
-      border: 1px solid var(--border);
+      background: linear-gradient(145deg, rgba(22, 28, 52, 0.85) 0%, rgba(10, 14, 28, 0.95) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.32);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 900;
+      text-shadow: 0 0 12px var(--accent-glow);
+      transform: rotateY(0deg);
+      z-index: 2;
     }
-    body[data-ui="neumo"] .card-back {
-      box-shadow: inset 4px 4px 10px var(--shadow), inset -3px -3px 8px var(--shadow-in);
-    }
-    body[data-ui="skeuo"] .card-back {
-      background: linear-gradient(145deg, #6b4e3d, #4a3528);
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.45);
-      color: rgba(253, 246, 227, 0.45);
-    }
-    body[data-ui="glass"] .card-back {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
-      border: 1px solid var(--glass-border);
-      color: rgba(248, 250, 252, 0.55);
-      backdrop-filter: blur(14px) saturate(180%);
-      -webkit-backdrop-filter: blur(14px) saturate(180%);
-      box-shadow: var(--glass-inset);
+    .card:hover:not(.is-disabled) .card-back {
+      border-color: var(--accent);
+      background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(14, 20, 40, 0.95) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px var(--accent-glow);
     }
 
     .card-front {
-      z-index: 0;
-      background: var(--card-front);
-      border: 1px solid var(--border);
+      background: linear-gradient(145deg, rgba(28, 38, 72, 0.95) 0%, rgba(12, 16, 32, 0.98) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 18px var(--accent-glow-subtle);
+      transform: rotateY(180deg);
+      font-size: clamp(1.6rem, 5vw, 2.6rem);
+      line-height: 1;
+      z-index: 1;
       opacity: 0;
-      transform: scale(0.92);
-      pointer-events: none;
     }
 
+    .board.board--6 .card-front { font-size: clamp(1.2rem, 3.5vw, 2rem); }
+    .board.board--8 .card-front { font-size: clamp(0.95rem, 2.6vw, 1.5rem); }
+
+    /* Estados Virado / Acerto / Dica */
     .card.is-flipped .card-back,
     .card.is-matched .card-back,
     .card.is-hint .card-back {
+      transform: rotateY(180deg);
       opacity: 0;
-      transform: scale(0.92);
+      z-index: 1;
       pointer-events: none;
     }
     .card.is-flipped .card-front,
     .card.is-matched .card-front,
     .card.is-hint .card-front {
+      transform: rotateY(0deg);
       opacity: 1;
       z-index: 2;
-      transform: scale(1);
       pointer-events: none;
-    }
-    body[data-ui="neumo"] .card-front {
-      box-shadow: inset 2px 2px 6px var(--shadow), inset -2px -2px 6px var(--shadow-in);
-    }
-    body[data-ui="skeuo"] .card-front {
-      background: linear-gradient(160deg, #f5ebe0, #e8dcc8);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-    }
-    body[data-ui="glass"] .card-front {
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.12) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.38);
-      backdrop-filter: blur(12px) saturate(160%);
-      -webkit-backdrop-filter: blur(12px) saturate(160%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
     }
 
     .card.is-matched .card-front {
-      opacity: 0.95;
-      outline: 2px solid var(--accent);
-      outline-offset: -2px;
+      border-color: #00ff88;
+      box-shadow: 0 0 24px rgba(0, 255, 136, 0.5), inset 0 0 14px rgba(0, 255, 136, 0.2);
+      animation: matchPulse 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes matchPulse {
+      0% { transform: scale(0.92); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
     }
 
     .card.is-hint .card-front {
-      animation: hintPulse 0.9s ease-in-out;
-    }
-    @keyframes hintPulse {
-      0%, 100% { filter: brightness(1); }
-      50% { filter: brightness(1.15); }
+      border-color: #ffb700;
+      box-shadow: 0 0 20px rgba(255, 183, 0, 0.5);
     }
 
+    /* Modal de Fim de Jogo Cyber */
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.55);
+      z-index: 500;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      z-index: 100;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      padding: 16px;
+      background: rgba(5, 5, 10, 0.75);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
-    #overlay.open { display: flex; }
-
+    #overlay.active { display: flex; }
     .overlay-box {
-      max-width: 340px;
       width: 100%;
-      padding: 28px 22px;
-      border-radius: var(--radius);
+      max-width: 380px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-top: 2px solid var(--accent);
+      border-radius: 24px;
+      padding: 32px 24px;
       text-align: center;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 40px var(--accent-glow-subtle);
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    body[data-ui="neumo"] .overlay-box {
-      box-shadow: 12px 12px 28px var(--shadow), -8px -8px 22px var(--shadow-in);
+    .overlay-box h2 {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      margin-bottom: 8px;
     }
-    body[data-ui="glass"] #overlay {
-      background: rgba(6, 10, 22, 0.45);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
+    .overlay-box p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.5;
     }
-    body[data-ui="glass"] .overlay-box {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 100%);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: var(--glass-blur-strong);
-      -webkit-backdrop-filter: var(--glass-blur-strong);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.5),
-        var(--glass-inset),
-        0 0 48px rgba(56, 189, 248, 0.08);
-    }
-    .overlay-box h2 { font-size: 1.5rem; margin-bottom: 10px; }
-    .overlay-box p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
-    .overlay-actions { display: flex; flex-direction: column; gap: 10px; }
   </style>
 </head>
-<body data-ui="modern">
-  <div id="app">
-    <div id="screenStart" class="screen active">
-      <div class="start-header">
-        <a href="/" class="btn-icon start-header-back" id="linkBackHub">← Voltar</a>
-        <h1>Memória</h1>
+<body>
+
+<!-- Ambient Orbs -->
+<div class="ambient-glow">
+  <div class="glow-orb orb-top-left"></div>
+  <div class="glow-orb orb-bottom-right"></div>
+</div>
+
+<!-- Botão Voltar Web Jogos -->
+<a href="/" class="back-btn" id="linkBackHub">
+  <div class="back-btn-icon">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M15 19l-7-7 7-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <span class="back-btn-label">Voltar</span>
+  <span class="back-btn-dot"></span>
+</a>
+
+<!-- Botão de Cores -->
+<button class="theme-launch" id="themeLaunch" type="button" title="Mudar tema de cores">
+  <span>🎨</span>
+  <span>Tema</span>
+</button>
+<div class="theme-pop" id="themePop">
+  <button type="button" data-theme="cyan">Ciano</button>
+  <button type="button" data-theme="purple">Roxo</button>
+  <button type="button" data-theme="green">Verde</button>
+  <button type="button" data-theme="crimson">Vermelho</button>
+  <button type="button" data-theme="gold">Ouro</button>
+  <button type="button" data-theme="chroma">Arco-íris</button>
+</div>
+
+<div id="app">
+  <!-- Tela de Configuração Inicial -->
+  <div id="screenStart" class="screen active">
+    <div class="cyber-card">
+      <div class="setup-header">
+        <div class="cyber-badge">Matrix Cognitiva</div>
+        <h1 class="title">Memória</h1>
+        <p class="subtitle">Conecte os pares quânticos no menor tempo possível</p>
       </div>
-      <p class="subtitle">Escolhe as opções e inicia</p>
 
       <div>
-        <div class="block-label">Modo</div>
+        <div class="block-label">Modo Operacional</div>
         <div class="opt-row" role="group" aria-label="Modo de jogo">
           <button type="button" class="opt is-selected" data-setting="mode" data-value="solo">
-            <span class="opt-title">Sozinho</span>
-            <span class="opt-sub">Encontra todos os pares</span>
+            <span class="opt-title">Solo</span>
+            <span class="opt-sub">Todos os pares</span>
           </button>
           <button type="button" class="opt" data-setting="mode" data-value="bot">
-            <span class="opt-title">Contra o bot</span>
+            <span class="opt-title">Vs IA Bot</span>
             <span class="opt-sub">Turnos alternados</span>
           </button>
         </div>
       </div>
 
-      <div id="botDifficultyWrap" class="bot-options" aria-hidden="true">
-        <div class="block-label">Dificuldade do bot</div>
+      <div id="botDifficultyWrap" style="display: none;">
+        <div class="block-label">Nível da IA</div>
         <div class="opt-row opt-grid-3" role="group" aria-label="Dificuldade do bot">
           <button type="button" class="opt" data-setting="botDifficulty" data-value="easy">
             <span class="opt-title">Fácil</span>
-            <span class="opt-sub">Erra mesmo sabendo</span>
+            <span class="opt-sub">Erra frequente</span>
           </button>
           <button type="button" class="opt is-selected" data-setting="botDifficulty" data-value="medium">
             <span class="opt-title">Médio</span>
-            <span class="opt-sub">Memória equilibrada</span>
+            <span class="opt-sub">Equilibrado</span>
           </button>
           <button type="button" class="opt" data-setting="botDifficulty" data-value="hard">
             <span class="opt-title">Difícil</span>
@@ -760,7 +799,7 @@
       </div>
 
       <div>
-        <div class="block-label">Tamanho do tabuleiro</div>
+        <div class="block-label">Dimensão da Grade</div>
         <div class="opt-row opt-grid-3" role="group" aria-label="Tamanho da grelha">
           <button type="button" class="opt is-selected" data-setting="grid" data-value="4">
             <span class="opt-title">4×4</span>
@@ -778,8 +817,8 @@
       </div>
 
       <div>
-        <div class="block-label">Tema</div>
-        <div class="opt-grid-4 opt-row" role="group" aria-label="Tema das cartas">
+        <div class="block-label">Assinatura dos Símbolos</div>
+        <div class="opt-row opt-grid-4" role="group" aria-label="Tema das cartas">
           <button type="button" class="opt is-selected" data-setting="theme" data-value="frutas">
             <span class="opt-title">Frutas</span>
             <span class="opt-preview" aria-hidden="true">🍎🍌🍇</span>
@@ -803,58 +842,37 @@
         </div>
       </div>
 
-      <div>
-        <div class="block-label">Estilo visual</div>
-        <div class="opt-grid-2 opt-row" role="group" aria-label="Estilo visual">
-          <button type="button" class="opt" data-setting="ui" data-value="neumo">
-            <span class="opt-title">Neumorfismo</span>
-            <span class="opt-sub">Suave e em relevo</span>
-          </button>
-          <button type="button" class="opt" data-setting="ui" data-value="glass">
-            <span class="opt-title">Glassmorfismo</span>
-            <span class="opt-sub">Vidro fosco</span>
-          </button>
-          <button type="button" class="opt" data-setting="ui" data-value="skeuo">
-            <span class="opt-title">Skeumorfismo</span>
-            <span class="opt-sub">Textura clássica</span>
-          </button>
-          <button type="button" class="opt is-selected" data-setting="ui" data-value="modern">
-            <span class="opt-title">Moderno</span>
-            <span class="opt-sub">Flat e vibrante</span>
-          </button>
-        </div>
-      </div>
-
-      <button type="button" class="btn-primary" id="btnStart">Iniciar</button>
-    </div>
-
-    <div id="screenGame" class="screen">
-      <div class="game-bar">
-        <button type="button" class="btn-icon" id="btnBack" aria-label="Voltar ao menu">← Voltar</button>
-        <div class="timer-pill" id="timerDisplay" aria-live="polite">0:00</div>
-        <button type="button" class="btn-icon" id="btnHint" aria-label="Dica">Dica (2)</button>
-      </div>
-      <div class="turn-row" id="turnRow" aria-live="polite">
-        <span class="turn-pill" id="turnYou">Tu — <span id="scoreYou">0</span> pares</span>
-        <span class="turn-pill" id="turnBot">Bot — <span id="scoreBot">0</span> pares</span>
-      </div>
-      <div class="board-wrap">
-        <div class="board" id="board" role="grid" aria-label="Cartas do jogo da memória"></div>
-      </div>
+      <button type="button" class="btn-start" id="btnStart">Iniciar Partida</button>
     </div>
   </div>
 
-  <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
-    <div class="overlay-box">
-      <h2 id="overlayTitle">Fim</h2>
-      <p id="overlayMsg"></p>
-      <div class="overlay-actions">
-        <button type="button" class="btn-primary" id="overlayAgain">Jogar outra vez</button>
-      </div>
+  <!-- Tela da Partida -->
+  <div id="screenGame" class="screen">
+    <div class="game-hud">
+      <button type="button" class="hud-btn" id="btnBack">← Menu</button>
+      <div class="timer-pill" id="timerDisplay">0:00</div>
+      <button type="button" class="hud-btn" id="btnHint">Dica (2)</button>
+    </div>
+    <div class="turn-row" id="turnRow">
+      <span class="turn-pill" id="turnYou">Você — <span id="scoreYou">0</span></span>
+      <span class="turn-pill" id="turnBot">IA Bot — <span id="scoreBot">0</span></span>
+    </div>
+    <div class="board-container">
+      <div class="board" id="board" role="grid" aria-label="Cartas do jogo da memória"></div>
     </div>
   </div>
+</div>
 
-  <script>
+<!-- Modal de Vitória -->
+<div id="overlay" role="dialog" aria-modal="true">
+  <div class="overlay-box">
+    <h2 id="overlayTitle">Vitória!</h2>
+    <p id="overlayMsg"></p>
+    <button type="button" class="btn-start" id="overlayAgain">Jogar Novamente</button>
+  </div>
+</div>
+
+<script>
 (function () {
   const THEMES = {
     frutas: [
@@ -862,110 +880,118 @@
       "🫒", "🍈", "🥥", "🍅", "🫑", "🌽", "🥒", "🥬", "🧅", "🧄", "🥔", "🍠", "🫚", "🫛", "🍄", "🥜"
     ],
     animais: [
-      "🐶", "🐱", "🐻", "🐼", "🦊", "🐸", "🦁", "🐰", "🐨", "🐯", "🐮", "🐷", "🐵", "🐔", "🐧", "🐦",
-      "🐤", "🦆", "🦅", "🦉", "🐺", "🐗", "🐴", "🦄", "🐝", "🐛", "🦋", "🐌", "🐞", "🐜", "🦗", "🐢"
+      "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🐔",
+      "🐧", "🐦", "🐤", "🦆", "🦅", "🦉", "🦇", "🐺", "🐗", "🐴", "🦄", "🐝", "🐛", "🦋", "🐌", "🐞"
     ],
     natureza: [
-      "🌲", "🌸", "🌙", "⭐", "🌊", "🔥", "🌈", "⛰️", "🌴", "🌵", "🍀", "🍁", "🍄", "🌻", "🌷", "🌹",
-      "💐", "🪻", "🌼", "🪷", "🍃", "🪨", "⚡", "☁️", "❄️", "☀️", "🌪️", "💧", "🌎", "🪐", "✨", "🌿"
+      "🌲", "🌳", "🌴", "🌵", "🌾", "🌿", "🍀", "🍁", "🍂", "🍃", "🍄", "🌸", "🌺", "🌻", "🌹", "🌷",
+      "⭐", "🌟", "🌙", "☀️", "⛅", "🌊", "❄️", "🔥", "💧", "🌈", "⚡", "🌋", "🏔️", "🏕️", "🏖️", "🪐"
     ],
     comida: [
-      "🍕", "🍔", "🍣", "🍩", "🧁", "🌮", "🥐", "🍜", "🍝", "🥞", "🧇", "🥓", "🍳", "🧀", "🍿", "🍦",
-      "🍨", "🎂", "🍪", "☕", "🧃", "🍺", "🫕", "🥘", "🍛", "🥗", "🍲", "🥣", "🧆", "🌯", "🥨", "🫔"
+      "🍕", "🍔", "🍟", "🌭", "🍿", "🧈", "🧇", "🥞", "🧀", "🍗", "🥩", "🌮", "🌯", "🫔", "🥪", "🍳",
+      "🍝", "🍜", "🍣", "🍱", "🥟", "🍦", "🍧", "🍨", "🍩", "🍪", "🎂", "🍰", "🧁", "🍫", "🍬", "🍭"
     ],
     objetos: [
-      "⌚", "📷", "🎮", "💡", "🔑", "✏️", "🎧", "📚", "📱", "💻", "⌨️", "🖥️", "🖨️", "📞", "📺", "📻",
-      "⏰", "🔦", "🧲", "🔧", "🔨", "⚙️", "🪛", "📎", "✂️", "📌", "🗂️", "📁", "🎸", "🎹", "🎺", "🎻"
+      "⌚", "📱", "💻", "⌨️", "🖥️", "📷", "🎥", "📺", "📻", "⏰", "💡", "🔦", "🔋", "🔌", "💎", "🔧",
+      "🔨", "🧲", "🧭", "🚀", "🛸", "🚁", "🚗", "🚲", "🛹", "🎮", "🕹️", "🎲", "🎯", "🎸", "🎨", "🔑"
     ]
+  };
+
+  let settings = {
+    mode: "solo",
+    theme: "frutas",
+    grid: "4",
+    botDifficulty: "medium"
   };
 
   const screenStart = document.getElementById("screenStart");
   const screenGame = document.getElementById("screenGame");
-  const boardEl = document.getElementById("board");
-  const timerDisplay = document.getElementById("timerDisplay");
+  const botDifficultyWrap = document.getElementById("botDifficultyWrap");
   const btnStart = document.getElementById("btnStart");
   const btnBack = document.getElementById("btnBack");
   const btnHint = document.getElementById("btnHint");
+  const timerDisplay = document.getElementById("timerDisplay");
   const turnRow = document.getElementById("turnRow");
   const turnYou = document.getElementById("turnYou");
   const turnBot = document.getElementById("turnBot");
   const scoreYouEl = document.getElementById("scoreYou");
   const scoreBotEl = document.getElementById("scoreBot");
+  const boardEl = document.getElementById("board");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayMsg = document.getElementById("overlayMsg");
   const overlayAgain = document.getElementById("overlayAgain");
 
-  let settings = { mode: "solo", theme: "frutas", ui: "modern", grid: "4", botDifficulty: "medium" };
   let gridSize = 4;
-  let displayCols = 4;
-  let displayRows = 4;
-  let boardCompact = false;
-  const COMPACT_SCREEN_MAX = 640;
-  let botDifficulty = "medium";
-
-  const botDifficultyWrap = document.getElementById("botDifficultyWrap");
-
-  function updateBotOptionsVisibility() {
-    const show = settings.mode === "bot";
-    if (botDifficultyWrap) {
-      botDifficultyWrap.classList.toggle("visible", show);
-      botDifficultyWrap.setAttribute("aria-hidden", show ? "false" : "true");
-    }
-  }
   let cards = [];
-  let lock = false;
-  let picked = [];
-  let hintsLeft = 2;
+  let flipped = [];
+  let isLocked = false;
+  let matchesFound = 0;
+  let totalPairs = 8;
+  let hintsRemaining = 2;
+  let currentTurn = "you";
+  let scoreYou = 0;
+  let scoreBot = 0;
   let timerInterval = null;
   let timerStart = 0;
-  let mode = "solo";
-  let currentPlayer = "human";
-  let scores = { human: 0, bot: 0 };
-  /** @type {Map<number, string>} index -> symbol (cartas já vistas alguma vez) */
   let botMemory = new Map();
-  /** @type {Set<number>} índices nunca revelados (para 1ª escolha do bot) */
-  let neverSeen = new Set();
   let botTimeouts = [];
+
+  function updateBotOptionsVisibility() {
+    botDifficultyWrap.style.display = settings.mode === "bot" ? "block" : "none";
+  }
+
+  document.querySelectorAll(".opt").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const key = btn.dataset.setting;
+      const val = btn.dataset.value;
+      if (!key || !val) return;
+      settings[key] = val;
+      const row = btn.closest(".opt-row");
+      if (row) {
+        row.querySelectorAll(".opt").forEach(function (b) {
+          b.classList.remove("is-selected");
+        });
+      }
+      btn.classList.add("is-selected");
+      if (key === "mode") updateBotOptionsVisibility();
+    });
+  });
 
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
     }
     return a;
   }
 
   function clearBotTimeouts() {
-    botTimeouts.forEach(clearTimeout);
+    botTimeouts.forEach(function (id) { clearTimeout(id); });
     botTimeouts = [];
   }
 
   function showScreen(which) {
-    screenStart.classList.toggle("active", which === "start");
-    screenGame.classList.toggle("active", which === "game");
+    if (which === "game") {
+      screenStart.classList.remove("active");
+      screenGame.classList.add("active");
+    } else {
+      clearBotTimeouts();
+      stopTimer();
+      screenGame.classList.remove("active");
+      screenStart.classList.add("active");
+      overlay.classList.remove("active");
+    }
   }
 
-  document.querySelectorAll(".opt[data-setting]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = btn.getAttribute("data-setting");
-      const val = btn.getAttribute("data-value");
-      document.querySelectorAll(`.opt[data-setting="${key}"]`).forEach((b) => b.classList.remove("is-selected"));
-      btn.classList.add("is-selected");
-      settings[key] = val;
-      if (key === "ui") document.body.setAttribute("data-ui", val);
-      if (key === "mode") updateBotOptionsVisibility();
-    });
-  });
-
-  updateBotOptionsVisibility();
-
   function formatTime(ms) {
-    const s = Math.floor(ms / 1000);
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return m + ":" + (r < 10 ? "0" : "") + r;
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
   }
 
   function stopTimer() {
@@ -977,80 +1003,78 @@
 
   function startTimer() {
     stopTimer();
-    timerStart = performance.now();
+    timerStart = Date.now();
     timerDisplay.textContent = "0:00";
     timerInterval = setInterval(function () {
-      timerDisplay.textContent = formatTime(performance.now() - timerStart);
-    }, 200);
+      timerDisplay.textContent = formatTime(Date.now() - timerStart);
+    }, 250);
   }
 
   function updateHintButton() {
-    btnHint.disabled = hintsLeft <= 0 || lock;
-    btnHint.textContent = hintsLeft <= 0 ? "Dica (0)" : "Dica (" + hintsLeft + ")";
+    btnHint.textContent = "Dica (" + hintsRemaining + ")";
+    btnHint.disabled = hintsRemaining <= 0 || isLocked || currentTurn !== "you";
   }
 
   function updateTurnUI() {
-    if (mode !== "bot") return;
-    turnYou.classList.toggle("active", currentPlayer === "human");
-    turnBot.classList.toggle("active", currentPlayer === "bot");
+    if (settings.mode !== "bot") {
+      turnRow.classList.remove("visible");
+      return;
+    }
+    turnRow.classList.add("visible");
+    turnYou.classList.toggle("active", currentTurn === "you");
+    turnBot.classList.toggle("active", currentTurn === "bot");
   }
 
   function updateScoresUI() {
-    scoreYouEl.textContent = String(scores.human);
-    scoreBotEl.textContent = String(scores.bot);
+    scoreYouEl.textContent = String(scoreYou);
+    scoreBotEl.textContent = String(scoreBot);
   }
 
   function rememberSeen(index) {
-    const c = cards[index];
-    if (!c || c.matched) return;
-    botMemory.set(index, c.symbol);
-    neverSeen.delete(index);
+    if (index < 0 || index >= cards.length) return;
+    botMemory.set(index, cards[index].symbol);
   }
 
   function buildDeck(themeKey, pairCount) {
-    const syms = THEMES[themeKey] || THEMES.frutas;
-    const n = Math.min(pairCount, syms.length);
-    const pairSymbols = syms.slice(0, n);
+    const list = THEMES[themeKey] || THEMES.frutas;
+    const pool = shuffle(list);
+    const pairSymbols = pool.slice(0, pairCount);
     const deck = [];
-    pairSymbols.forEach(function (s) {
-      deck.push(s, s);
+    pairSymbols.forEach(function (s, pairId) {
+      deck.push({ id: pairId, symbol: s, isFlipped: false, isMatched: false });
+      deck.push({ id: pairId, symbol: s, isFlipped: false, isMatched: false });
     });
     return shuffle(deck);
   }
 
   function renderBoard() {
     boardEl.innerHTML = "";
-    boardEl.className = "board board--" + gridSize + (boardCompact ? " board--compact-rect" : "");
-    boardEl.style.gridTemplateColumns = "repeat(" + displayCols + ", 1fr)";
-    cards.forEach((c, i) => {
-      const el = document.createElement("div");
+    boardEl.className = "board board--" + gridSize;
+    cards.forEach(function (card, i) {
+      const el = document.createElement("button");
+      el.type = "button";
       el.className = "card";
-      el.setAttribute("role", "button");
-      el.tabIndex = 0;
-      el.dataset.index = String(i);
+      el.setAttribute("role", "gridcell");
       el.setAttribute("aria-label", "Carta " + (i + 1));
-      el.innerHTML =
-        '<span class="card-face card-back">?</span>' +
-        '<span class="card-face card-front">' + c.symbol + "</span>";
-      syncCardDom(el, i);
+      el.dataset.index = String(i);
+
+      const faceBack = document.createElement("span");
+      faceBack.className = "card-face card-back";
+      faceBack.setAttribute("aria-hidden", "true");
+      faceBack.textContent = "◈";
+
+      const faceFront = document.createElement("span");
+      faceFront.className = "card-face card-front";
+      faceFront.textContent = card.symbol;
+
+      el.appendChild(faceBack);
+      el.appendChild(faceFront);
+
       el.addEventListener("click", function () {
         onCardClick(i);
       });
-      el.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onCardClick(i);
-        }
-      });
       boardEl.appendChild(el);
     });
-    const totalSlots = displayCols * displayRows;
-    for (let s = cards.length; s < totalSlots; s++) {
-      const sp = document.createElement("div");
-      sp.className = "board-spacer";
-      sp.setAttribute("aria-hidden", "true");
-      boardEl.appendChild(sp);
-    }
   }
 
   function cardButton(i) {
@@ -1059,102 +1083,101 @@
 
   function syncCardDom(el, i) {
     const c = cards[i];
-    el.classList.toggle("is-flipped", c.flipped);
-    el.classList.toggle("is-matched", c.matched);
-    const disabled = c.matched || lock || (mode === "bot" && currentPlayer === "bot");
-    el.classList.toggle("is-disabled", disabled);
-    el.tabIndex = disabled ? -1 : 0;
-    el.setAttribute("aria-disabled", disabled ? "true" : "false");
+    el.classList.toggle("is-flipped", c.isFlipped);
+    el.classList.toggle("is-matched", c.isMatched);
+    el.classList.toggle("is-disabled", c.isMatched || c.isFlipped);
   }
 
   function refreshAllCards() {
-    cards.forEach((c, i) => {
-      const btn = cardButton(i);
-      if (btn) syncCardDom(btn, i);
+    const nodes = boardEl.querySelectorAll(".card");
+    nodes.forEach(function (node) {
+      const idx = parseInt(node.dataset.index, 10);
+      syncCardDom(node, idx);
     });
   }
 
   function onCardClick(index) {
-    if (lock) return;
-    if (mode === "bot" && currentPlayer !== "human") return;
+    if (isLocked) return;
+    if (settings.mode === "bot" && currentTurn !== "you") return;
     const c = cards[index];
-    if (!c || c.matched || c.flipped) return;
+    if (!c || c.isMatched || c.isFlipped) return;
 
-    c.flipped = true;
     rememberSeen(index);
-    picked.push(index);
-    const btn = cardButton(index);
-    if (btn) syncCardDom(btn, index);
-
-    if (picked.length < 2) return;
-
-    lock = true;
+    c.isFlipped = true;
+    flipped.push(index);
     refreshAllCards();
-    const [a, b] = picked;
-    const match = cards[a].symbol === cards[b].symbol;
 
-    setTimeout(() => {
-      if (match) {
-        cards[a].matched = true;
-        cards[b].matched = true;
-        cards[a].flipped = true;
-        cards[b].flipped = true;
-        botMemory.delete(a);
-        botMemory.delete(b);
-        if (mode === "bot") {
-          if (currentPlayer === "human") scores.human++;
-          else scores.bot++;
-          updateScoresUI();
-        }
-        picked = [];
-        lock = false;
-        refreshAllCards();
-        if (checkWin()) return;
-        if (mode === "bot" && currentPlayer === "bot") scheduleBotMove();
-      } else {
-        cards[a].flipped = false;
-        cards[b].flipped = false;
-        rememberSeen(a);
-        rememberSeen(b);
-        picked = [];
-        lock = false;
-        refreshAllCards();
-        if (mode === "bot") {
-          currentPlayer = currentPlayer === "human" ? "bot" : "human";
-          updateTurnUI();
-          if (currentPlayer === "bot") scheduleBotMove();
-        }
-      }
+    if (flipped.length === 2) {
+      isLocked = true;
       updateHintButton();
-    }, 650);
+      const i1 = flipped[0];
+      const i2 = flipped[1];
+      const m1 = cards[i1];
+      const m2 = cards[i2];
+      const match = m1.id === m2.id;
+
+      setTimeout(function () {
+        if (match) {
+          m1.isMatched = true;
+          m2.isMatched = true;
+          matchesFound++;
+          if (settings.mode === "bot") {
+            if (currentTurn === "you") scoreYou++;
+            else scoreBot++;
+            updateScoresUI();
+          }
+          flipped = [];
+          isLocked = false;
+          refreshAllCards();
+          updateHintButton();
+          checkWin();
+        } else {
+          m1.isFlipped = false;
+          m2.isFlipped = false;
+          flipped = [];
+          refreshAllCards();
+          if (settings.mode === "bot") {
+            currentTurn = currentTurn === "you" ? "bot" : "you";
+            updateTurnUI();
+          }
+          isLocked = false;
+          updateHintButton();
+          if (settings.mode === "bot" && currentTurn === "bot") {
+            scheduleBotMove();
+          }
+        }
+      }, 750);
+    }
   }
 
   function checkWin() {
-    if (!cards.every((c) => c.matched)) return false;
+    if (matchesFound < totalPairs) return;
     stopTimer();
-    lock = true;
-    refreshAllCards();
-    const elapsed = performance.now() - timerStart;
-    overlayTitle.textContent = "Parabéns!";
-    if (mode === "solo") {
-      overlayMsg.textContent = "Completou o jogo em " + formatTime(elapsed) + ".";
+    const elapsed = formatTime(Date.now() - timerStart);
+    if (settings.mode === "solo") {
+      overlayTitle.textContent = "Missão Concluída!";
+      overlayMsg.textContent = "Você encontrou todos os " + totalPairs + " pares em " + elapsed + "!";
     } else {
-      if (scores.human > scores.bot) {
-        overlayMsg.textContent = "Ganhaste! " + scores.human + " a " + scores.bot + " pares. Tempo: " + formatTime(elapsed) + ".";
-      } else if (scores.bot > scores.human) {
-        overlayTitle.textContent = "O bot ganhou";
-        overlayMsg.textContent = scores.bot + " a " + scores.human + " pares. Tempo: " + formatTime(elapsed) + ".";
+      if (scoreYou > scoreBot) {
+        overlayTitle.textContent = "Vitória do Jogador!";
+        overlayMsg.textContent = "Você venceu a IA por " + scoreYou + " a " + scoreBot + " (" + elapsed + ")!";
+      } else if (scoreBot > scoreYou) {
+        overlayTitle.textContent = "Vitória da IA!";
+        overlayMsg.textContent = "A IA venceu por " + scoreBot + " a " + scoreYou + " (" + elapsed + ")!";
       } else {
-        overlayTitle.textContent = "Empate!";
-        overlayMsg.textContent = scores.human + " pares cada. Tempo: " + formatTime(elapsed) + ".";
+        overlayTitle.textContent = "Empate Perfeito!";
+        overlayMsg.textContent = "Igualdade quântica: " + scoreYou + " a " + scoreBot + " (" + elapsed + ")!";
       }
     }
-    overlay.classList.add("open");
-    return true;
+    overlay.classList.add("active");
   }
 
   function unmatchedIndices() {
-    return cards.map((c, i) => (c.matched ? -1 : i)).filter((i) => i >= 0);
+    const res = [];
+    cards.forEach(function (c, i) {
+      if (!c.isMatched && !c.isFlipped) res.push(i);
+    });
+    return res;
   }
 
   function pickRandom(arr) {
@@ -1162,229 +1185,221 @@
   }
 
   function botFindKnownPair() {
-    const symMap = new Map();
-    for (const [idx, sym] of botMemory) {
-      if (cards[idx].matched) continue;
-      if (!symMap.has(sym)) symMap.set(sym, []);
-      symMap.get(sym).push(idx);
+    const symToIdx = new Map();
+    for (const [idx, sym] of botMemory.entries()) {
+      if (cards[idx].isMatched) continue;
+      if (!symToIdx.has(sym)) symToIdx.set(sym, []);
+      symToIdx.get(sym).push(idx);
     }
-    for (const [, idxs] of symMap) {
-      const u = idxs.filter((i) => !cards[i].matched);
-      if (u.length >= 2) {
-        const [i, j] = u.slice(0, 2);
-        if (i !== j) return [i, j];
-      }
+    for (const indices of symToIdx.values()) {
+      if (indices.length >= 2) return [indices[0], indices[1]];
     }
     return null;
   }
 
   function botDelaysMs() {
-    if (botDifficulty === "hard") return { d1: 260, d2: 380, d3: 520 };
-    if (botDifficulty === "easy") return { d1: 520, d2: 680, d3: 880 };
-    return { d1: 450, d2: 550, d3: 700 };
+    const d = settings.botDifficulty;
+    if (d === "easy") return { step1: 800, step2: 1000, resolve: 800 };
+    if (d === "hard") return { step1: 450, step2: 550, resolve: 600 };
+    return { step1: 650, step2: 750, resolve: 700 };
   }
 
   function scheduleBotMove() {
-    clearBotTimeouts();
-    lock = true;
-    refreshAllCards();
-    const d = botDelaysMs();
-    const t1 = setTimeout(() => botPlayStep1(), d.d1);
-    botTimeouts.push(t1);
+    if (currentTurn !== "bot" || matchesFound >= totalPairs) return;
+    isLocked = true;
+    updateHintButton();
+    const delays = botDelaysMs();
+    const t = setTimeout(function () {
+      botPlayStep1();
+    }, delays.step1);
+    botTimeouts.push(t);
   }
 
   function botPlayStep1() {
-    let pair = botFindKnownPair();
-    if (botDifficulty === "easy" && pair && Math.random() < 0.58) {
-      pair = null;
+    const pair = botFindKnownPair();
+    let first = -1;
+    const avail = unmatchedIndices();
+    if (avail.length === 0) {
+      isLocked = false;
+      return;
     }
-    let first;
-    if (pair) {
+    if (pair && Math.random() < (settings.botDifficulty === "easy" ? 0.35 : 0.88)) {
       first = pair[0];
     } else {
-      const unseen = unmatchedIndices().filter((i) => neverSeen.has(i));
-      const pool = unseen.length ? unseen : unmatchedIndices();
-      first = pickRandom(pool);
+      first = pickRandom(avail);
     }
-    const c = cards[first];
-    c.flipped = true;
     rememberSeen(first);
-    picked = [first];
+    cards[first].isFlipped = true;
+    flipped.push(first);
     refreshAllCards();
-    const d = botDelaysMs();
-    const t2 = setTimeout(() => botPlayStep2(), d.d2);
-    botTimeouts.push(t2);
+
+    const delays = botDelaysMs();
+    const t = setTimeout(function () {
+      botPlayStep2(first, pair);
+    }, delays.step2);
+    botTimeouts.push(t);
   }
 
-  function botPlayStep2() {
-    const first = picked[0];
-    const sym = cards[first].symbol;
-    const candidates = unmatchedIndices().filter((i) => i !== first && !cards[i].flipped);
-    let second = null;
-    const skipKnownMatch = botDifficulty === "easy" && Math.random() < 0.48;
-    if (!skipKnownMatch) {
-      for (const i of candidates) {
-        if (botMemory.get(i) === sym) {
-          second = i;
+  function botPlayStep2(first, pair) {
+    let second = -1;
+    const avail = unmatchedIndices().filter(function (i) { return i !== first; });
+    if (avail.length === 0) {
+      isLocked = false;
+      return;
+    }
+    if (pair && pair[0] === first && cards[pair[1]] && !cards[pair[1]].isMatched) {
+      second = pair[1];
+    } else {
+      const sym = cards[first].symbol;
+      let knownOther = -1;
+      for (const [idx, s] of botMemory.entries()) {
+        if (idx !== first && s === sym && !cards[idx].isMatched) {
+          knownOther = idx;
           break;
         }
       }
+      if (knownOther !== -1 && Math.random() < (settings.botDifficulty === "easy" ? 0.4 : 0.88)) {
+        second = knownOther;
+      } else {
+        second = pickRandom(avail);
+      }
     }
-    if (second == null) {
-      const unseen = candidates.filter((i) => neverSeen.has(i));
-      const pool = unseen.length ? unseen : candidates;
-      second = pickRandom(pool);
-    }
-    cards[second].flipped = true;
     rememberSeen(second);
-    picked.push(second);
+    cards[second].isFlipped = true;
+    flipped.push(second);
     refreshAllCards();
-    const d = botDelaysMs();
-    const t3 = setTimeout(() => botResolveMatch(), d.d3);
-    botTimeouts.push(t3);
+
+    const delays = botDelaysMs();
+    const t = setTimeout(function () {
+      botResolveMatch();
+    }, delays.resolve);
+    botTimeouts.push(t);
   }
 
   function botResolveMatch() {
-    const [a, b] = picked;
-    const match = cards[a].symbol === cards[b].symbol;
-    if (match) {
-      cards[a].matched = true;
-      cards[b].matched = true;
-      botMemory.delete(a);
-      botMemory.delete(b);
-      scores.bot++;
-      updateScoresUI();
-    } else {
-      cards[a].flipped = false;
-      cards[b].flipped = false;
-      rememberSeen(a);
-      rememberSeen(b);
-      currentPlayer = "human";
-      updateTurnUI();
+    if (flipped.length < 2) {
+      isLocked = false;
+      return;
     }
-    picked = [];
-    lock = false;
-    refreshAllCards();
-    updateHintButton();
-    if (checkWin()) return;
-    if (match && currentPlayer === "bot") {
-      scheduleBotMove();
+    const i1 = flipped[0];
+    const i2 = flipped[1];
+    const m1 = cards[i1];
+    const m2 = cards[i2];
+    const match = m1.id === m2.id;
+
+    if (match) {
+      m1.isMatched = true;
+      m2.isMatched = true;
+      matchesFound++;
+      scoreBot++;
+      updateScoresUI();
+      flipped = [];
+      refreshAllCards();
+      checkWin();
+      if (matchesFound < totalPairs) {
+        scheduleBotMove();
+      } else {
+        isLocked = false;
+      }
+    } else {
+      m1.isFlipped = false;
+      m2.isFlipped = false;
+      flipped = [];
+      refreshAllCards();
+      currentTurn = "you";
+      updateTurnUI();
+      isLocked = false;
+      updateHintButton();
     }
   }
 
   function runHint() {
-    if (hintsLeft <= 0 || lock) return;
-    const unmatched = unmatchedIndices();
-    const symFirst = new Map();
-    let pairIdx = null;
-    for (const i of unmatched) {
-      const s = cards[i].symbol;
-      if (symFirst.has(s)) {
-        pairIdx = [symFirst.get(s), i];
+    if (hintsRemaining <= 0 || isLocked || currentTurn !== "you") return;
+    const avail = unmatchedIndices();
+    if (avail.length < 2) return;
+    const byId = new Map();
+    avail.forEach(function (i) {
+      const id = cards[i].id;
+      if (!byId.has(id)) byId.set(id, []);
+      byId.get(id).push(i);
+    });
+    let pair = null;
+    for (const list of byId.values()) {
+      if (list.length >= 2) {
+        pair = [list[0], list[1]];
         break;
       }
-      symFirst.set(s, i);
     }
-    if (!pairIdx) return;
-    hintsLeft--;
+    if (!pair) return;
+    hintsRemaining--;
     updateHintButton();
-    lock = true;
-    refreshAllCards();
-    const [i, j] = pairIdx;
-    const bi = cardButton(i);
-    const bj = cardButton(j);
-    if (bi) {
-      bi.classList.add("is-hint");
-      bi.classList.add("is-flipped");
-    }
-    if (bj) {
-      bj.classList.add("is-hint");
-      bj.classList.add("is-flipped");
-    }
-    setTimeout(() => {
-      if (bi) {
-        bi.classList.remove("is-hint");
-        if (!cards[i].matched) bi.classList.toggle("is-flipped", cards[i].flipped);
-      }
-      if (bj) {
-        bj.classList.remove("is-hint");
-        if (!cards[j].matched) bj.classList.toggle("is-flipped", cards[j].flipped);
-      }
-      lock = false;
-      refreshAllCards();
-      updateHintButton();
-    }, 1100);
+    const b1 = cardButton(pair[0]);
+    const b2 = cardButton(pair[1]);
+    if (b1) b1.classList.add("is-hint");
+    if (b2) b2.classList.add("is-hint");
+    setTimeout(function () {
+      if (b1) b1.classList.remove("is-hint");
+      if (b2) b2.classList.remove("is-hint");
+    }, 1200);
   }
 
   function startGame() {
-    mode = settings.mode;
-    botDifficulty = settings.mode === "bot" ? settings.botDifficulty || "medium" : "medium";
-    document.body.setAttribute("data-ui", settings.ui);
-    const g = parseInt(settings.grid, 10);
-    gridSize = g === 6 || g === 8 ? g : 4;
-    hintsLeft = 2;
-    picked = [];
-    lock = false;
-    scores = { human: 0, bot: 0 };
-    currentPlayer = "human";
-    botMemory = new Map();
-    neverSeen = new Set();
     clearBotTimeouts();
+    gridSize = parseInt(settings.grid, 10) || 4;
+    totalPairs = (gridSize * gridSize) / 2;
+    matchesFound = 0;
+    hintsRemaining = 2;
+    scoreYou = 0;
+    scoreBot = 0;
+    currentTurn = "you";
+    botMemory.clear();
+    flipped = [];
+    isLocked = false;
 
-    boardCompact = window.innerWidth <= COMPACT_SCREEN_MAX && (gridSize === 6 || gridSize === 8);
-    let pairCount;
-    if (boardCompact && gridSize === 6) {
-      displayCols = 5;
-      displayRows = 7;
-      pairCount = 17;
-    } else if (boardCompact && gridSize === 8) {
-      displayCols = 7;
-      displayRows = 9;
-      pairCount = 31;
-    } else {
-      displayCols = gridSize;
-      displayRows = gridSize;
-      pairCount = (gridSize * gridSize) / 2;
-    }
-
-    const deck = buildDeck(settings.theme, pairCount);
-    cards = deck.map((symbol) => ({
-      symbol,
-      matched: false,
-      flipped: false
-    }));
-    for (let i = 0; i < cards.length; i++) neverSeen.add(i);
-
-    turnRow.classList.toggle("visible", mode === "bot");
+    cards = buildDeck(settings.theme, totalPairs);
+    renderBoard();
     updateScoresUI();
     updateTurnUI();
     updateHintButton();
-
-    renderBoard();
     showScreen("game");
-    overlay.classList.remove("open");
     startTimer();
   }
 
-  function goBack() {
-    stopTimer();
-    clearBotTimeouts();
-    lock = false;
-    picked = [];
-    cards = [];
-    boardEl.innerHTML = "";
-    showScreen("start");
-    overlay.classList.remove("open");
-  }
-
   btnStart.addEventListener("click", startGame);
-  btnBack.addEventListener("click", goBack);
+  btnBack.addEventListener("click", function () { showScreen("start"); });
   btnHint.addEventListener("click", runHint);
-  overlayAgain.addEventListener("click", () => {
-    overlay.classList.remove("open");
-    showScreen("start");
+  overlayAgain.addEventListener("click", function () {
+    overlay.classList.remove("active");
+    startGame();
+  });
+
+  // ── Sistema de Tema Cyber ──────────────────────────────────────────────────────
+  const savedTheme = localStorage.getItem("webjogos_memoria_theme") || "cyan";
+  const pop = document.getElementById("themePop");
+  function applyTheme(id) {
+    document.documentElement.setAttribute("data-theme", id);
+    pop.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.theme === id);
+    });
+  }
+  applyTheme(savedTheme);
+
+  document.getElementById("themeLaunch").onclick = function (e) {
+    e.stopPropagation();
+    pop.classList.toggle("open");
+  };
+  pop.querySelectorAll("button").forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      localStorage.setItem("webjogos_memoria_theme", b.dataset.theme);
+      applyTheme(b.dataset.theme);
+      pop.classList.remove("open");
+    };
+  });
+  document.addEventListener("click", function () {
+    pop.classList.remove("open");
   });
 })();
-  </script>
+</script>
 </body>
 </html>

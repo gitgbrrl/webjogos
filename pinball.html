@@ -363,7 +363,7 @@
 <script>
 (() => {
   const W = 500, H = 900, TAU = Math.PI * 2;
-  const GRAV = 1450, MAX_V = 2300;
+  const GRAV = 2200, MAX_V = 2400;
   const KEY = 'webjogos_pinball_v1';
 
   const pf = document.getElementById('pf');
@@ -526,7 +526,7 @@
     walls = []; posts = []; bumpers = []; drops = []; standups = []; slings = [];
     outlineShape = null;
     const mx = (x) => 460 - x;
-    const rail = { r: 3, e: 0.42, fric: 0.08, kind: 'rail' };
+    const rail = { r: 3, e: 0.46, fric: 0.06, kind: 'rail' };
     layout = {
       shootX: 448, shootMinX: 430, dividerX: 422, drainY: 868,
       scoopX: 230, scoopY: 512, ejectX: 230, ejectY: 454,
@@ -537,8 +537,8 @@
     const arcR = arcPoints(422, 222, 52, -Math.PI / 2, 0, 12);
     outline = [[36, 880], [36, 252], ...arcL.slice(1), ...arcR, [474, 880]];
     addChain(walls, [[36, 880], [36, 252], ...arcL.slice(1)], { e: 0.4, fric: 0.14, kind: 'rail', r: 0 });
-    addChain(walls, [[118, 170], [422, 170]], { e: 0.16, fric: 0.02, kind: 'steel', r: 2 });
-    addChain(walls, arcR, { e: 0.1, fric: 0.02, kind: 'steel', r: 2 });
+    addChain(walls, [[118, 170], [422, 170]], { e: 0.34, fric: 0.02, kind: 'steel', r: 2 });
+    addChain(walls, arcR, { e: 0.3, fric: 0.02, kind: 'steel', r: 2 });
     addChain(walls, [[474, 222], [474, 880], [422, 880]], rail);
     addChain(walls, [[422, 880], [422, 256]], rail);
     walls.push({ x1: 422, y1: 256, x2: 396, y2: 196, r: 3, e: 0.12, fric: 0.02, passX: -1, passY: 0, kind: 'steel', cool: 0 });
@@ -549,9 +549,9 @@
     addChain(walls, [[388, 856], [388, 792]], rail);
 
     function addSling(a, b, c, id) {
-      walls.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], r: 5, e: 0.32, fric: 0.05, kick: 440, id, kind: 'rubber', cool: 0 });
+      walls.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], r: 5, e: 0.4, fric: 0.04, kick: 820, id, kind: 'rubber', cool: 0 });
       addChain(walls, [b, c, a], { r: 2, e: 0.22, fric: 0.18, kind: 'wall' });
-      for (const p of [a, b, c]) posts.push({ x: p[0], y: p[1], r: 6, e: 0.55, fric: 0.05 });
+      for (const p of [a, b, c]) posts.push({ x: p[0], y: p[1], r: 6, e: 0.72, fric: 0.04 });
       slings.push({ a, b, c });
     }
     const slingL = [[176, 602], [204, 714], [164, 714]];
@@ -574,25 +574,25 @@
     }
     for (const x of laneDiv) {
       addChain(walls, [[x, 224], [x, 286]], rail);
-      posts.push({ x, y: 224, r: 6, e: 0.55, fric: 0.05 });
+      posts.push({ x, y: 224, r: 6, e: 0.78, fric: 0.04 });
     }
 
     addChain(walls, [[202, 488], [202, 536], [258, 536], [258, 488]], { r: 3, e: 0.12, fric: 0.4, kind: 'rail' });
 
     posts.push(
-      { x: 102, y: 300, r: 7, e: 0.55, fric: 0.05 },
-      { x: 358, y: 300, r: 7, e: 0.55, fric: 0.05 },
-      { x: 102, y: 500, r: 7, e: 0.55, fric: 0.05 },
-      { x: 358, y: 500, r: 7, e: 0.55, fric: 0.05 },
-      { x: 72, y: 792, r: 6, e: 0.45, fric: 0.05 },
-      { x: 388, y: 792, r: 6, e: 0.45, fric: 0.05 },
-      { x: 422, y: 256, r: 6, e: 0.35, fric: 0.05 },
-      { x: 396, y: 196, r: 6, e: 0.35, fric: 0.05 }
+      { x: 102, y: 300, r: 7, e: 0.78, fric: 0.04 },
+      { x: 358, y: 300, r: 7, e: 0.78, fric: 0.04 },
+      { x: 102, y: 500, r: 7, e: 0.78, fric: 0.04 },
+      { x: 358, y: 500, r: 7, e: 0.78, fric: 0.04 },
+      { x: 72, y: 792, r: 6, e: 0.62, fric: 0.05 },
+      { x: 388, y: 792, r: 6, e: 0.62, fric: 0.05 },
+      { x: 422, y: 256, r: 6, e: 0.5, fric: 0.04 },
+      { x: 396, y: 196, r: 6, e: 0.5, fric: 0.04 }
     );
 
     const cols = ['#e23b3b', '#f2c14e', '#3aa0ef'];
     [[230, 312], [193, 376], [267, 376]].forEach((p, i) => {
-      bumpers.push({ x: p[0], y: p[1], r: 20, e: 0.05, fric: 0.02, kick: 560, cool: 0, anim: 0, color: cols[i], id: 'b' + i, kind: 'bumper' });
+      bumpers.push({ x: p[0], y: p[1], r: 20, e: 0.08, fric: 0.02, kick: 1080, cool: 0, anim: 0, color: cols[i], id: 'b' + i, kind: 'bumper' });
     });
 
     for (let i = 0; i < 3; i++) drops.push({ x: 185 + i * 32, y: 414, w: 26, h: 15, up: true, i });
@@ -603,8 +603,8 @@
 
     const restL = 0.50, upL = -0.16;
     flippers = [
-      { side: 'L', x: 140, y: 800, len: 88, thick: 8, rest: restL, up: upL, angle: restL, prev: restL, omega: 0, upSpd: 34, retSpd: 7, held: false },
-      { side: 'R', x: 320, y: 800, len: 88, thick: 8, rest: Math.PI - restL, up: Math.PI - upL, angle: Math.PI - restL, prev: Math.PI - restL, omega: 0, upSpd: 34, retSpd: 7, held: false }
+      { side: 'L', x: 140, y: 800, len: 88, thick: 8, rest: restL, up: upL, angle: restL, prev: restL, omega: 0, upSpd: 24, retSpd: 11, held: false },
+      { side: 'R', x: 320, y: 800, len: 88, thick: 8, rest: Math.PI - restL, up: Math.PI - upL, angle: Math.PI - restL, prev: Math.PI - restL, omega: 0, upSpd: 24, retSpd: 11, held: false }
     ];
 
     triggers = [
@@ -840,7 +840,8 @@
     const rvx = ball.vx - svx, rvy = ball.vy - svy;
     const vn = rvx * nx + rvy * ny;
     if (vn < 0) {
-      const e = s.e ?? 0.4;
+      let e = s.e ?? 0.4;
+      if (-vn < 90) e *= Math.max(0.18, -vn / 90);
       ball.vx -= (1 + e) * vn * nx;
       ball.vy -= (1 + e) * vn * ny;
       const fr = s.fric ?? 0.15;
@@ -867,9 +868,13 @@
     ball.y += ny * (rad - dist);
     const vn = ball.vx * nx + ball.vy * ny;
     if (vn < 0) {
-      const e = c.e ?? 0.5;
+      let e = c.e ?? 0.5;
+      if (-vn < 90) e *= Math.max(0.2, -vn / 90);
+      const tx = ball.vx - vn * nx, ty = ball.vy - vn * ny;
       ball.vx -= (1 + e) * vn * nx;
       ball.vy -= (1 + e) * vn * ny;
+      const fr = c.fric ?? 0;
+      if (fr) { ball.vx -= tx * fr; ball.vy -= ty * fr; }
       if (c.kick && c.cool <= 0) {
         ball.vx += nx * c.kick;
         ball.vy += ny * c.kick;
@@ -909,37 +914,36 @@
     return inside;
   }
   function flipSeg(f, a) {
+    const moving = Math.abs(f.omega) > 1.4;
     return {
       x1: f.x, y1: f.y,
       x2: f.x + Math.cos(a) * f.len,
       y2: f.y + Math.sin(a) * f.len,
-      r: f.thick, e: 0.16, fric: 0.5, cool: 0
+      r: f.thick + (moving ? 1.5 : 0),
+      e: moving ? 0.52 : 0.06,
+      fric: moving ? 0.08 : 0.78,
+      cool: 0
     };
   }
   function collideFlipper(ball, f, sweep) {
     const a0 = sweep ? f.prev : f.angle;
     const a1 = f.angle;
-    const steps = sweep ? 2 : 1;
-    let hit = null;
+    const span = Math.abs(a1 - a0);
+    const steps = sweep ? Math.min(4, Math.max(1, Math.ceil(span / 0.08))) : 1;
+    const bat = (cx, cy) => ({
+      x: -(cy - f.y) * f.omega,
+      y: (cx - f.x) * f.omega
+    });
     for (let i = 1; i <= steps; i++) {
       const a = a0 + (a1 - a0) * (i / steps);
-      const seg = flipSeg(f, a);
-      const r = collideSegment(ball, seg, (cx, cy) => ({
-        x: -(cy - f.y) * f.omega,
-        y: (cx - f.x) * f.omega
-      }));
-      if (r) hit = r;
+      collideSegment(ball, flipSeg(f, a), bat);
     }
-    collideCircle(ball, { x: f.x, y: f.y, r: f.thick + 3, e: 0.18, fric: 0.45 });
-    const rising = (f.up - f.rest) * f.omega > 0;
-    if (hit && rising && f.held && !ball._boosted) {
-      ball._boosted = true;
-      const boost = 240 + hit.t * 460;
-      const dir = f.side === 'L' ? 1 : -1;
-      ball.vy -= boost;
-      ball.vx += dir * boost * 0.3;
-      AudioBus.flip();
-    }
+    const moving = Math.abs(f.omega) > 1.4;
+    collideCircle(ball, {
+      x: f.x, y: f.y, r: f.thick + 3,
+      e: moving ? 0.35 : 0.08,
+      fric: moving ? 0.1 : 0.7
+    });
   }
   function collideStatic(ball) {
     for (let k = 0; k < 2; k++) {
@@ -1416,8 +1420,9 @@
       const speed = held ? f.upSpd : f.retSpd;
       const diff = target - f.angle;
       const max = speed * dt;
-      if (Math.abs(diff) <= max) { f.angle = target; f.omega = 0; }
-      else { f.omega = Math.sign(diff) * speed; f.angle += f.omega * dt; }
+      const moved = Math.abs(diff) <= max ? diff : Math.sign(diff) * max;
+      f.angle += moved;
+      f.omega = dt > 0 ? moved / dt : 0;
     }
   }
   function physics(dt) {
@@ -1439,7 +1444,7 @@
         collideFlipper(b, flippers[1], true);
       }
       const sp0 = hypot(b.vx, b.vy);
-      const sub = Math.min(3, Math.max(1, Math.ceil(sp0 * dt / 12)));
+      const sub = Math.min(4, Math.max(1, Math.ceil(sp0 * dt / 8)));
       const h = dt / sub;
       for (let i = 0; i < sub; i++) {
         b.vy += GRAV * h;
@@ -1455,9 +1460,9 @@
         capSpeed(b);
       }
       capSpeed(b);
-      if (b.x < 48) b.x = 48;
-      if (b.x > 460) b.x = 460;
-      if (b.y < 164) { b.y = 176; if (b.vy < 0) b.vy *= -0.3; }
+      if (b.x < 24) { b.x = 24; if (b.vx < 0) b.vx *= -0.4; }
+      if (b.x > 486) { b.x = 486; if (b.vx > 0) b.vx *= -0.4; }
+      if (b.y < 156) { b.y = 156; if (b.vy < 0) b.vy *= -0.42; }
       checkSensors(b);
       const slow = hypot(b.vx, b.vy) < 18 && b.x < layout.dividerX && b.y < 790 && !shouldPin(b);
       const cradled = (G.holdL || G.holdR) && b.y > 740;
@@ -2091,10 +2096,6 @@
     G.holdR = holds.keyR || ptrR;
     if (lastFlipL !== G.holdL) { lastFlipL = G.holdL; flipL.classList.toggle('down', G.holdL); }
     if (lastFlipR !== G.holdR) { lastFlipR = G.holdR; flipR.classList.toggle('down', G.holdR); }
-    if (flippers.length && !G.tilted && G.mode !== 'pause' && !help.classList.contains('show')) {
-      if (G.holdL) flippers[0].angle = flippers[0].up;
-      if (G.holdR) flippers[1].angle = flippers[1].up;
-    }
   }
   window.addEventListener('keydown', (e) => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();

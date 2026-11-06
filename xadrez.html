@@ -2,145 +2,1874 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xadrez — Web Jogos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Xadrez Clássico — Tabuleiro Real & IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
   <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #f4f4f5; -webkit-font-smoothing: antialiased; }
-    ::selection { background: rgba(139, 92, 246, 0.3); color: #fff; }
-    .page { min-height: 100vh; }
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; }
-    @media (min-width: 1024px) { .wrap { padding: 2rem 1rem; } }
-    .header { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem; align-items: stretch; }
-    @media (min-width: 1024px) { .header { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 2rem; } }
-    .brand { display: flex; align-items: center; gap: 0.75rem; }
-    .brand-icon { width: 2.5rem; height: 2.5rem; border-radius: 1rem; display: grid; place-items: center; background: linear-gradient(135deg, #8b5cf6, #4f46e5); box-shadow: 0 10px 25px rgba(49, 46, 129, 0.3); font-size: 1.25rem; }
-    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.025em; }
-    .brand p { margin: 0.15rem 0 0; font-size: 0.75rem; color: #a1a1aa; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-    .btn { border: none; cursor: pointer; border-radius: 0.75rem; background: #27272a; color: inherit; padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 500; transition: background 0.15s; }
-    .btn:hover:not(:disabled) { background: #3f3f46; }
-    .btn:active:not(:disabled) { background: #52525b; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .pill { display: flex; align-items: center; gap: 0.5rem; border-radius: 0.75rem; background: #18181b; padding: 0.5rem 0.75rem; margin-left: 0.25rem; }
-    .pill label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; cursor: pointer; }
-    .pill .sep { width: 1px; height: 1.5rem; background: #3f3f46; }
-    .pill .muted { font-size: 0.75rem; color: #a1a1aa; }
-    .chk { width: 1rem; height: 1rem; accent-color: #8b5cf6; }
-    .main { display: grid; gap: 1.5rem; }
-    @media (min-width: 1024px) { .main { grid-template-columns: 1fr 360px; } }
-    @media (min-width: 1280px) { .main { grid-template-columns: 1fr 420px; } }
-    .board-wrap { position: relative; }
-    .board-outer { position: relative; aspect-ratio: 1; width: 100%; overflow: hidden; border-radius: 28px; background: #1a1c22; padding: 1rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); box-shadow: 0 25px 50px rgba(0,0,0,0.5); outline: 1px solid rgba(255,255,255,0.05);
-      background-image: radial-gradient(1200px 600px at 20% -10%, rgba(124,58,237,0.10), transparent), radial-gradient(1000px 500px at 110% 110%, rgba(79,70,229,0.10), transparent); }
-    .board-inner { position: relative; height: 100%; width: 100%; border-radius: 20px; background: #2b2d36; padding: 10px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.4); outline: 1px solid rgba(255,255,255,0.1); }
-    .board-grid { display: grid; height: 100%; width: 100%; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 6px; }
-    .sq { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: none; cursor: pointer; padding: 0; transition: filter 0.15s, transform 0.1s; font: inherit; color: inherit; }
-    .sq-dark { background: #23252e; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -1px 0 rgba(0,0,0,0.35); }
-    .sq-light { background: #2f3140; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -1px 0 rgba(0,0,0,0.25); }
-    .sq:hover:not(:disabled) { filter: brightness(1.1); }
-    .sq-sel { box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.85), 0 0 0 4px #2b2d36; z-index: 1; }
-    .sq-check { animation: pulse-check 1.5s ease-in-out infinite; box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.8); }
-    .sq-flash { animation: flash 0.3s ease; }
-    @keyframes pulse-check { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
-    @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(167,139,250,0); } 40% { box-shadow: 0 0 0 6px rgba(167,139,250,0.25); } 100% { box-shadow: 0 0 0 0 rgba(167,139,250,0); } }
-    .coord-rank { pointer-events: none; position: absolute; left: 4px; top: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; color: rgba(255,255,255,0.3); }
-    .coord-file { pointer-events: none; position: absolute; right: 4px; bottom: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; color: rgba(255,255,255,0.3); }
-    .last-from { position: absolute; inset: 0; border-radius: 14px; background: rgba(251, 191, 36, 0.1); pointer-events: none; }
-    .last-to { position: absolute; inset: 0; border-radius: 14px; background: rgba(52, 211, 153, 0.1); pointer-events: none; }
-    .piece-wrap { position: relative; z-index: 2; user-select: none; font-size: 34px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)); transition: transform 0.1s; }
-    .sq:active .piece-wrap { transform: scale(0.98); }
-    .piece-wrap.scale { transform: scale(1.05); }
-    .piece-w { color: #f4f4f5; }
-    .piece-b { color: #e4e4e7; }
-    .hint-wrap { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 3; }
-    .hint-cap { width: 70%; height: 70%; border-radius: 50%; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.85); }
-    .hint-empty { width: 14px; height: 14px; border-radius: 50%; background: rgba(52, 211, 153, 0.9); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15); }
-    .sel-glow { pointer-events: none; position: absolute; inset: 0; border-radius: 14px; background: rgba(139, 92, 246, 0.1); box-shadow: inset 0 0 0 2px rgba(167, 139, 250, 0.3); z-index: 1; }
-    .files-row { pointer-events: none; position: absolute; bottom: -4px; left: 10px; right: 10px; display: flex; justify-content: space-between; padding: 0 8px; font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.2); }
-    .game-status { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-radius: 9999px; background: rgba(22, 24, 30, 0.95); padding: 0.45rem 0.9rem; font-size: 0.8125rem; outline: 1px solid rgba(255,255,255,0.08); margin-bottom: 0.75rem; width: fit-content; max-width: 100%; }
-    .game-status .thinking { margin-left: 0; }
-    a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-    .dot-w { width: 8px; height: 8px; border-radius: 50%; background: #e4e4e7; }
-    .dot-b { width: 8px; height: 8px; border-radius: 50%; background: #27272a; outline: 1px solid rgba(255,255,255,0.2); }
-    .thinking { margin-left: 0.35rem; animation: pulse-check 1s ease-in-out infinite; font-size: 10px; letter-spacing: 0.06em; color: #c4b5fd; }
-    .status-overlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 10; border-radius: 1rem; background: rgba(15, 17, 21, 0.92); padding: 0.75rem 1.25rem; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5); outline: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(8px); }
-    .status-overlay p { margin: 0; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.025em; }
-    .status-overlay .sub { margin-top: 0.125rem; font-size: 0.75rem; color: #a1a1aa; font-weight: 400; }
-    .promo-overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,0.6); backdrop-filter: blur(6px); }
-    .promo-box { width: 300px; border-radius: 1rem; background: #1f212b; padding: 1rem; box-shadow: 0 25px 50px rgba(0,0,0,0.5); outline: 1px solid rgba(255,255,255,0.1); }
-    .promo-box p { margin: 0 0 0.75rem; text-align: center; font-size: 0.875rem; color: #d4d4d8; }
-    .promo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
-    .promo-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; border: none; cursor: pointer; border-radius: 0.75rem; background: #262936; padding: 0.75rem; outline: 1px solid rgba(255,255,255,0.05); color: inherit; transition: background 0.15s; }
-    .promo-btn:hover { background: #2e3242; outline-color: rgba(255,255,255,0.1); }
-    .promo-btn span:first-child { font-size: 1.875rem; }
-    .promo-btn span:last-child { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #a1a1aa; }
-    .promo-btn:hover span:last-child { color: #e4e4e7; }
-    .mat-bar { margin-top: 0.75rem; display: flex; align-items: center; gap: 0.75rem; border-radius: 1rem; background: #16181e; padding: 0.75rem; outline: 1px solid rgba(255,255,255,0.05); flex-wrap: wrap; }
-    .mat-box { display: flex; min-width: 84px; align-items: center; gap: 0.5rem; border-radius: 0.75rem; background: #1e2029; padding: 0.5rem 0.75rem; outline: 1px solid rgba(255,255,255,0.05); }
-    .mat-box .lbl { font-size: 0.75rem; color: #a1a1aa; }
-    .mat-val { margin-left: auto; font-size: 0.875rem; font-weight: 600; }
-    .mat-sep { width: 1px; height: 2rem; background: rgba(255,255,255,0.1); }
-    .mat-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: #a1a1aa; flex-wrap: wrap; }
-    .tag { border-radius: 0.5rem; background: #1e2029; padding: 0.25rem 0.5rem; outline: 1px solid rgba(255,255,255,0.05); }
-    .tag-check { background: rgba(244, 63, 94, 0.1); color: #fda4af; outline-color: rgba(244, 63, 94, 0.2); }
-    .diff-pos { color: #34d399; }
-    .diff-neg { color: #fb7185; }
-    .diff-zero { color: #71717a; }
-    aside { display: flex; flex-direction: column; gap: 1rem; }
-    .card { border-radius: 28px; background: #14161c; padding: 1rem; box-shadow: 0 25px 50px rgba(0,0,0,0.4); outline: 1px solid rgba(255,255,255,0.05); }
-    .card h2 { margin: 0 0 0.75rem; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.025em; color: #e4e4e7; }
-    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
-    .card-head h2 { margin: 0; }
-    .badge { border-radius: 9999px; background: #1e2029; padding: 0.125rem 0.5rem; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #a1a1aa; outline: 1px solid rgba(255,255,255,0.05); }
-    .hist-scroll { max-height: 360px; overflow: auto; border-radius: 1rem; background: #101218; padding: 0.75rem; outline: 1px solid rgba(255,255,255,0.05); }
-    .hist-empty { padding: 1.5rem 0.25rem; text-align: center; font-size: 0.875rem; color: #71717a; margin: 0; }
-    .hist-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0.25rem 0.75rem; font-family: ui-monospace, monospace; font-size: 13px; list-style: none; margin: 0; padding: 0; }
-    .hist-grid .num { text-align: right; font-size: 0.75rem; color: #71717a; }
-    .hist-grid .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e4e4e7; }
-    .hist-grid .b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d4d4d8; }
-    .hist-grid .hi { color: #c4b5fd; }
-    .cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .cap-box { border-radius: 1rem; background: #101218; padding: 0.75rem; outline: 1px solid rgba(255,255,255,0.05); }
-    .cap-box .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
-    .cap-box .row span:first-child { font-size: 0.75rem; font-weight: 500; color: #a1a1aa; }
-    .cap-box .row span:last-child { font-size: 11px; font-weight: 600; color: #71717a; }
-    .cap-pieces { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-    .cap-piece { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius: 0.5rem; background: #1a1d26; font-size: 1.25rem; outline: 1px solid rgba(255,255,255,0.05); }
-    .cap-dash { font-size: 0.875rem; color: #52525b; }
-    .tips { margin: 0; padding: 0; list-style: none; }
-    .tips li { display: flex; gap: 0.5rem; font-size: 0.875rem; color: #a1a1aa; margin-bottom: 0.5rem; }
-    .tips li:last-child { margin-bottom: 0; }
-    .bullet { margin-top: 0.35rem; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
-    footer { margin-top: 2rem; text-align: center; font-size: 0.75rem; color: #52525b; }
+    /* ==========================================================================
+       DESIGN SYSTEM - TABULEIRO REAL CLÁSSICO DE XADREZ
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root,
+    body[data-theme="navy"] {
+      /* TEMA PRINCIPAL: AZUL REAL (Campeonato Internacional & Safira) */
+      --bg-ambient: radial-gradient(circle at 50% 15%, #152438 0%, #0d1726 45%, #070d16 100%);
+      --card-bg: #121d2d;
+      --card-inner: #0b131e;
+      --card-border: #1f334d;
+      --text-main: #f0f6fc;
+      --text-muted: #8fa7c4;
+      --accent-gold: #4ea8de;
+      --accent-gold-glow: rgba(78, 168, 222, 0.4);
+      --wood-frame: #162438;
+      --wood-frame-edge: #091019;
+      --wood-frame-bevel: #273e5c;
+      --sq-light: #e8eef5;
+      --sq-dark: #466e94;
+      --coord-light: #466e94;
+      --coord-dark: #e8eef5;
+      --last-move-light: rgba(147, 197, 253, 0.7);
+      --last-move-dark: rgba(26, 82, 146, 0.75);
+      --sel-light: rgba(186, 224, 255, 0.9);
+      --sel-dark: rgba(35, 115, 210, 0.9);
+      --hint-dot: rgba(15, 35, 55, 0.45);
+      --hint-ring: rgba(235, 75, 75, 0.8);
+      --piece-w-body: #ffffff;
+      --piece-w-stroke: #142232;
+      --piece-w-detail: #607d9e;
+      --piece-b-body: #192434;
+      --piece-b-stroke: #0a1017;
+      --piece-b-detail: #48617d;
+      --btn-grad-start: #1b2c42;
+      --btn-grad-end: #101b2a;
+      --btn-border: #2b4261;
+      --btn-hover-border: #4ea8de;
+    }
+
+    /* TEMA 2: MADEIRA NOBRE (Nogueira & Bordo com moldura de mogno) */
+    body[data-theme="wood"] {
+      --bg-ambient: radial-gradient(circle at 50% 15%, #2a1f18 0%, #1c140f 45%, #100b08 100%);
+      --card-bg: #221812;
+      --card-inner: #19120e;
+      --card-border: #423023;
+      --text-main: #f5eedb;
+      --text-muted: #b8a690;
+      --accent-gold: #d4af37;
+      --accent-gold-glow: rgba(212, 175, 55, 0.35);
+      --wood-frame: #3d2617;
+      --wood-frame-edge: #23140a;
+      --wood-frame-bevel: #5c3c25;
+      --sq-light: #f0d9b5;
+      --sq-dark: #b58863;
+      --coord-light: #b58863;
+      --coord-dark: #f0d9b5;
+      --last-move-light: rgba(205, 210, 106, 0.65);
+      --last-move-dark: rgba(170, 162, 58, 0.65);
+      --sel-light: rgba(186, 202, 68, 0.85);
+      --sel-dark: rgba(150, 170, 45, 0.85);
+      --hint-dot: rgba(50, 40, 30, 0.35);
+      --hint-ring: rgba(190, 60, 40, 0.7);
+      --piece-w-body: #fbf9f4;
+      --piece-w-stroke: #2b2118;
+      --piece-w-detail: #876d54;
+      --piece-b-body: #2b2018;
+      --piece-b-stroke: #120c08;
+      --piece-b-detail: #5e4735;
+      --btn-grad-start: #38271c;
+      --btn-grad-end: #281a12;
+      --btn-border: #563c2c;
+      --btn-hover-border: #d4af37;
+    }
+
+    /* TEMA 3: TORNEIO VERDE FIDE (Clássico de Campeonato) */
+    body[data-theme="tournament"] {
+      --bg-ambient: radial-gradient(circle at 50% 15%, #1e2820 0%, #131b14 45%, #0b110c 100%);
+      --card-bg: #18221a;
+      --card-inner: #101812;
+      --card-border: #2c3e30;
+      --text-main: #f2f7f2;
+      --text-muted: #95a897;
+      --accent-gold: #9cc47b;
+      --accent-gold-glow: rgba(156, 196, 123, 0.35);
+      --wood-frame: #233025;
+      --wood-frame-edge: #131c15;
+      --wood-frame-bevel: #384d3c;
+      --sq-light: #ffffdd;
+      --sq-dark: #86a666;
+      --coord-light: #86a666;
+      --coord-dark: #ffffdd;
+      --last-move-light: rgba(247, 247, 105, 0.65);
+      --last-move-dark: rgba(187, 203, 43, 0.65);
+      --sel-light: rgba(186, 202, 68, 0.85);
+      --sel-dark: rgba(150, 170, 45, 0.85);
+      --hint-dot: rgba(30, 50, 30, 0.35);
+      --hint-ring: rgba(200, 70, 50, 0.7);
+      --piece-w-body: #ffffff;
+      --piece-w-stroke: #1b261d;
+      --piece-w-detail: #6c7e6e;
+      --piece-b-body: #202b22;
+      --piece-b-stroke: #0d140e;
+      --piece-b-detail: #4f6152;
+      --btn-grad-start: #233226;
+      --btn-grad-end: #17221a;
+      --btn-border: #3b5240;
+      --btn-hover-border: #9cc47b;
+    }
+
+    /* TEMA 4: MÁRMORE & ARDÓSIA IMPERIAL */
+    body[data-theme="marble"] {
+      --bg-ambient: radial-gradient(circle at 50% 15%, #22262d 0%, #15181c 45%, #0d0f12 100%);
+      --card-bg: #1c2026;
+      --card-inner: #13161b;
+      --card-border: #353c47;
+      --text-main: #f0f3f7;
+      --text-muted: #9aa4b2;
+      --accent-gold: #68a2db;
+      --accent-gold-glow: rgba(104, 162, 219, 0.35);
+      --wood-frame: #262c35;
+      --wood-frame-edge: #15181e;
+      --wood-frame-bevel: #3f4856;
+      --sq-light: #e8eaeb;
+      --sq-dark: #6c7a89;
+      --coord-light: #6c7a89;
+      --coord-dark: #e8eaeb;
+      --last-move-light: rgba(174, 216, 230, 0.65);
+      --last-move-dark: rgba(90, 138, 163, 0.65);
+      --sel-light: rgba(147, 197, 253, 0.85);
+      --sel-dark: rgba(59, 130, 246, 0.85);
+      --hint-dot: rgba(30, 40, 50, 0.4);
+      --hint-ring: rgba(220, 80, 80, 0.7);
+      --piece-w-body: #f8fafc;
+      --piece-w-stroke: #1e293b;
+      --piece-w-detail: #64748b;
+      --piece-b-body: #1e242d;
+      --piece-b-stroke: #0a0d11;
+      --piece-b-detail: #475569;
+      --btn-grad-start: #28303b;
+      --btn-grad-end: #1b2129;
+      --btn-border: #404b5a;
+      --btn-hover-border: #68a2db;
+    }
+
+    /* TEMA 5: ÉBANO & MARFIM (Biblioteca Antiga) */
+    body[data-theme="ebony"] {
+      --bg-ambient: radial-gradient(circle at 50% 15%, #291e17 0%, #1b120c 45%, #0d0805 100%);
+      --card-bg: #1e150f;
+      --card-inner: #140d09;
+      --card-border: #3b281c;
+      --text-main: #f5eedf;
+      --text-muted: #b89f89;
+      --accent-gold: #c89542;
+      --accent-gold-glow: rgba(200, 149, 66, 0.35);
+      --wood-frame: #2c1c13;
+      --wood-frame-edge: #150c07;
+      --wood-frame-bevel: #472f20;
+      --sq-light: #e3cba8;
+      --sq-dark: #5c4033;
+      --coord-light: #5c4033;
+      --coord-dark: #e3cba8;
+      --last-move-light: rgba(224, 189, 126, 0.65);
+      --last-move-dark: rgba(153, 106, 60, 0.65);
+      --sel-light: rgba(212, 175, 55, 0.85);
+      --sel-dark: rgba(170, 130, 40, 0.85);
+      --hint-dot: rgba(40, 30, 20, 0.4);
+      --hint-ring: rgba(190, 50, 40, 0.7);
+      --piece-w-body: #fdfaf2;
+      --piece-w-stroke: #261910;
+      --piece-w-detail: #82664e;
+      --piece-b-body: #1c140d;
+      --piece-b-stroke: #080503;
+      --piece-b-detail: #453424;
+      --btn-grad-start: #2e2017;
+      --btn-grad-end: #1a110a;
+      --btn-border: #4d3525;
+      --btn-hover-border: #c89542;
+    }
+
+    /* ==========================================================================
+       ESTRUTURA BÁSICA E TIPOGRAFIA NOBRE
+       ========================================================================== */
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-ambient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .serif-title {
+      font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+      letter-spacing: 0.04em;
+    }
+
+    .page-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1rem 1rem 3rem;
+      width: 100%;
+    }
+
+    @media (min-width: 1024px) {
+      .page-wrap {
+        padding: 1.5rem 1.5rem 3rem;
+      }
+    }
+
+    /* HEADER CLÁSSICO E NAVEGAÇÃO */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-crown-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--btn-grad-start), var(--wood-frame-edge));
+      border: 1px solid var(--card-border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 4px 10px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    .brand-crown-icon svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .brand-titles h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .brand-titles p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* BOTÃO VOLTAR TEMÁTICO */
+    .back-btn-classic {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--btn-grad-start), var(--btn-grad-end));
+      border: 1px solid var(--btn-border);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 6px rgba(0,0,0,0.4);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .back-btn-classic:hover {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 12px rgba(0,0,0,0.5), 0 0 10px var(--accent-gold-glow);
+    }
+
+    /* BOTÕES TEMÁTICOS DE MARCHA / AÇÃO */
+    .btn-wood {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--btn-grad-start), var(--btn-grad-end));
+      border: 1px solid var(--btn-border);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 6px rgba(0,0,0,0.35);
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-wood:hover:not(:disabled) {
+      border-color: var(--btn-hover-border);
+      color: var(--text-main);
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 10px rgba(0,0,0,0.45);
+    }
+
+    .btn-wood:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+    }
+
+    .btn-wood:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+
+    .btn-wood.btn-accent {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .btn-wood.btn-tutor-active {
+      border-color: #f59e0b;
+      color: #f59e0b;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.2), var(--btn-grad-end));
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-wood.btn-can-undo {
+      border-color: rgba(78, 168, 222, 0.65);
+      color: #e0f2fe;
+      background: linear-gradient(180deg, rgba(78, 168, 222, 0.18), var(--btn-grad-end));
+    }
+
+    .btn-wood.btn-can-undo:hover:not(:disabled) {
+      border-color: #4ea8de;
+      box-shadow: 0 0 10px rgba(78, 168, 222, 0.35);
+    }
+
+    /* GRID PRINCIPAL RESPONSIVO */
+    .game-layout {
+      display: grid;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .game-layout {
+        grid-template-columns: minmax(0, 580px) minmax(320px, 1fr);
+        justify-content: center;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      .game-layout {
+        grid-template-columns: 580px 420px;
+        justify-content: center;
+      }
+    }
+
+    /* ÁREA DO TABULEIRO */
+    .board-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+    }
+
+    /* CARD DE JOGADOR E RELÓGIO TEMÁTICO */
+    .player-card {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 12px rgba(0,0,0,0.4);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .player-card.is-active {
+      border-color: var(--accent-gold);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 0 14px var(--accent-gold-glow), 0 4px 14px rgba(0,0,0,0.5);
+    }
+
+    .player-info-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .player-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--card-inner);
+      border: 2px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .player-card.is-active .player-avatar {
+      border-color: var(--accent-gold);
+    }
+
+    .player-avatar svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .player-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .player-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .player-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-badge {
+      font-size: 0.68rem;
+      padding: 0.12rem 0.4rem;
+      border-radius: 4px;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .captured-pieces-row {
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+      margin-top: 0.15rem;
+      min-height: 18px;
+      flex-wrap: wrap;
+    }
+
+    .cap-item-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      opacity: 0.9;
+    }
+
+    .cap-item-mini svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .material-adv-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-left: 0.35rem;
+    }
+
+    .player-status-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .turn-clock-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .player-card.is-active .turn-clock-pill {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    .ai-thinking-gear {
+      display: inline-block;
+      animation: rotateGear 2s linear infinite;
+      color: var(--accent-gold);
+    }
+
+    @keyframes rotateGear {
+      100% { transform: rotate(360deg); }
+    }
+
+    /* GABINETE DO TABULEIRO DE XADREZ REAL */
+    .chess-cabinet {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      aspect-ratio: 1;
+      background: var(--wood-frame);
+      border-radius: 12px;
+      padding: 16px;
+      border: 3px solid var(--wood-frame-bevel);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.15),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.6),
+        0 20px 40px rgba(0, 0, 0, 0.7),
+        0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (max-width: 600px) {
+      .chess-cabinet {
+        padding: 8px;
+        border-radius: 8px;
+        border-width: 2px;
+      }
+    }
+
+    /* MOLDURA INTERNA COM BORDA DE MARQUETERIA */
+    .board-bezel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow:
+        inset 0 0 0 1px var(--wood-frame-edge),
+        0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    /* GRID DAS 64 CASAS CONTÍGUAS (MARCHETARIA REAL SEM ESPAÇO) */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      gap: 0;
+      background: var(--sq-dark);
+    }
+
+    /* CASA DO TABULEIRO */
+    .chess-sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+      overflow: visible;
+      background-repeat: no-repeat;
+      background-size: cover;
+      transition: filter 0.15s ease;
+    }
+
+    .chess-sq.sq-light {
+      background-color: var(--sq-light);
+    }
+
+    .chess-sq.sq-dark {
+      background-color: var(--sq-dark);
+    }
+
+    .chess-sq:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    /* REALCES DE ÚLTIMO LANCE */
+    .chess-sq.is-last-move.sq-light {
+      background-color: var(--last-move-light);
+    }
+
+    .chess-sq.is-last-move.sq-dark {
+      background-color: var(--last-move-dark);
+    }
+
+    /* REALCE DA CASA SELECIONADA */
+    .chess-sq.is-selected.sq-light {
+      background-color: var(--sel-light);
+    }
+
+    .chess-sq.is-selected.sq-dark {
+      background-color: var(--sel-dark);
+    }
+
+    .chess-sq.is-selected::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 3px var(--accent-gold);
+      pointer-events: none;
+    }
+
+    /* REALCE DIDÁTICO DO ASSISTENTE (PARA INICIANTES) */
+    .chess-sq.is-assistant-from {
+      box-shadow: inset 0 0 0 3px #f59e0b, 0 0 10px rgba(245, 158, 11, 0.6) !important;
+      animation: pulseAssist 1.8s ease-in-out infinite;
+      z-index: 6;
+    }
+
+    .chess-sq.is-assistant-to {
+      box-shadow: inset 0 0 0 3px #10b981, 0 0 10px rgba(16, 185, 129, 0.6) !important;
+      z-index: 6;
+    }
+
+    .assistant-tile-marker {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      font-size: 10px;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    @keyframes pulseAssist {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.25); }
+    }
+
+    /* XEQUE AO REI (PULSO SUTIL) */
+    .chess-sq.is-king-check {
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.95) 0%, rgba(220, 38, 38, 0.6) 70%, transparent 100%) !important;
+      animation: checkPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes checkPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.3); }
+    }
+
+    /* COORDENADAS GRAVADAS NO TABULEIRO */
+    .coord-tag {
+      position: absolute;
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      font-family: -apple-system, system-ui, sans-serif;
+      user-select: none;
+    }
+
+    .chess-sq.sq-light .coord-tag {
+      color: var(--coord-light);
+    }
+
+    .chess-sq.sq-dark .coord-tag {
+      color: var(--coord-dark);
+    }
+
+    .coord-rank {
+      top: 3px;
+      left: 4px;
+    }
+
+    .coord-file {
+      bottom: 3px;
+      right: 4px;
+    }
+
+    @media (max-width: 480px) {
+      .coord-tag {
+        font-size: 9px;
+      }
+      .coord-rank { top: 2px; left: 2px; }
+      .coord-file { bottom: 2px; right: 2px; }
+    }
+
+    /* DICAS DE LANCE LEGAL (PONTO CENTRAL & ANEL DE CAPTURA) */
+    .hint-marker-empty {
+      position: absolute;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: var(--hint-dot);
+      pointer-events: none;
+      z-index: 5;
+      transition: transform 0.15s ease;
+    }
+
+    .chess-sq:hover .hint-marker-empty {
+      transform: scale(1.18);
+    }
+
+    .hint-marker-capture {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      border: 4px solid var(--hint-ring);
+      pointer-events: none;
+      z-index: 5;
+      animation: ringBreath 2s infinite ease-in-out;
+    }
+
+    @keyframes ringBreath {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.02); }
+    }
+
+    /* PEÇAS DE XADREZ STAUNTON (ESTILO MADEIRA / MARFIM POLIDO) */
+    .piece-container {
+      position: relative;
+      width: 82%;
+      height: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      pointer-events: none;
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0.1, 1), filter 0.12s ease;
+      filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+    }
+
+    .chess-sq:active .piece-container {
+      transform: scale(0.96);
+    }
+
+    .piece-container.is-lifted {
+      transform: translateY(-6px) scale(1.08);
+      filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    .chess-piece-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    /* CORES DAS PEÇAS POR TEMA */
+    .piece-w .piece-fill {
+      fill: var(--piece-w-body);
+      stroke: var(--piece-w-stroke);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .piece-w .piece-line {
+      stroke: var(--piece-w-stroke);
+      stroke-width: 1.4;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .piece-w .piece-eye {
+      fill: var(--piece-w-stroke);
+    }
+
+    .piece-b .piece-fill {
+      fill: var(--piece-b-body);
+      stroke: #f0f4f8;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .piece-b .piece-line {
+      stroke: #f0f4f8;
+      stroke-width: 1.4;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .piece-b .piece-eye {
+      fill: #f0f4f8;
+    }
+
+    /* MODAL DE PROMOÇÃO DE PEÃO */
+    .promo-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(14, 10, 8, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .promo-dialog {
+      background: var(--card-bg);
+      border: 2px solid var(--accent-gold);
+      border-radius: 12px;
+      padding: 1.25rem;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8), 0 0 20px var(--accent-gold-glow);
+      text-align: center;
+    }
+
+    .promo-dialog h3 {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .promo-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+    }
+
+    .promo-choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.65rem 0.4rem;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.15s ease;
+    }
+
+    .promo-choice-btn:hover {
+      border-color: var(--accent-gold);
+      transform: translateY(-2px);
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    .promo-choice-btn svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .promo-choice-btn span {
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    /* OVERLAY DE STATUS (XEQUE-MATE / AFOGAMENTO) */
+    .gameover-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: rgba(16, 11, 8, 0.85);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      animation: fadeInOverlay 0.3s ease;
+    }
+
+    @keyframes fadeInOverlay {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .gameover-card {
+      background: linear-gradient(180deg, var(--card-bg), var(--card-inner));
+      border: 2px solid var(--accent-gold);
+      border-radius: 14px;
+      padding: 1.5rem 2rem;
+      text-align: center;
+      max-width: 360px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.85), 0 0 25px var(--accent-gold-glow);
+    }
+
+    .gameover-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-gold);
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    .gameover-card h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.5rem;
+      color: var(--text-main);
+    }
+
+    .gameover-card p {
+      margin: 0 0 1.25rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* BARRA DE AÇÕES RÁPIDAS ABAIXO DO TABULEIRO (SEM DUPLICATAS) */
+    .quick-actions-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .quick-actions-bar .btn-wood {
+      padding: 0.65rem 0.25rem;
+      font-size: 0.77rem;
+      letter-spacing: -0.2px;
+    }
+
+    .btn-master-move {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(217, 119, 6, 0.26));
+      border: 1px solid rgba(245, 158, 11, 0.45) !important;
+      color: #fde68a !important;
+      font-weight: 700 !important;
+      transition: all 0.18s ease;
+    }
+
+    .btn-master-move.is-ready:not(:disabled) {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.4));
+      border-color: #f59e0b !important;
+      color: #fffbeb !important;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-master-move:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.45), rgba(217, 119, 6, 0.55));
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 540px) {
+      .quick-actions-bar {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.45rem;
+      }
+      .quick-actions-bar .btn-wood:nth-child(1) {
+        grid-column: span 2;
+      }
+    }
+
+    /* PAINEL LATERAL (DESKTOP E MOBILE) */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      width: 100%;
+    }
+
+    .panel-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 6px 16px rgba(0,0,0,0.4);
+    }
+
+    .panel-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .panel-card-header h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* CARD DO TUTOR / ASSISTENTE PARA INICIANTES */
+    .assistant-card {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), var(--card-bg));
+      border: 1.5px solid var(--accent-gold);
+      border-radius: 12px;
+      padding: 1.1rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.45), 0 0 18px var(--accent-gold-glow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .assistant-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+    }
+
+    .assistant-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      gap: 0.5rem;
+    }
+
+    .assistant-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .assistant-badge {
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .assistant-badge.assistant-badge-gm {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(78, 168, 222, 0.2));
+      border: 1px solid #f59e0b;
+      color: #fbbf24;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+    }
+
+    .assistant-badge.assistant-badge-book {
+      background: rgba(78, 168, 222, 0.2);
+      border: 1px solid #4ea8de;
+      color: #38bdf8;
+    }
+
+    .assistant-opening-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(78, 168, 222, 0.15);
+      border: 1px solid rgba(78, 168, 222, 0.35);
+      color: #7dd3fc;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .assistant-eval-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      margin-left: 0.4rem;
+    }
+
+    .assistant-move-box {
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .assistant-move-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .assistant-piece-icon {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .assistant-move-text {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .assistant-why-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-gold);
+      margin-bottom: 0.25rem;
+    }
+
+    .assistant-why-desc {
+      margin: 0;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .btn-play-suggested {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      background: linear-gradient(180deg, #443122, #291a11);
+      border: 1.5px solid var(--accent-gold);
+      border-radius: 8px;
+      color: var(--accent-gold);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    .btn-play-suggested:hover {
+      background: linear-gradient(180deg, #573f2c, #332115);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.5), 0 0 12px var(--accent-gold-glow);
+    }
+
+    .history-scroll-box {
+      max-height: 260px;
+      overflow-y: auto;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .history-scroll-box::-webkit-scrollbar {
+      width: 6px;
+    }
+    .history-scroll-box::-webkit-scrollbar-track {
+      background: var(--card-inner);
+    }
+    .history-scroll-box::-webkit-scrollbar-thumb {
+      background: var(--card-border);
+      border-radius: 3px;
+    }
+
+    .history-list {
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr;
+      gap: 0.35rem 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .hist-num {
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .hist-move {
+      color: var(--text-main);
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-move.is-latest {
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--accent-gold);
+      font-weight: 700;
+    }
+
+    .hist-empty-msg {
+      padding: 1.5rem 0.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin: 0;
+    }
+
+    .history-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-history-undo {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .history-undo-count {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* MODAL DE TEMAS DO TABULEIRO */
+    .themes-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .themes-modal {
+      background: var(--card-bg);
+      border: 2px solid var(--accent-gold);
+      border-radius: 14px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 30px var(--accent-gold-glow);
+    }
+
+    .themes-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .themes-modal-head h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--text-main);
+    }
+
+    .btn-close-modal {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.25rem;
+      cursor: pointer;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .btn-close-modal:hover {
+      color: var(--text-main);
+    }
+
+    .theme-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    .theme-choice-card {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      width: 100%;
+      font-family: inherit;
+      color: var(--text-main);
+    }
+
+    .theme-choice-card:hover {
+      border-color: var(--accent-gold);
+      transform: translateX(3px);
+    }
+
+    .theme-choice-card.is-active {
+      border-color: var(--accent-gold);
+      background: rgba(212, 175, 55, 0.12);
+      box-shadow: 0 0 10px var(--accent-gold-glow);
+    }
+
+    .theme-swatch-mini {
+      width: 42px;
+      height: 42px;
+      border-radius: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      overflow: hidden;
+      border: 2px solid rgba(0,0,0,0.4);
+      flex-shrink: 0;
+    }
+
+    .theme-name-group {
+      flex: 1;
+    }
+
+    .theme-title-text {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .theme-desc-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* BARRA DE CONFIGURAÇÕES RÁPIDAS NO PAINEL */
+    .settings-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+    }
+
+    .setting-item label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .segmented-control {
+      display: flex;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.is-active {
+      background: var(--card-bg);
+      color: var(--accent-gold);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    /* BOTÃO DE ATALHO NO CARD DO OPONENTE */
+    .btn-card-settings {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--accent-gold);
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      margin-left: 0.25rem;
+    }
+
+    .btn-card-settings:hover {
+      background: rgba(78, 168, 222, 0.2);
+      border-color: var(--accent-gold);
+      transform: translateY(-1px);
+    }
+
+    /* MODAL DE REGRAS E OPONENTE */
+    .settings-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .settings-modal {
+      background: var(--card-bg);
+      border: 2px solid var(--accent-gold);
+      border-radius: 14px;
+      padding: 1.4rem;
+      width: 100%;
+      max-width: 530px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 30px var(--accent-gold-glow);
+    }
+
+    .settings-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.15rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 0.65rem;
+    }
+
+    .settings-modal-head h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .settings-section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent-gold);
+      font-weight: 700;
+      margin: 1.15rem 0 0.55rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .rules-grid-mini {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 500px) {
+      .rules-grid-mini {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rule-box-card {
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+    }
+
+    .rule-box-card h4 {
+      margin: 0 0 0.25rem;
+      font-size: 0.82rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .rule-box-card p {
+      margin: 0;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .settings-actions-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      margin-top: 1.35rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .side-panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.25rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      margin-top: -0.25rem;
+    }
+
+    .link-btn-settings {
+      background: none;
+      border: none;
+      color: var(--accent-gold);
+      font-size: 0.76rem;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .link-btn-settings:hover {
+      filter: brightness(1.2);
+    }
+
+    /* AJUSTES MOBILE EXCLUSIVOS (SEM BARRAS FIXAS SOBREPOSTAS) */
+    @media (max-width: 1023px) {
+      .page-wrap {
+        padding: 0.75rem 0.65rem 2.5rem;
+      }
+
+      .top-bar {
+        margin-bottom: 0.75rem;
+      }
+
+      .brand-titles h1 {
+        font-size: 1.15rem;
+      }
+
+      .board-section {
+        gap: 0.5rem;
+      }
+    }
   </style>
 </head>
-<body>
+<body data-theme="navy">
   <div id="root"></div>
+
   <script type="module">
     import { h, render } from "https://esm.sh/preact@10.25.4";
-    import { useState, useEffect, useCallback, useMemo } from "https://esm.sh/preact@10.25.4/hooks";
+    import { useState, useEffect, useCallback, useMemo, useRef } from "https://esm.sh/preact@10.25.4/hooks";
     import htm from "https://esm.sh/htm@3.1.1";
     const html = htm.bind(h);
 
     const FILE_NAME = "abcdefgh";
     const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    const PIECE_UNICODES = {
-      w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-      b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
+
+    /* ==========================================================================
+       SINTETIZADOR DE ÁUDIO PROCEDURAL DE MADEIRA (WEB AUDIO API)
+       ========================================================================== */
+    class ChessAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx && typeof window !== "undefined") {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      playMoveSound() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(140, t);
+          osc.frequency.exponentialRampToValueAtTime(45, t + 0.08);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(650, t);
+          filter.frequency.exponentialRampToValueAtTime(180, t + 0.08);
+
+          gain.gain.setValueAtTime(0.5, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + 0.09);
+        } catch (e) {}
+      }
+
+      playCaptureSound() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime;
+          [0, 0.025].forEach((delay) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(260 - delay * 1000, t + delay);
+            osc.frequency.exponentialRampToValueAtTime(60, t + delay + 0.09);
+
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(1200, t + delay);
+            filter.frequency.exponentialRampToValueAtTime(220, t + delay + 0.09);
+
+            gain.gain.setValueAtTime(0.55, t + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.09);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(t + delay);
+            osc.stop(t + delay + 0.1);
+          });
+        } catch (e) {}
+      }
+
+      playCheckSound() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(587.33, t);
+          osc.frequency.exponentialRampToValueAtTime(880, t + 0.18);
+
+          gain.gain.setValueAtTime(0.4, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + 0.26);
+        } catch (e) {}
+      }
+
+      playVictorySound() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((freq, idx) => {
+            const t = this.ctx.currentTime + idx * 0.09;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+
+            gain.gain.setValueAtTime(0.35, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(t);
+            osc.stop(t + 0.36);
+          });
+        } catch (e) {}
+      }
+    }
+
+    const soundEngine = new ChessAudioEngine();
+
+    /* ==========================================================================
+       PEÇAS CLÁSSICAS STAUNTON EM SVG DE ALTA FIDELIDADE
+       ========================================================================== */
+    const PIECE_SVGS = {
+      p: (color) => html`
+        <svg viewBox="0 0 45 45" class=${"chess-piece-svg piece-" + color}>
+          <g>
+            <path d="M 22.5,9 C 20.29,9 18.5,10.79 18.5,13 C 18.5,13.89 18.79,14.71 19.28,15.38 C 17.33,16.5 16,18.59 16,21 C 16,23.03 16.94,24.84 18.41,26.03 C 15.41,27.09 11,31.58 11,39.5 L 34,39.5 C 34,31.58 29.59,27.09 26.59,26.03 C 28.06,24.84 29,23.03 29,21 C 29,18.59 27.67,16.5 25.72,15.38 C 26.21,14.71 26.5,13.89 26.5,13 C 26.5,10.79 24.71,9 22.5,9 Z" class="piece-fill" />
+            <path d="M 12,39.5 L 33,39.5" class="piece-line" />
+            <path d="M 15,27 C 17,28 20,28.5 22.5,28.5 C 25,28.5 28,28 30,27" class="piece-line" />
+          </g>
+        </svg>
+      `,
+
+      r: (color) => html`
+        <svg viewBox="0 0 45 45" class=${"chess-piece-svg piece-" + color}>
+          <g>
+            <!-- Fortaleza Staunton Imponente e Proporcional -->
+            <path d="M 10,39 L 35,39 L 35,36 L 32.5,36 L 32.5,32 L 30.5,30 L 30,17 L 33.5,14 L 33.5,8 L 29.5,8 L 29.5,11.5 L 24.5,11.5 L 24.5,8 L 20.5,8 L 20.5,11.5 L 15.5,11.5 L 15.5,8 L 11.5,8 L 11.5,14 L 15,17 L 14.5,30 L 12.5,32 L 12.5,36 L 10,36 Z" class="piece-fill" />
+            <!-- Frisos clássicos da muralha e base torneada -->
+            <path d="M 11.5,14 L 33.5,14" class="piece-line" />
+            <path d="M 15,17 L 30,17" class="piece-line" />
+            <path d="M 14.5,30 L 30.5,30" class="piece-line" />
+            <path d="M 12.5,32 L 32.5,32" class="piece-line" />
+            <path d="M 10,36 L 35,36" class="piece-line" />
+          </g>
+        </svg>
+      `,
+
+      n: (color) => html`
+        <svg viewBox="0 0 45 45" class=${"chess-piece-svg piece-" + color}>
+          <g>
+            <path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" class="piece-fill" />
+            <path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,7.4 17.5,6.07 19.5,7 C 20.5,7.47 21,8.5 22,10 Z" class="piece-fill" />
+            <circle cx="9.5" cy="25.5" r="0.8" class="piece-eye" />
+            <path d="M 15,39 L 38,39" class="piece-line" />
+            <path d="M 17,35 L 36,35" class="piece-line" />
+            <path d="M 20.5,13 C 21.5,16 23.5,20 22.5,24" class="piece-line" />
+          </g>
+        </svg>
+      `,
+
+      b: (color) => html`
+        <svg viewBox="0 0 45 45" class=${"chess-piece-svg piece-" + color}>
+          <g>
+            <!-- Base torneada clássica -->
+            <path d="M 10,38 L 35,38 C 35,38 36,36 34,35 C 31,34 26,34.5 22.5,33.5 C 19,34.5 14,34 11,35 C 9,36 10,38 10,38 Z" class="piece-fill" />
+            <!-- Mitra episcopal clássica Staunton com corte chanfrado canônico -->
+            <path d="M 15,31 C 17.5,33.5 27.5,33.5 30,31 C 30.5,29.5 29.5,27.5 27.5,26 C 32,23.5 32,15 26.5,12 C 26,14.5 24,16 22,16.5 C 23.5,14.5 24,12.5 22.5,10 C 12.5,13.5 13,23.5 17.5,26 C 15.5,27.5 14.5,29.5 15,31 Z" class="piece-fill" />
+            <!-- Esfera no topo da mitra -->
+            <circle cx="22.5" cy="7.5" r="2.4" class="piece-fill" />
+            <!-- Frisos de marcenaria da gola e anel -->
+            <path d="M 17.5,26 L 27.5,26" class="piece-line" />
+            <path d="M 15.5,30 L 29.5,30" class="piece-line" />
+            <!-- Fenda chanfrada diagonal de alto contraste da mitra -->
+            <path d="M 17,21 L 27.5,14" class="piece-line" style="stroke-width:2.2;" />
+            <circle cx="22.5" cy="18" r="1.3" class="piece-fill" />
+          </g>
+        </svg>
+      `,
+
+      q: (color) => html`
+        <svg viewBox="0 0 45 45" class=${"chess-piece-svg piece-" + color}>
+          <g>
+            <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38,14 L 31,25 L 22.5,12 L 14,25 L 7,14 Z" class="piece-fill" />
+            <path d="M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 10.5,36 10,36.5 C 9.5,37 11.5,38 12.5,38.5 C 13.5,39 20,38.5 22.5,38.5 C 25,38.5 31.5,39 32.5,38.5 C 33.5,38 35.5,37 35,36.5 C 34.5,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 Z" class="piece-fill" />
+            <path d="M 11,38.5 L 34,38.5" class="piece-line" />
+            <path d="M 11.5,34.5 L 33.5,34.5" class="piece-line" />
+            <circle cx="6" cy="12" r="2" class="piece-fill" />
+            <circle cx="14" cy="9" r="2" class="piece-fill" />
+            <circle cx="22.5" cy="8" r="2" class="piece-fill" />
+            <circle cx="31" cy="9" r="2" class="piece-fill" />
+            <circle cx="39" cy="12" r="2" class="piece-fill" />
+          </g>
+        </svg>
+      `,
+
+      k: (color) => html`
+        <svg viewBox="0 0 45 45" class=${"chess-piece-svg piece-" + color}>
+          <g>
+            <!-- Cruz real imperial de topo em bloco maciço sólido (destaque absoluto) -->
+            <path d="M 21,5 L 24,5 L 24,7.5 L 26.5,7.5 L 26.5,10.2 L 24,10.2 L 24,13 L 21,13 L 21,10.2 L 18.5,10.2 L 18.5,7.5 L 21,7.5 Z" class="piece-fill" />
+            <!-- Manto real majestoso e coroa imperial Staunton -->
+            <path d="M 11,37 C 16.5,40.5 28.5,40.5 34,37 L 34,30.5 C 34,30.5 39.5,26 37,19.5 C 34.5,13.5 25.5,16 22.5,22 C 19.5,16 10.5,13.5 8,19.5 C 5.5,26 11,30.5 11,30.5 Z" class="piece-fill" />
+            <!-- Anéis torneados do pedestal real -->
+            <path d="M 11,30.5 C 16.5,27.5 28.5,27.5 34,30.5" class="piece-line" />
+            <path d="M 11,33.5 C 16.5,30.5 28.5,30.5 34,33.5" class="piece-line" />
+            <path d="M 11,37 C 16.5,34 28.5,34 34,37" class="piece-line" />
+            <!-- Detalhes nobres da abóbada da coroa -->
+            <path d="M 22.5,22 L 22.5,28" class="piece-line" />
+            <path d="M 19,23.5 C 14.5,20.5 10.5,22 9.5,25" class="piece-line" />
+            <path d="M 26,23.5 C 30.5,20.5 34.5,22 35.5,25" class="piece-line" />
+          </g>
+        </svg>
+      `
     };
 
+    /* ==========================================================================
+       LÓGICA DO MOTOR DE XADREZ (REGRAS OFICIAIS FIDE)
+       ========================================================================== */
     function squareToCoords(sq) {
       const file = sq.charCodeAt(0) - 97;
       const rank = 8 - parseInt(sq[1], 10);
       return [rank, file];
     }
+
     function coordsToSquare(r, f) {
       return FILE_NAME[f] + (8 - r);
     }
+
     function cloneBoard(b) {
       return b.map((row) => row.map((p) => (p ? { ...p } : null)));
     }
+
     function fenToBoard(fen) {
       const [placement, active, castling, ep, half, full] = fen.split(" ");
       const board = Array.from({ length: 8 }, () => Array(8).fill(null));
@@ -162,6 +1891,7 @@
         fullmove: parseInt(full, 10),
       };
     }
+
     function boardToFen(state) {
       const rows = [];
       for (let r = 0; r < 8; r++) {
@@ -423,38 +2153,371 @@
       return legal;
     }
 
+    // ==========================================================================
+    // MOTOR DE XADREZ NÍVEL GRANDE MESTRE (HEURÍSTICA PeSTO + QUINIÊNCIA + REPERTÓRIO)
+    // ==========================================================================
+    const PESTO_MG = {
+      p: [
+        [  0,   0,   0,   0,   0,   0,   0,   0],
+        [ 98, 134,  61,  95,  68, 126,  34, -11],
+        [ -6,   7,  26,  31,  65,  56,  25, -20],
+        [-14,  13,   6,  21,  23,  12,  17, -23],
+        [-27,  -2,  -5,  12,  17,   6,  10, -25],
+        [-26,  -4,  -4, -10,   3,   3,  33, -12],
+        [-35,  -1, -20,   2,  14,  24,  20, -20],
+        [  0,   0,   0,   0,   0,   0,   0,   0]
+      ],
+      n: [
+        [-167, -89, -34, -49,  61, -97, -15,-107],
+        [ -73, -41,  72,  36,  23,  62,   7, -17],
+        [ -47,  60,  37,  65,  84, 129,  73,  44],
+        [  -9,  17,  19,  53,  37,  69,  18,  22],
+        [ -13,   4,  16,  13,  28,  19,  21,  -8],
+        [ -23,  -9,  12,  10,  19,  17,  25, -16],
+        [ -29, -53, -12,  -3,  -1,  18, -14, -19],
+        [-105, -21, -58, -33, -17, -28, -19, -23]
+      ],
+      b: [
+        [-29,   4, -82, -37, -25, -42,   7,  -8],
+        [-26,  16, -18, -13,  30,  59,  18, -47],
+        [-16,  37,  43,  40,  35,  50,  37,  -2],
+        [ -4,   5,  19,  50,  37,  37,   7,  -2],
+        [ -6,  13,  13,  26,  34,  12,  10,   4],
+        [  0,  15,  15,  15,  14,  27,  18,  10],
+        [  4,  15,  16,   0,   7,  21,  33,   1],
+        [-33,  -3, -14, -21, -13, -12, -39, -21]
+      ],
+      r: [
+        [ 32,  42,  32,  51,  63,   9,  31,  43],
+        [ 27,  32,  58,  62,  80,  67,  26,  44],
+        [ -5,  19,  26,  36,  17,  45,  61,  16],
+        [-24, -11,   7,  26,  24,  35,  -8, -20],
+        [-36, -26, -12,  -1,   9,  -7,   6, -23],
+        [-45, -25, -16, -17,   3,   0,  -5, -33],
+        [-44, -16, -20,  -9,  -1,  11,  -6, -71],
+        [-19, -13,   1,  17,  16,   7, -37, -26]
+      ],
+      q: [
+        [-28,   0,  29,  12,  59,  44,  43,  45],
+        [-24, -39,  -5,   1, -16,  57,  28,  54],
+        [-13, -17,   7,   8,  29,  56,  47,  57],
+        [-27, -27, -16, -16,  -1,  17,  -2,   1],
+        [ -9, -26,  -9, -10,  -2,  -4,   3,  -3],
+        [-14,   2, -11,  -2,  -5,   2,  14,   5],
+        [-35,  -8,  11,   2,   8,  15,  -3,   1],
+        [ -1, -18,  -9,  10, -15, -25, -31, -50]
+      ],
+      k: [
+        [-65,  23,  16, -15, -56, -34,   2,  13],
+        [ 29,  -1, -20,  -7,  -8,  -4, -38, -29],
+        [ -9,  24,   2, -16, -20,   6,  22, -22],
+        [-17, -20, -12, -27, -30, -25, -14, -36],
+        [-49,  -1, -27, -39, -46, -44, -33, -51],
+        [-14, -14, -22, -46, -44, -30, -15, -27],
+        [  1,   7,  -8, -64, -43, -16,   9,   8],
+        [-15,  36,  12, -54,   8, -28,  24,  14]
+      ]
+    };
+
+    const PESTO_EG = {
+      p: [
+        [  0,   0,   0,   0,   0,   0,   0,   0],
+        [178, 173, 158, 134, 147, 132, 165, 187],
+        [ 94, 100,  85,  67,  56,  53,  82,  84],
+        [ 32,  24,  13,   5,  -2,   4,  17,  17],
+        [ 13,   9,  -3,  -7,  -7,  -8,   3,  -1],
+        [  4,   7,  -6,   1,   0,  -5,  -1,  -8],
+        [ 13,   9,  -3,  -7,  -7,  -8,   3,  -1],
+        [  0,   0,   0,   0,   0,   0,   0,   0]
+      ],
+      n: [
+        [-58, -38, -13, -28, -31, -27, -63, -99],
+        [-25,  -8, -25,  -2,  -9, -25, -24, -52],
+        [-24, -20,  10,   9,  -1,  -9, -19, -41],
+        [-17,   3,  22,  22,  22,  11,   8, -18],
+        [-18,  -6,  16,  25,  16,  17,   4, -18],
+        [-23,  -3,  -1,  15,  10,  -3, -20, -22],
+        [-42, -20, -10,  -5,  -2, -20, -23, -44],
+        [-29, -51, -23, -15, -22, -18, -50, -64]
+      ],
+      b: [
+        [-14, -21, -11,  -8,  -7,  -9, -17, -24],
+        [ -8,  -4,   7, -12,  -3, -13,  -4, -14],
+        [  2,  -8,   0,  -1,  -2,   6,   0,   4],
+        [ -3,   9,  12,   9,  14,  10,   3,   2],
+        [ -6,   3,  13,  19,   7,  10,  -3,  -9],
+        [-12,  -3,   8,  10,  13,   3,  -7, -15],
+        [-14, -18,  -7,  -1,   4,  -9, -15, -27],
+        [-23,  -9, -23,  -5,  -9, -16,  -5, -17]
+      ],
+      r: [
+        [ 13,  10,  18,  15,  12,  12,   8,   5],
+        [ 11,  13,  13,  11,  -3,   3,   8,   3],
+        [  7,   7,   7,   5,   4,  -3,  -5,  -3],
+        [  4,   3,  13,   1,   2,   1,  -1,   2],
+        [  3,   5,   8,   4,  -5,  -6,  -8, -11],
+        [ -4,   0,  -5,  -1,  -7, -12,  -8, -16],
+        [ -6,  -6,   0,   2,  -9,  -9, -11,  -3],
+        [ -9,   2,   3,  -1,  -5, -13,   4, -20]
+      ],
+      q: [
+        [ -9,  22,  22,  27,  27,  19,  10,  20],
+        [-17,  20,  32,  41,  58,  25,  30,   0],
+        [-20,   6,   9,  49,  47,  35,  19,   9],
+        [  3,  22,  24,  45,  57,  40,  57,  36],
+        [-18,  28,  19,  47,  31,  34,  39,  18],
+        [-16, -27,  15,   6,   9,  17,  10,   5],
+        [-22, -23, -30, -16, -16, -23, -36, -32],
+        [-33, -28, -22, -43,  -5, -32, -20, -41]
+      ],
+      k: [
+        [-74, -35, -18, -18, -11,  15,   4, -17],
+        [-12,  17,  14,  17,  17,  38,  23,  11],
+        [ 10,  17,  23,  15,  20,  45,  44,  13],
+        [ -8,  22,  24,  27,  26,  33,  26,   3],
+        [-18,  -4,  21,  24,  27,  23,   9, -11],
+        [-19,  -3,  11,  21,  23,  16,   7,  -9],
+        [-27, -11,   4,  13,  14,   4,  -5, -17],
+        [-53, -34, -21, -11, -28, -14, -24, -43]
+      ]
+    };
+
+    const BASE_PIECE_VAL_MG = { p: 82, n: 337, b: 365, r: 477, q: 1025, k: 20000 };
+    const BASE_PIECE_VAL_EG = { p: 94, n: 281, b: 297, r: 512, q: 936,  k: 20000 };
+    const PHASE_WEIGHT = { p: 0, n: 1, b: 1, r: 2, q: 4, k: 0 };
+
     function evaluateBoard(board) {
-      const values = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
-      let score = 0;
-      for (let r = 0; r < 8; r++)
+      let mgWhite = 0, mgBlack = 0;
+      let egWhite = 0, egBlack = 0;
+      let gamePhase = 0;
+
+      let whiteBishops = 0, blackBishops = 0;
+      let whiteKingPos = null, blackKingPos = null;
+
+      const whitePawnsPerFile = [0,0,0,0,0,0,0,0];
+      const blackPawnsPerFile = [0,0,0,0,0,0,0,0];
+
+      for (let r = 0; r < 8; r++) {
         for (let f = 0; f < 8; f++) {
           const p = board[r][f];
           if (!p) continue;
-          const v = values[p.type];
-          score += p.color === "w" ? v : -v;
-          const centerDist = Math.abs(3.5 - r) + Math.abs(3.5 - f);
-          const bonus = Math.max(0, 7 - centerDist) * (p.type === "p" ? 2 : p.type === "n" ? 5 : 3);
-          score += p.color === "w" ? bonus : -bonus;
+
+          gamePhase += PHASE_WEIGHT[p.type] || 0;
+
+          if (p.type === "b") {
+            if (p.color === "w") whiteBishops++;
+            else blackBishops++;
+          } else if (p.type === "k") {
+            if (p.color === "w") whiteKingPos = [r, f];
+            else blackKingPos = [r, f];
+          } else if (p.type === "p") {
+            if (p.color === "w") whitePawnsPerFile[f]++;
+            else blackPawnsPerFile[f]++;
+          }
+
+          if (p.color === "w") {
+            mgWhite += BASE_PIECE_VAL_MG[p.type] + PESTO_MG[p.type][r][f];
+            egWhite += BASE_PIECE_VAL_EG[p.type] + PESTO_EG[p.type][r][f];
+          } else {
+            const tableRow = 7 - r;
+            mgBlack += BASE_PIECE_VAL_MG[p.type] + PESTO_MG[p.type][tableRow][f];
+            egBlack += BASE_PIECE_VAL_EG[p.type] + PESTO_EG[p.type][tableRow][f];
+          }
         }
+      }
+
+      // Bônus Par de Bispos
+      if (whiteBishops >= 2) { mgWhite += 45; egWhite += 45; }
+      if (blackBishops >= 2) { mgBlack += 45; egBlack += 45; }
+
+      // Estrutura de Peões (Dobrados e Isolados)
+      for (let f = 0; f < 8; f++) {
+        if (whitePawnsPerFile[f] > 1) {
+          mgWhite -= 20 * (whitePawnsPerFile[f] - 1);
+          egWhite -= 25 * (whitePawnsPerFile[f] - 1);
+        }
+        if (blackPawnsPerFile[f] > 1) {
+          mgBlack -= 20 * (blackPawnsPerFile[f] - 1);
+          egBlack -= 25 * (blackPawnsPerFile[f] - 1);
+        }
+        const hasAdjWhite = (f > 0 && whitePawnsPerFile[f-1] > 0) || (f < 7 && whitePawnsPerFile[f+1] > 0);
+        if (whitePawnsPerFile[f] > 0 && !hasAdjWhite) {
+          mgWhite -= 18; egWhite -= 20;
+        }
+        const hasAdjBlack = (f > 0 && blackPawnsPerFile[f-1] > 0) || (f < 7 && blackPawnsPerFile[f+1] > 0);
+        if (blackPawnsPerFile[f] > 0 && !hasAdjBlack) {
+          mgBlack -= 18; egBlack -= 20;
+        }
+      }
+
+      // Finais com Rei: Aproximação e encurralamento
+      if (gamePhase < 8 && whiteKingPos && blackKingPos) {
+        const [wr, wf] = whiteKingPos;
+        const [br, bf] = blackKingPos;
+        if (egWhite > egBlack + 200) {
+          const bDistEdge = Math.abs(3.5 - br) + Math.abs(3.5 - bf);
+          egWhite += Math.round(bDistEdge * 14);
+          const distKings = Math.abs(wr - br) + Math.abs(wf - bf);
+          egWhite += Math.round((14 - distKings) * 10);
+        } else if (egBlack > egWhite + 200) {
+          const wDistEdge = Math.abs(3.5 - wr) + Math.abs(3.5 - wf);
+          egBlack += Math.round(wDistEdge * 14);
+          const distKings = Math.abs(wr - br) + Math.abs(wf - bf);
+          egBlack += Math.round((14 - distKings) * 10);
+        }
+      }
+
+      const mgScore = mgWhite - mgBlack;
+      const egScore = egWhite - egBlack;
+
+      const mgPhase = Math.min(24, gamePhase);
+      const egPhase = 24 - mgPhase;
+
+      return Math.round((mgScore * mgPhase + egScore * egPhase) / 24);
+    }
+
+    // MVV-LVA (Most Valuable Victim - Least Valuable Attacker)
+    const VICTIM_SCORES = { p: 100, n: 300, b: 300, r: 500, q: 900, k: 10000 };
+    function getMoveScore(mv, board) {
+      let score = 0;
+      const [fr, ff] = squareToCoords(mv.from);
+      const [tr, tf] = squareToCoords(mv.to);
+      const piece = board[fr][ff];
+      const captured = mv.capture || board[tr][tf];
+
+      if (captured) {
+        score += (VICTIM_SCORES[captured.type] || 100) * 10 - (VICTIM_SCORES[piece?.type] || 100);
+      }
+      if (mv.promotion) {
+        score += 800;
+      }
+      if (mv.isCastle) {
+        score += 60;
+      }
       return score;
     }
 
-    function minimax(state, depth, alpha, beta, maximizing) {
+    function sortMoves(moves, board) {
+      return moves.sort((a, b) => getMoveScore(b, board) - getMoveScore(a, board));
+    }
+
+    // Busca de Quietude (Quiescence Search)
+    function quiescence(state, alpha, beta, maximizing, qdepth = 0) {
+      const standPat = evaluateBoard(state.board);
+      if (qdepth >= 4) return standPat;
+
+      if (maximizing) {
+        if (standPat >= beta) return beta;
+        if (standPat > alpha) alpha = standPat;
+      } else {
+        if (standPat <= alpha) return alpha;
+        if (standPat < beta) beta = standPat;
+      }
+
+      const pseudo = generatePseudoLegal(state);
+      const loudMoves = [];
+      for (const mv of pseudo) {
+        const [tr, tf] = squareToCoords(mv.to);
+        if (mv.capture || state.board[tr][tf] || mv.promotion || mv.isEnPassant) {
+          const { board: nb, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
+          if (!isInCheck(nb, state.turn, nep)) {
+            loudMoves.push(mv);
+          }
+        }
+      }
+
+      if (loudMoves.length === 0) return standPat;
+      sortMoves(loudMoves, state.board);
+
+      if (maximizing) {
+        let best = standPat;
+        for (const mv of loudMoves) {
+          const { board: nb, castling, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
+          const ns = { ...state, board: nb, castling, enPassant: nep, turn: state.turn === "w" ? "b" : "w" };
+          const score = quiescence(ns, alpha, beta, false, qdepth + 1);
+          if (score > best) best = score;
+          if (best > alpha) alpha = best;
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = standPat;
+        for (const mv of loudMoves) {
+          const { board: nb, castling, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
+          const ns = { ...state, board: nb, castling, enPassant: nep, turn: state.turn === "w" ? "b" : "w" };
+          const score = quiescence(ns, alpha, beta, true, qdepth + 1);
+          if (score < best) best = score;
+          if (best < beta) beta = best;
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
+    // Minimax de Grande Mestre (com Quietude e poda Alfa-Beta total)
+    function minimaxGrandmaster(state, depth, alpha, beta, maximizing) {
+      if (depth === 0) {
+        return { score: quiescence(state, alpha, beta, maximizing, 0) };
+      }
+
+      const moves = generateLegal(state);
+      if (moves.length === 0) {
+        const inCheck = isInCheck(state.board, state.turn, state.enPassant);
+        return { score: inCheck ? (maximizing ? -99999 - depth : 99999 + depth) : 0 };
+      }
+
+      sortMoves(moves, state.board);
+      let bestMove = moves[0];
+
+      if (maximizing) {
+        let best = -Infinity;
+        for (const mv of moves) {
+          const { board: nb, castling, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
+          const ns = { ...state, board: nb, castling, enPassant: nep, turn: state.turn === "w" ? "b" : "w" };
+          const { score } = minimaxGrandmaster(ns, depth - 1, alpha, beta, false);
+          if (score > best) {
+            best = score;
+            bestMove = mv;
+          }
+          alpha = Math.max(alpha, best);
+          if (beta <= alpha) break;
+        }
+        return { score: best, move: bestMove };
+      } else {
+        let best = Infinity;
+        for (const mv of moves) {
+          const { board: nb, castling, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
+          const ns = { ...state, board: nb, castling, enPassant: nep, turn: state.turn === "w" ? "b" : "w" };
+          const { score } = minimaxGrandmaster(ns, depth - 1, alpha, beta, true);
+          if (score < best) {
+            best = score;
+            bestMove = mv;
+          }
+          beta = Math.min(beta, best);
+          if (beta <= alpha) break;
+        }
+        return { score: best, move: bestMove };
+      }
+    }
+
+    // Minimax para a IA do Computador (com ajuste equilibrado por dificuldade)
+    function minimaxComputer(state, depth, maximizing) {
       if (depth === 0) return { score: evaluateBoard(state.board) };
       const moves = generateLegal(state);
       if (moves.length === 0) {
         const inCheck = isInCheck(state.board, state.turn, state.enPassant);
         return { score: inCheck ? (maximizing ? -99999 : 99999) : 0 };
       }
-      moves.sort((a, b) => (b.capture ? 1 : 0) - (a.capture ? 1 : 0));
-      let bestMove;
-      const slice = moves.slice(0, Math.min(18, moves.length));
+      sortMoves(moves, state.board);
+      let bestMove = moves[0];
+      let alpha = -Infinity, beta = Infinity;
+
       if (maximizing) {
         let best = -Infinity;
-        for (const mv of slice) {
+        for (const mv of moves) {
           const { board: nb, castling, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
           const ns = { ...state, board: nb, castling, enPassant: nep, turn: state.turn === "w" ? "b" : "w" };
-          const { score } = minimax(ns, depth - 1, alpha, beta, false);
+          const { score } = minimaxComputer(ns, depth - 1, false);
           if (score > best) { best = score; bestMove = mv; }
           alpha = Math.max(alpha, best);
           if (beta <= alpha) break;
@@ -462,16 +2525,379 @@
         return { score: best, move: bestMove };
       } else {
         let best = Infinity;
-        for (const mv of slice) {
+        for (const mv of moves) {
           const { board: nb, castling, enPassant: nep } = makeMoveOnBoard(state.board, mv, state);
           const ns = { ...state, board: nb, castling, enPassant: nep, turn: state.turn === "w" ? "b" : "w" };
-          const { score } = minimax(ns, depth - 1, alpha, beta, true);
+          const { score } = minimaxComputer(ns, depth - 1, true);
           if (score < best) { best = score; bestMove = mv; }
           beta = Math.min(beta, best);
           if (beta <= alpha) break;
         }
         return { score: best, move: bestMove };
       }
+    }
+
+    // ==========================================================================
+    // REPERTÓRIO CANÔNICO DE ABERTURAS DE GRANDES MESTRES
+    // ==========================================================================
+    const OPENING_BOOK = {
+      // BRANCAS (Início de Partida com 1. e4)
+      "": {
+        from: "e2", to: "e4",
+        opening: "Abertura do Rei (1. e4)",
+        title: "1. e4 — O Lance Impecável de Grandes Mestres",
+        reason: "Domina imediatamente as casas centrais vitais d5 e f5, abre a diagonal da Dama e do Bispo e dita a iniciativa ofensiva desde o lance 1."
+      },
+      "e2e4 e7e5": {
+        from: "g1", to: "f3",
+        opening: "Abertura Aberta (2. Nf3)",
+        title: "2. Nf3 — Ataque Central com Ganho de Tempo",
+        reason: "Desenvolve o Cavalo para a casa mais ativa, ataca diretamente o peão desprotegido de e5 e prepara o roque rápido do Rei."
+      },
+      "e2e4 e7e5 g1f3 b8c6": {
+        from: "f1", to: "c4",
+        opening: "Abertura Italiana (Giuoco Piano)",
+        title: "3. Bc4 — Mira Fatal no Ponto Fraco f7",
+        reason: "Posiciona o Bispo apontando para f7 (a casa mais frágil das pretas) e completa o desenvolvimento para rocar com segurança férrea."
+      },
+      "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5": {
+        from: "c2", to: "c3",
+        opening: "Italiana Principal (4. c3)",
+        title: "4. c3 — Preparação da Ruptura Central d4",
+        reason: "Prepara a poderosa subida de peão d2-d4 para construir o centro perfeito d4-e4, varrendo as peças adversárias para trás."
+      },
+      "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6": {
+        from: "d2", to: "d4",
+        opening: "Italiana: Ruptura Central d4",
+        title: "5. d4 — Ruptura Central Imparável",
+        reason: "Abre o centro com autoridade máxima! Ataca o Bispo de c5, ganha espaço vital e desmantela a defesa adversária."
+      },
+      "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6": {
+        from: "d2", to: "d3",
+        opening: "Italiana: Defesa dos Dois Cavalos",
+        title: "4. d3 — Sustentação Sólida e Harmoniosa",
+        reason: "Consolida e4 com segurança absoluta, abre a diagonal do Bispo de c1 e prepara o roque do Rei."
+      },
+      "e2e4 e7e5 g1f3 g8f6": {
+        from: "f3", to: "e5",
+        opening: "Defesa Petrov: Refutação Central",
+        title: "3. Nxe5 — Captura do Peão Central",
+        reason: "Captura o peão de e5 ganhando material central e conquistando iniciativa avassaladora."
+      },
+      "e2e4 e7e5 g1f3 d7d6": {
+        from: "d2", to: "d4",
+        opening: "Defesa Philidor: Ruptura d4",
+        title: "3. d4 — Ruptura Central Demolidora",
+        reason: "Explora a passividade preta abrindo o centro de imediato com ataque duplo ao peão de e5."
+      },
+
+      // Linhas contra Siciliana (1... c5)
+      "e2e4 c7c5": {
+        from: "g1", to: "f3",
+        opening: "Defesa Siciliana Aberta (2. Nf3)",
+        title: "2. Nf3 — Preparação para a Siciliana Aberta",
+        reason: "O lance dos campeões mundiais: prepara a abertura da coluna d com d2-d4 para acelerar o domínio tático."
+      },
+      "e2e4 c7c5 g1f3 d7d6": {
+        from: "d2", to: "d4",
+        opening: "Siciliana Aberta (3. d4)",
+        title: "3. d4 — Ruptura Central Magistral",
+        reason: "Liquida o centro das pretas, abre as colunas centrais e garante atividade devastadora de peças."
+      },
+      "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4": {
+        from: "f3", to: "d4",
+        opening: "Siciliana Aberta: Centralização",
+        title: "4. Nxd4 — Cavalo Monstruoso no Centro",
+        reason: "Recaptura no centro instalando o Cavalo numa casa fulcral onde domina 8 casas do tabuleiro."
+      },
+      "e2e4 c7c5 g1f3 b8c6": {
+        from: "d2", to: "d4",
+        opening: "Siciliana Aberta (3. d4)",
+        title: "3. d4 — Ruptura Central Ativa",
+        reason: "Abre o centro conquistando iniciativa rápida de peças."
+      },
+      "e2e4 c7c5 g1f3 e7e6": {
+        from: "d2", to: "d4",
+        opening: "Siciliana Aberta (3. d4)",
+        title: "3. d4 — Ruptura Central",
+        reason: "Conquista espaço central e força trocas favoráveis."
+      },
+
+      // Linhas contra Francesa (1... e6)
+      "e2e4 e7e6": {
+        from: "d2", to: "d4",
+        opening: "Defesa Francesa: Centro Total",
+        title: "2. d4 — Ocupação Central Imponente",
+        reason: "Ergue a muralha de peões em d4 e e4, trancando o Bispo preto de c8 e dominando o jogo."
+      },
+      "e2e4 e7e6 d2d4 d7d5": {
+        from: "b1", to: "c3",
+        opening: "Defesa Francesa Clássica",
+        title: "3. Nc3 — Desenvolvimento com Pressão",
+        reason: "Defende e4 com peça ativa e mantém máxima flexibilidade de ataque."
+      },
+
+      // Linhas contra Caro-Kann (1... c6)
+      "e2e4 c7c6": {
+        from: "d2", to: "d4",
+        opening: "Defesa Caro-Kann: Centro Total",
+        title: "2. d4 — Domínio Central Incontestável",
+        reason: "Garante o controle do centro com os peões d4-e4 antes de qualquer reação adversária."
+      },
+      "e2e4 c7c6 d2d4 d7d5": {
+        from: "b1", to: "c3",
+        opening: "Defesa Caro-Kann: Linha Principal",
+        title: "3. Nc3 — Proteção Ativa do Centro",
+        reason: "Sustenta o centro e coloca uma peça menor em desenvolvimento perfeito."
+      },
+
+      // Linhas contra Escandinava (1... d5)
+      "e2e4 d7d5": {
+        from: "e4", to: "d5",
+        opening: "Defesa Escandinava: Captura Central",
+        title: "2. exd5 — Captura do Peão Exposto",
+        reason: "Ganha material e força a Dama preta a entrar em jogo prematuramente, virando alvo fácil de ataques com ganho de tempo."
+      },
+      "e2e4 d7d5 e4d5 d8d5": {
+        from: "b1", to: "c3",
+        opening: "Escandinava: Ataque à Dama",
+        title: "3. Nc3 — Ataque à Dama com Ganho de Tempo",
+        reason: "Desenvolve o Cavalo expulsando a Dama adversária e acelerando a superioridade branca."
+      },
+
+      // PRETAS (Quando o Usuário Joga com as Peças Pretas)
+      "e2e4": {
+        from: "c7", to: "c5",
+        opening: "Defesa Siciliana (A Arma Suprema das Pretas)",
+        title: "1... c5 — A Defesa Mais Vitoriosa do Xadrez",
+        reason: "A lendária arma de Garry Kasparov e Bobby Fischer: combate o centro branco pela ala da dama e garante a maior taxa de vitórias para as pretas em alto nível."
+      },
+      "e2e4 c7c5 g1f3": {
+        from: "d7", to: "d6",
+        opening: "Siciliana: Variante Najdorf / Clássica",
+        title: "2... d6 — Controle Firme do Centro",
+        reason: "Controla a casa vital e5, bloqueia avanços prematuros e prepara o salto do Cavalo para f6 com contragolpe fulminante."
+      },
+      "e2e4 c7c5 g1f3 d7d6 d2d4": {
+        from: "c5", to: "d4",
+        opening: "Siciliana: Troca Central Vantajosa",
+        title: "3... cxd4 — Troca de Ouro da Siciliana",
+        reason: "Entrega um peão lateral para eliminar o peão central d4 do adversário e abre a coluna c para as pretas atacarem."
+      },
+      "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4": {
+        from: "g8", to: "f6",
+        opening: "Siciliana: Contra-ataque Imediato",
+        title: "4... Nf6 — Desenvolvimento com Ameaça em e4",
+        reason: "Desenvolve o Cavalo atacando o peão de e4 com ganho de tempo obrigatório para as brancas defenderem."
+      },
+      "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3": {
+        from: "a7", to: "a6",
+        opening: "Siciliana Najdorf (A Obra-Prima Mundial)",
+        title: "5... a6 — A Temida Variante Najdorf",
+        reason: "Bloqueia completamente os saltos brancos em b5 e prepara a grande marcha vitoriosa com b7-b5 e e7-e5."
+      },
+
+      // Pretas contra 1. d4
+      "d2d4": {
+        from: "g8", to: "f6",
+        opening: "Defesa Índia / Nimzoíndia",
+        title: "1... Nf6 — Controle Dinâmico e Flexibilidade",
+        reason: "Impede o avanço e2-e4 e mantém total dinamismo contra o peão de d4."
+      },
+      "d2d4 g8f6 c2c4": {
+        from: "e7", to: "e6",
+        opening: "Defesa Índia: Preparação da Nimzoíndia",
+        title: "2... e6 — Preparação da Cravada Mortal",
+        reason: "Abre caminho para o Bispo de f8 cravar o Cavalo branco em c3 com a lendária Defesa Nimzoíndia."
+      },
+      "d2d4 g8f6 c2c4 e7e6 b1c3": {
+        from: "f8", to: "b4",
+        opening: "Defesa Nimzoíndia (A Muralha Invencível)",
+        title: "3... Bb4 — Cravada Letal no Cavalo Branco",
+        reason: "Crava o Cavalo em c3, destrói o controle branco de e4 e ameaça dobrar os peões adversários com vantagem posicional."
+      },
+
+      // Pretas contra 1. c4 (Inglesa)
+      "c2c4": {
+        from: "e7", to: "e5",
+        opening: "Abertura Inglesa: Siciliana Invertida",
+        title: "1... e5 — Ocupação Central Direta",
+        reason: "Assume o controle do centro com autoridade, bloqueia a pressão branca e libera as peças pretas."
+      },
+
+      // Pretas contra 1. Nf3 (Réti)
+      "g1f3": {
+        from: "d7", to: "d5",
+        opening: "Abertura Réti: Resposta Central Clássica",
+        title: "1... d5 — Fixação Central Dominante",
+        reason: "Ocupa a casa d5 com autoridade e impede que as brancas estabeleçam controle central fácil."
+      }
+    };
+
+    function getPieceNamePt(type) {
+      const names = { p: "Peão", n: "Cavalo", b: "Bispo", r: "Torre", q: "Rainha", k: "Rei" };
+      return names[type] || "Peça";
+    }
+
+    function generateGrandmasterAdvice(move, board, turn, score, isCheckmate, isCheck) {
+      const [fr, ff] = squareToCoords(move.from);
+      const [tr, tf] = squareToCoords(move.to);
+      const piece = board[fr][ff];
+      const captured = move.capture || board[tr][tf];
+
+      if (isCheckmate) {
+        return {
+          title: "🎯 Xeque-Mate Imparável!",
+          reason: "Executa o golpe de misericórdia! O Rei adversário não tem fuga, não pode interpor peças nem capturar o atacante. Vitória 100% garantida!"
+        };
+      }
+
+      if (isCheck) {
+        return {
+          title: "⚡ Xeque Decisivo ao Rei",
+          reason: "Coloca o Rei adversário sob ataque direto, desorganizando a defesa inimiga e forçando o recuo de suas peças."
+        };
+      }
+
+      if (move.promotion) {
+        return {
+          title: "👑 Coroação de Dama!",
+          reason: "Alcança a oitava fileira e promove o peão a Dama com poder tático esmagador para definir a partida."
+        };
+      }
+
+      if (move.isCastle) {
+        return {
+          title: "🏰 Segurança Máxima do Rei (Roque)",
+          reason: "Abriga o Rei com segurança inabalável atrás da barreira de peões e ativa a Torre para dominar as colunas centrais no meio-jogo."
+        };
+      }
+
+      if (captured) {
+        const capName = getPieceNamePt(captured.type);
+        const pieceName = getPieceNamePt(piece?.type);
+        return {
+          title: `💥 Captura Tática de ${capName}`,
+          reason: `Ganha vantagem material decisiva capturando o ${capName} adversário com seu ${pieceName}. No xadrez magistral, essa conversão garante o caminho para o xeque-mate.`
+        };
+      }
+
+      if (piece?.type === "p") {
+        if ((tr === 3 || tr === 4) && (tf === 3 || tf === 4)) {
+          return {
+            title: "♟️ Domínio Central Posicional",
+            reason: "Fixa um peão em casa central de ouro, asfixiando os cavalos inimigos e abrindo espaço amplo para suas peças maiores."
+          };
+        }
+        return {
+          title: "♟️ Avanço Estrutural Impecável",
+          reason: "Fortalece a cadeia de peões, restringe as opções táticas do oponente e cria postos avançados para seus cavalos e bispos."
+        };
+      }
+
+      if (piece?.type === "n") {
+        return {
+          title: "♞ Centralização Perfeita do Cavalo",
+          reason: "Instala o Cavalo em sua casa ideal com máxima influência sobre as casas centrais, pronto para desferir garfos e ataques duplos."
+        };
+      }
+
+      if (piece?.type === "b") {
+        return {
+          title: "♝ Ativação de Longa Diagonal",
+          reason: "Posiciona o Bispo cortando o tabuleiro de ponta a ponta, ameaçando a ala do rei adversária e dominando as diagonais vitais."
+        };
+      }
+
+      if (piece?.type === "r") {
+        return {
+          title: "♜ Domínio da Coluna Aberta",
+          reason: "Mobiliza a Torre para uma coluna estratégica desobstruída para controlar a profundidade do tabuleiro e invadir a sétima fileira."
+        };
+      }
+
+      if (piece?.type === "q") {
+        return {
+          title: "♛ Centralização Letal da Dama",
+          reason: "Combina coordenação máxima da Dama com as demais peças, gerando ameaças simultâneas impossíveis de serem repelidas."
+        };
+      }
+
+      if (piece?.type === "k") {
+        return {
+          title: "♚ Ativação Precisa do Rei",
+          reason: "Reposiciona o Rei com precisão milimétrica para apoiar os peões e garantir a vitória no final."
+        };
+      }
+
+      return {
+        title: "⭐ Lance Posicional de Grande Mestre",
+        reason: "Otimiza a harmonia e atividade de peças com cálculo profundo, forçando o adversário a posições passivas e vulneráveis."
+      };
+    }
+
+    // Função Principal do Tutor de Grande Mestre
+    function findGrandmasterMove(state) {
+      if (state.legalMoves.length === 0) return null;
+
+      // 1. Verificar Livro Canônico de Aberturas
+      const pathStr = state.history.map((h) => h.move.from + h.move.to + (h.move.promotion || "")).join(" ");
+      const bookEntry = OPENING_BOOK[pathStr];
+
+      if (bookEntry) {
+        const matchedMove = state.legalMoves.find((m) => m.from === bookEntry.from && m.to === bookEntry.to);
+        if (matchedMove) {
+          return {
+            move: matchedMove,
+            isBook: true,
+            opening: bookEntry.opening,
+            evalLabel: "Livro FIDE",
+            score: state.turn === "w" ? 35 : -35,
+            advice: {
+              title: bookEntry.title,
+              reason: bookEntry.reason
+            }
+          };
+        }
+      }
+
+      // 2. Cálculo Profundo via Minimax de Grande Mestre (com Busca de Quietude)
+      let pieceCount = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+          if (state.board[r][f]) pieceCount++;
+        }
+      }
+
+      // Finais ou posições simplificadas calculam ainda mais fundo (depth 4 + QSearch = 8 plies)
+      const depth = (pieceCount <= 12 || state.history.length >= 24) ? 4 : 3;
+      const result = minimaxGrandmaster(state, depth, -Infinity, Infinity, state.turn === "w");
+      const bestMove = result.move || state.legalMoves[0];
+
+      // Verificar xeque e xeque-mate no lance proposto
+      const { board: nextBoard, enPassant: nextEp } = makeMoveOnBoard(state.board, bestMove, state);
+      const oppColor = state.turn === "w" ? "b" : "w";
+      const givesCheck = isInCheck(nextBoard, oppColor, nextEp);
+      let givesMate = false;
+      if (givesCheck) {
+        const nextState = { ...state, board: nextBoard, enPassant: nextEp, turn: oppColor };
+        const oppLegal = generateLegal(nextState);
+        if (oppLegal.length === 0) givesMate = true;
+      }
+
+      const evalPoints = Math.abs(result.score / 100).toFixed(1);
+      const isAhead = (state.turn === "w" && result.score > 50) || (state.turn === "b" && result.score < -50);
+      const evalLabel = givesMate ? "Mate Forçado" : isAhead ? `+${evalPoints} Vantagem` : "Precisão 100%";
+
+      const advice = generateGrandmasterAdvice(bestMove, state.board, state.turn, result.score, givesMate, givesCheck);
+
+      return {
+        move: bestMove,
+        isBook: false,
+        score: result.score,
+        evalLabel,
+        advice
+      };
     }
 
     function createInitialState() {
@@ -493,17 +2919,58 @@
       };
     }
 
+    /* TEMAS DE TABULEIRO */
+    const THEMES = [
+      { id: "navy", name: "Azul Real (Principal)", desc: "Campeonato contemporâneo e safira", light: "#e8eef5", dark: "#466e94" },
+      { id: "wood", name: "Madeira Nobre", desc: "Nogueira & Bordo com moldura de mogno", light: "#f0d9b5", dark: "#b58863" },
+      { id: "tournament", name: "Torneio Clássico", desc: "Verde feltro FIDE & Creme marfim", light: "#ffffdd", dark: "#86a666" },
+      { id: "marble", name: "Mármore & Ardósia", desc: "Mármore Carrara e ardósia grafite", light: "#e8eaeb", dark: "#6c7a89" },
+      { id: "ebony", name: "Ébano & Marfim", desc: "Clube tradicional e carvalho escuro", light: "#e3cba8", dark: "#5c4033" },
+    ];
+
+    /* ==========================================================================
+       COMPONENTE PRINCIPAL: APP
+       ========================================================================== */
     function App() {
       const init = useMemo(() => createInitialState(), []);
       const [state, setState] = useState(init);
       const [vsComputer, setVsComputer] = useState(true);
       const [computerColor, setComputerColor] = useState("b");
+      const [aiLevel, setAiLevel] = useState("medium");
       const [aiThinking, setAiThinking] = useState(false);
       const [showHints, setShowHints] = useState(true);
-      const [moveFlash, setMoveFlash] = useState(null);
+      const [assistantActive, setAssistantActive] = useState(() => localStorage.getItem("chess_assistant_active") !== "false");
+      const [isFlipped, setIsFlipped] = useState(false);
+      const [soundActive, setSoundActive] = useState(true);
+      const [boardTheme, setBoardTheme] = useState(() => {
+        const saved = localStorage.getItem("chess_board_theme");
+        if (!saved || saved === "wood") return "navy";
+        return saved;
+      });
+      const [showThemeModal, setShowThemeModal] = useState(false);
+      const [showSettingsModal, setShowSettingsModal] = useState(false);
       const [undoStack, setUndoStack] = useState([]);
 
+      // Salva preferência do assistente
+      useEffect(() => {
+        localStorage.setItem("chess_assistant_active", assistantActive);
+      }, [assistantActive]);
+
+      // Aplica tema ao body
+      useEffect(() => {
+        document.body.setAttribute("data-theme", boardTheme);
+        localStorage.setItem("chess_board_theme", boardTheme);
+      }, [boardTheme]);
+
+      // Som on/off
+      useEffect(() => {
+        soundEngine.enabled = soundActive;
+      }, [soundActive]);
+
       const updateLegal = useCallback((s) => {
+        if (s.resigned) {
+          return { ...s, legalMoves: [], check: null, status: "checkmate" };
+        }
         const legal = generateLegal(s);
         const inCheck = isInCheck(s.board, s.turn, s.enPassant);
         let status = "playing";
@@ -512,115 +2979,214 @@
         return { ...s, legalMoves: legal, check, status };
       }, []);
 
-      const setStateWithHistory = useCallback(
-        (updater) => {
-          setState((prev) => updateLegal(updater(prev)));
-        },
-        [updateLegal]
-      );
+      const setStateWithHistory = useCallback((updater) => {
+        setState((prev) => {
+          const next = updateLegal(updater(prev));
+          if (next.check && next.status === "playing") {
+            soundEngine.playCheckSound();
+          } else if (next.status === "checkmate") {
+            soundEngine.playVictorySound();
+          }
+          return next;
+        });
+      }, [updateLegal]);
 
       useEffect(() => {
         setState((s) => updateLegal(s));
       }, [updateLegal]);
 
-      const selectSquare = useCallback(
-        (sq) => {
-          setStateWithHistory((s) => {
-            if (s.status !== "playing" || s.promotionPending) return s;
-            const [r, f] = squareToCoords(sq);
-            const piece = s.board[r][f];
-            if (s.selected) {
-              const mv = s.legalMoves.find((m) => m.from === s.selected && m.to === sq);
-              if (mv) {
-                if (piece && piece.color === s.turn && piece.type === "p" && (r === 0 || r === 7) && !mv.promotion) {
-                  return { ...s, promotionPending: { from: mv.from, to: mv.to }, selected: null };
-                }
-                setUndoStack((us) => [...us.slice(-19), s]);
-                const { board: nb, castling, enPassant: nep, captured } = makeMoveOnBoard(s.board, mv, s);
-                const [fr, ff] = squareToCoords(mv.from);
-                const newHalf = (s.board[fr][ff]?.type === "p" || captured) ? 0 : s.halfmove + 1;
-                const newFull = s.turn === "b" ? s.fullmove + 1 : s.fullmove;
-                const ns = {
-                  ...s,
-                  board: nb,
-                  turn: s.turn === "w" ? "b" : "w",
-                  castling,
-                  enPassant: nep,
-                  halfmove: newHalf,
-                  fullmove: newFull,
-                  selected: null,
-                  lastMove: mv,
-                  history: [...s.history, { fen: boardToFen(s), move: mv, capture: captured || undefined }],
-                  promotionPending: null,
-                };
-                setMoveFlash(sq);
-                setTimeout(() => setMoveFlash(null), 300);
-                return ns;
+      // Notação algébrica
+      const moveNotation = useCallback((m) => {
+        const [fr, ff] = squareToCoords(m.from);
+        const piece = state.board[fr][ff];
+        const isCapture = !!m.capture || m.isEnPassant;
+        let notation = "";
+        if (m.isCastle) {
+          notation = (m.isCastle === "K" || m.isCastle === "k") ? "O-O" : "O-O-O";
+        } else {
+          const promo = m.promotion ? "=" + m.promotion.toUpperCase() : "";
+          if (piece?.type === "p") {
+            notation = isCapture ? m.from[0] + "x" + m.to + promo : m.to + promo;
+          } else {
+            const pLetter = (piece?.type || "").toUpperCase();
+            notation = pLetter + (isCapture ? "x" : "") + m.to + promo;
+          }
+        }
+        return notation;
+      }, [state.board]);
+
+      // Aplica um lance válido com som, histórico e transição de turno
+      const applyMove = useCallback((mv) => {
+        setStateWithHistory((s) => {
+          if (s.status !== "playing" || s.promotionPending) return s;
+          const [r, f] = squareToCoords(mv.to);
+          const [fr, ff] = squareToCoords(mv.from);
+          const movingPiece = s.board[fr][ff];
+          if (!movingPiece || movingPiece.color !== s.turn) return s;
+
+          if (movingPiece.type === "p" && (r === 0 || r === 7) && !mv.promotion) {
+            return { ...s, promotionPending: { from: mv.from, to: mv.to }, selected: null };
+          }
+
+          setUndoStack((us) => [...us.slice(-19), s]);
+          const { board: nb, castling, enPassant: nep, captured } = makeMoveOnBoard(s.board, mv, s);
+          const newHalf = (movingPiece.type === "p" || captured) ? 0 : s.halfmove + 1;
+          const newFull = s.turn === "b" ? s.fullmove + 1 : s.fullmove;
+
+          if (captured) {
+            soundEngine.playCaptureSound();
+          } else {
+            soundEngine.playMoveSound();
+          }
+
+          return {
+            ...s,
+            board: nb,
+            turn: s.turn === "w" ? "b" : "w",
+            castling,
+            enPassant: nep,
+            halfmove: newHalf,
+            fullmove: newFull,
+            selected: null,
+            lastMove: mv,
+            history: [...s.history, { fen: boardToFen(s), move: mv, capture: captured || undefined }],
+            promotionPending: null,
+          };
+        });
+      }, [setStateWithHistory]);
+
+      // Seleção e movimento
+      const selectSquare = useCallback((sq) => {
+        setStateWithHistory((s) => {
+          if (s.status !== "playing" || s.promotionPending) return s;
+          const [r, f] = squareToCoords(sq);
+          const piece = s.board[r][f];
+
+          if (s.selected) {
+            const mv = s.legalMoves.find((m) => m.from === s.selected && m.to === sq);
+            if (mv) {
+              const movingPiece = s.board[squareToCoords(mv.from)[0]][squareToCoords(mv.from)[1]];
+              if (movingPiece && movingPiece.color === s.turn && movingPiece.type === "p" && (r === 0 || r === 7) && !mv.promotion) {
+                return { ...s, promotionPending: { from: mv.from, to: mv.to }, selected: null };
               }
-              if (piece && piece.color === s.turn) return { ...s, selected: sq };
-              return { ...s, selected: null };
+
+              setUndoStack((us) => [...us.slice(-19), s]);
+              const { board: nb, castling, enPassant: nep, captured } = makeMoveOnBoard(s.board, mv, s);
+              const [fr, ff] = squareToCoords(mv.from);
+              const newHalf = (s.board[fr][ff]?.type === "p" || captured) ? 0 : s.halfmove + 1;
+              const newFull = s.turn === "b" ? s.fullmove + 1 : s.fullmove;
+
+              if (captured) {
+                soundEngine.playCaptureSound();
+              } else {
+                soundEngine.playMoveSound();
+              }
+
+              return {
+                ...s,
+                board: nb,
+                turn: s.turn === "w" ? "b" : "w",
+                castling,
+                enPassant: nep,
+                halfmove: newHalf,
+                fullmove: newFull,
+                selected: null,
+                lastMove: mv,
+                history: [...s.history, { fen: boardToFen(s), move: mv, capture: captured || undefined }],
+                promotionPending: null,
+              };
             }
             if (piece && piece.color === s.turn) return { ...s, selected: sq };
-            return s;
-          });
-        },
-        [setStateWithHistory]
-      );
+            return { ...s, selected: null };
+          }
+          if (piece && piece.color === s.turn) return { ...s, selected: sq };
+          return s;
+        });
+      }, [setStateWithHistory]);
 
-      const handlePromotion = useCallback(
-        (pt) => {
-          setStateWithHistory((s) => {
-            if (!s.promotionPending) return s;
-            const pp = s.promotionPending;
-            const mv = { from: pp.from, to: pp.to, promotion: pt };
-            setUndoStack((us) => [...us.slice(-19), s]);
-            const { board: nb, castling, enPassant: nep, captured } = makeMoveOnBoard(s.board, mv, s);
-            const newFull = s.turn === "b" ? s.fullmove + 1 : s.fullmove;
-            const ns = {
-              ...s,
-              board: nb,
-              turn: s.turn === "w" ? "b" : "w",
-              castling,
-              enPassant: nep,
-              halfmove: 0,
-              fullmove: newFull,
-              selected: null,
-              lastMove: mv,
-              history: [...s.history, { fen: boardToFen(s), move: mv, capture: captured || undefined }],
-              promotionPending: null,
-            };
-            setMoveFlash(mv.to);
-            setTimeout(() => setMoveFlash(null), 300);
-            return ns;
-          });
-        },
-        [setStateWithHistory]
-      );
+      // Promoção de Peão
+      const handlePromotion = useCallback((pt) => {
+        setStateWithHistory((s) => {
+          if (!s.promotionPending) return s;
+          const pp = s.promotionPending;
+          const mv = { from: pp.from, to: pp.to, promotion: pt };
+          setUndoStack((us) => [...us.slice(-19), s]);
+          const { board: nb, castling, enPassant: nep, captured } = makeMoveOnBoard(s.board, mv, s);
+          const newFull = s.turn === "b" ? s.fullmove + 1 : s.fullmove;
 
+          soundEngine.playMoveSound();
+
+          return {
+            ...s,
+            board: nb,
+            turn: s.turn === "w" ? "b" : "w",
+            castling,
+            enPassant: nep,
+            halfmove: 0,
+            fullmove: newFull,
+            selected: null,
+            lastMove: mv,
+            history: [...s.history, { fen: boardToFen(s), move: mv, capture: captured || undefined }],
+            promotionPending: null,
+          };
+        });
+      }, [setStateWithHistory]);
+
+      // Desfazer lance
       const undo = useCallback(() => {
         setUndoStack((us) => {
           if (us.length === 0) return us;
-          const prev = us[us.length - 1];
+          let steps = 1;
+          if (vsComputer && us.length >= 2 && state.turn !== computerColor) {
+            steps = 2;
+          }
+          const targetIndex = Math.max(0, us.length - steps);
+          const prev = us[targetIndex];
           setState(updateLegal(prev));
-          return us.slice(0, -1);
+          soundEngine.playMoveSound();
+          return us.slice(0, targetIndex);
         });
-      }, [updateLegal]);
+      }, [vsComputer, state.turn, computerColor, updateLegal]);
 
+      // Novo jogo
       const reset = useCallback(() => {
         const s = createInitialState();
         setState(updateLegal(s));
         setUndoStack([]);
+        soundEngine.playMoveSound();
       }, [updateLegal]);
 
+      // Atalho de teclado para voltar lance (Ctrl+Z ou tecla U)
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+          if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) {
+            e.preventDefault();
+            undo();
+          } else if (e.key === "u" || e.key === "U") {
+            e.preventDefault();
+            undo();
+          }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+      }, [undo]);
+
+      // IA / Computador
       useEffect(() => {
         if (!vsComputer || state.status !== "playing" || state.turn !== computerColor || state.promotionPending) return;
         let cancelled = false;
+        let innerTimer = null;
         setAiThinking(true);
+
         const timer = setTimeout(() => {
-          const depth = state.history.length < 8 ? 3 : 2;
-          const { move } = minimax(state, depth, -Infinity, Infinity, computerColor === "w");
+          let depth = 2;
+          if (aiLevel === "easy") depth = 1;
+          else if (aiLevel === "hard") depth = 3;
+
+          const { move } = minimaxComputer(state, depth, computerColor === "w");
           if (!cancelled && move) {
-            setTimeout(() => {
+            innerTimer = setTimeout(() => {
               if (cancelled) return;
               setStateWithHistory((s) => {
                 if (s.turn !== computerColor || s.status !== "playing") return s;
@@ -629,7 +3195,12 @@
                 const [fr, ff] = squareToCoords(move.from);
                 const newHalf = (s.board[fr][ff]?.type === "p" || captured) ? 0 : s.halfmove + 1;
                 const newFull = s.turn === "b" ? s.fullmove + 1 : s.fullmove;
-                const ns = {
+
+                if (captured) soundEngine.playCaptureSound();
+                else soundEngine.playMoveSound();
+
+                setAiThinking(false);
+                return {
                   ...s,
                   board: nb,
                   turn: s.turn === "w" ? "b" : "w",
@@ -642,50 +3213,93 @@
                   history: [...s.history, { fen: boardToFen(s), move, capture: captured || undefined }],
                   promotionPending: null,
                 };
-                setMoveFlash(move.to);
-                setTimeout(() => setMoveFlash(null), 300);
-                setAiThinking(false);
-                return ns;
               });
-            }, 350);
+            }, 300);
           } else {
             setAiThinking(false);
           }
-        }, 120);
+        }, 150);
+
         return () => {
           cancelled = true;
           clearTimeout(timer);
+          if (innerTimer) clearTimeout(innerTimer);
+          setAiThinking(false);
         };
-      }, [state, vsComputer, computerColor, setStateWithHistory]);
+      }, [state, vsComputer, computerColor, aiLevel, setStateWithHistory]);
 
-      const moveNotation = useCallback(
-        (m) => {
-          const [fr, ff] = squareToCoords(m.from);
-          const piece = state.board[fr][ff];
-          const isCapture = !!m.capture || m.isEnPassant;
-          let notation = "";
-          if (m.isCastle) notation = m.isCastle === "K" || m.isCastle === "k" ? "O-O" : "O-O-O";
-          else {
-            const promo = m.promotion ? "=" + m.promotion.toUpperCase() : "";
-            if (piece?.type === "p") {
-              notation = isCapture ? m.from[0] + "x" + m.to + promo : m.to + promo;
-            } else {
-              const pLetter = (piece?.type || "").toUpperCase();
-              notation = pLetter + (isCapture ? "x" : "") + m.to + promo;
-            }
+      // CÁLCULO DA SUGESTÃO DO ASSISTENTE / TUTOR DE GRANDE MESTRE
+      const assistantSuggestion = useMemo(() => {
+        if (!assistantActive || state.status !== "playing" || state.promotionPending) return null;
+        const isHumanTurn = vsComputer ? state.turn !== computerColor : true;
+        if (!isHumanTurn || aiThinking) return null;
+
+        const gm = findGrandmasterMove(state);
+        if (!gm || !gm.move) return null;
+
+        const [fr, ff] = squareToCoords(gm.move.from);
+        const movingPiece = state.board[fr][ff];
+        const notation = moveNotation(gm.move);
+
+        return {
+          move: gm.move,
+          notation,
+          movingPiece,
+          isBook: gm.isBook,
+          opening: gm.opening,
+          evalLabel: gm.evalLabel,
+          advice: gm.advice
+        };
+      }, [assistantActive, state, vsComputer, computerColor, aiThinking, moveNotation]);
+
+      // Verifica se é a vez do jogador humano e se o cálculo de Grande Mestre está apto
+      const canPlayMaster = state.status === "playing" && !state.promotionPending && !aiThinking && (!vsComputer || state.turn !== computerColor);
+
+      // Executa o melhor lance sugerido pelo Tutor de Grande Mestre com 1 clique
+      const playMasterMove = useCallback(() => {
+        if (!canPlayMaster) return;
+        if (assistantSuggestion?.move) {
+          applyMove(assistantSuggestion.move);
+        } else {
+          const gm = findGrandmasterMove(state);
+          if (gm?.move) {
+            applyMove(gm.move);
           }
-          return notation;
-        },
-        [state.board]
-      );
+        }
+      }, [canPlayMaster, assistantSuggestion, state, applyMove]);
 
+      const executeAssistantMove = playMasterMove;
+
+      // Desistir / Abandonar partida
+      const handleResign = useCallback(() => {
+        if (state.status !== "playing") return;
+        const confirmResign = window.confirm("Deseja realmente abandonar a partida atual?");
+        if (!confirmResign) return;
+        setState((prev) => ({
+          ...prev,
+          resigned: true,
+          status: "checkmate",
+          legalMoves: []
+        }));
+        soundEngine.playVictorySound();
+        setShowSettingsModal(false);
+      }, [state.status]);
+
+      // Grade das 64 casas (com suporte a inversão de perspectiva / flip)
       const squares = useMemo(() => {
         const arr = [];
-        for (let r = 0; r < 8; r++)
-          for (let f = 0; f < 8; f++) arr.push({ sq: coordsToSquare(r, f), r, f, piece: state.board[r][f] });
-        return arr;
-      }, [state.board]);
+        const rOrder = isFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+        const fOrder = isFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
 
+        for (const r of rOrder) {
+          for (const f of fOrder) {
+            arr.push({ sq: coordsToSquare(r, f), r, f, piece: state.board[r][f] });
+          }
+        }
+        return arr;
+      }, [state.board, isFlipped]);
+
+      // Alvos legais
       const legalTargets = useMemo(() => {
         const set = new Set();
         if (state.selected) {
@@ -694,16 +3308,18 @@
         return set;
       }, [state.selected, state.legalMoves]);
 
+      // Rei em xeque
       const kingInCheckSq = useMemo(() => {
         if (!state.check) return null;
         const ks = kingSquare(state.board, state.check);
         return ks ? coordsToSquare(ks[0], ks[1]) : null;
       }, [state.board, state.check]);
 
+      // Cálculo de Material
       const material = useMemo(() => {
         const vals = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
         let w = 0, b = 0;
-        for (let r = 0; r < 8; r++)
+        for (let r = 0; r < 8; r++) {
           for (let f = 0; f < 8; f++) {
             const p = state.board[r][f];
             if (!p) continue;
@@ -711,219 +3327,545 @@
             if (p.color === "w") w += v;
             else b += v;
           }
+        }
         return { white: w, black: b, diff: w - b };
       }, [state.board]);
 
-      const lastMoveRef = state.lastMove;
+      // Peças capturadas por cada lado
+      const capturedWhite = useMemo(() => state.history.filter((h) => h.capture && h.capture.color === "w").map((h) => h.capture), [state.history]);
+      const capturedBlack = useMemo(() => state.history.filter((h) => h.capture && h.capture.color === "b").map((h) => h.capture), [state.history]);
+
       const promoLabels = { q: "Rainha", r: "Torre", b: "Bispo", n: "Cavalo" };
+      const lastMoveRef = state.lastMove;
 
       return html`
-        <div class="page">
-          <div class="wrap">
-            <header class="header">
-              <div class="brand">
-                <div class="brand-icon"><span>♞</span></div>
-                <div>
-                  <h1>Xadrez</h1>
-                  <p>Movimentos legais, xeque e oponente no computador.</p>
-                </div>
+        <div class="page-wrap">
+          <!-- CABEÇALHO CLÁSSICO E NAVEGAÇÃO LIMPA (SEM BOTÕES DUPLICADOS) -->
+          <header class="top-bar">
+            <div class="brand-group">
+              <a href="index.html" class="back-btn-classic" title="Voltar para a Central de Jogos">
+                <span>←</span>
+                <span>Portal</span>
+              </a>
+              <div class="brand-crown-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2l3 6 5-3-2 11H6L4 5l5 3 3-6z"/>
+                  <path d="M6 19h12"/>
+                </svg>
               </div>
-              <div class="toolbar">
-                <a class="btn" href="/">← Voltar</a>
-                <button class="btn" onClick=${reset}>Novo jogo</button>
-                <button class="btn" onClick=${undo} disabled=${undoStack.length === 0}>Desfazer</button>
-                <div class="pill">
-                  <label><input class="chk" type="checkbox" checked=${vsComputer} onChange=${(e) => setVsComputer(e.target.checked)} /><span style="color:#d4d4d8">Computador</span></label>
-                  <div class="sep"></div>
-                  <span class="muted">Jogar como</span>
-                  <button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onClick=${() => setComputerColor((c) => (c === "w" ? "b" : "w"))}>
-                    ${computerColor === "w" ? "Pretas ⟡" : "Brancas ⟡"}
-                  </button>
-                </div>
-                <div class="pill">
-                  <label><input class="chk" type="checkbox" checked=${showHints} onChange=${(e) => setShowHints(e.target.checked)} /><span style="color:#d4d4d8">Dicas</span></label>
-                </div>
+              <div class="brand-titles">
+                <h1 class="serif-title">Xadrez</h1>
+                <p>Estratégia clássica, tabuleiro tradicional & IA</p>
               </div>
-            </header>
+            </div>
 
-            <div class="main">
-              <div class="board-wrap">
-                <div class="game-status">
-                  <span class=${state.turn === "w" ? "dot-w" : "dot-b"}></span>
-                  <span style="font-weight:500;letter-spacing:0.02em;color:#e4e4e7">${state.turn === "w" ? "Vez das brancas" : "Vez das pretas"}</span>
-                  ${aiThinking && state.turn === computerColor ? html`<span class="thinking">Pensando…</span>` : null}
-                </div>
-                <div class="board-outer">
-                  <div class="board-inner">
-                    <div class="board-grid">
-                      ${squares.map(({ sq, r, f, piece }) => {
-                        const isDark = (r + f) % 2 === 1;
-                        const isSelected = state.selected === sq;
-                        const isTarget = legalTargets.has(sq);
-                        const isLastFrom = state.lastMove?.from === sq;
-                        const isLastTo = state.lastMove?.to === sq;
-                        const isCheckKing = kingInCheckSq === sq;
-                        const isFlash = moveFlash === sq;
-                        const cls =
-                          "sq " +
-                          (isDark ? "sq-dark" : "sq-light") +
-                          (isSelected ? " sq-sel" : "") +
-                          (isCheckKing ? " sq-check" : "") +
-                          (isFlash ? " sq-flash" : "");
-                        const ts =
-                          piece?.color === "w"
-                            ? "0 1px 0 rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.35)"
-                            : "0 1px 0 rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.5)";
-                        return html`
-                          <button key=${sq} class=${cls} onClick=${() => selectSquare(sq)}>
-                            ${f === 0 ? html`<span class="coord-rank">${8 - r}</span>` : null}
-                            ${r === 7 ? html`<span class="coord-file">${FILE_NAME[f]}</span>` : null}
-                            ${isLastFrom ? html`<div class="last-from"></div>` : null}
-                            ${isLastTo ? html`<div class="last-to"></div>` : null}
-                            <div class=${"piece-wrap piece-" + (piece?.color || "w") + (isSelected ? " scale" : "")}>
-                              ${piece
-                                ? html`<span style=${{ textShadow: ts }}>${PIECE_UNICODES[piece.color][piece.type]}</span>`
-                                : null}
-                            </div>
-                            ${isTarget && showHints
-                              ? html`<div class="hint-wrap">${piece ? html`<div class="hint-cap"></div>` : html`<div class="hint-empty"></div>`}</div>`
-                              : null}
-                            ${isSelected ? html`<div class="sel-glow"></div>` : null}
-                          </button>
-                        `;
-                      })}
-                    </div>
-                    <div class="files-row">${Array.from(FILE_NAME).map((ch) => html`<span key=${ch}>${ch}</span>`)}</div>
-                    ${state.promotionPending
-                      ? html`
-                          <div class="promo-overlay">
-                            <div class="promo-box">
-                              <p>Promover peão para</p>
-                              <div class="promo-grid">
-                                ${["q", "r", "b", "n"].map(
-                                  (pt) => html`
-                                    <button key=${pt} class="promo-btn" onClick=${() => handlePromotion(pt)}>
-                                      <span>${PIECE_UNICODES[state.turn === "w" ? "b" : "w"][pt]}</span>
-                                      <span>${promoLabels[pt]}</span>
-                                    </button>
-                                  `
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        `
-                      : null}
+            <div class="top-actions">
+              <button
+                class=${"btn-wood " + (assistantActive ? "btn-tutor-active" : "")}
+                onClick=${() => setAssistantActive(!assistantActive)}
+                title="Ativar ou desativar o tutor assistente para iniciantes"
+              >
+                <span>🎓 Tutor: ${assistantActive ? "Ligado" : "Desligado"}</span>
+              </button>
+              <button
+                class=${"btn-wood " + (showHints ? "btn-accent" : "")}
+                onClick=${() => setShowHints(!showHints)}
+                title="Exibir ou ocultar marcações e dicas visuais no tabuleiro"
+              >
+                <span>${showHints ? "💡 Dicas: On" : "💡 Dicas: Off"}</span>
+              </button>
+              <button
+                class="btn-wood"
+                onClick=${() => setSoundActive(!soundActive)}
+                title="Ativar ou desativar efeitos sonoros"
+              >
+                <span>${soundActive ? "🔊 Som" : "🔇 Mudo"}</span>
+              </button>
+            </div>
+          </header>
+
+          <main class="game-layout">
+            <!-- SEÇÃO DO TABULEIRO DE XADREZ -->
+            <div class="board-section">
+              <!-- CARD DO JOGADOR SUPERIOR -->
+              <div class=${"player-card " + ((isFlipped ? state.turn === "w" : state.turn === "b") ? "is-active" : "")}>
+                <div class="player-info-left">
+                  <div class="player-avatar">
+                    ${(isFlipped ? PIECE_SVGS.k("w") : PIECE_SVGS.k("b"))}
                   </div>
-                  ${state.status !== "playing"
-                    ? html`
-                        <div class="status-overlay">
-                          <p>
-                            ${state.status === "checkmate" ? "Xeque-mate" : state.status === "stalemate" ? "Afogamento — empate" : "Empate"}
-                          </p>
-                          <p class="sub">
-                            ${state.status === "checkmate" ? (state.turn === "w" ? "Pretas vencem" : "Brancas vencem") : "Sem lances legais"}
-                          </p>
-                        </div>
-                      `
-                    : null}
-                </div>
-                <div class="mat-bar">
-                  <div class="mat-box">
-                    <span class="lbl">Material</span>
-                    <div class="mat-val">
-                      <span style="color:#e4e4e7">${material.white}</span>
-                      <span style="color:#71717a;margin:0 0.25rem">–</span>
-                      <span style="color:#e4e4e7">${material.black}</span>
-                      <span
-                        class=${material.diff > 0 ? "diff-pos" : material.diff < 0 ? "diff-neg" : "diff-zero"}
-                        style="margin-left:0.5rem;font-size:0.75rem"
-                      >
-                        ${material.diff > 0 ? "+" + material.diff : material.diff < 0 ? "" + material.diff : "±0"}
+                  <div class="player-meta">
+                    <div class="player-name-row">
+                      <span class="player-name">
+                        ${isFlipped
+                          ? "Você (Brancas)"
+                          : (vsComputer ? "Computador" : "Jogador 2 (Pretas)")}
                       </span>
+                      ${!isFlipped && vsComputer ? html`<span class="player-badge">${aiLevel === "easy" ? "Iniciante" : aiLevel === "medium" ? "Médio" : "Mestre"}</span>` : null}
+                      ${!isFlipped ? html`
+                        <button class="btn-card-settings" onClick=${() => setShowSettingsModal(true)} title="Alterar oponente e configurações">
+                          <span>⚙️ Mudar</span>
+                        </button>
+                      ` : null}
+                    </div>
+                    <div class="captured-pieces-row">
+                      ${(isFlipped ? capturedBlack : capturedWhite).map((cap, idx) => html`
+                        <span key=${idx} class="cap-item-mini">${PIECE_SVGS[cap.type](isFlipped ? "b" : "w")}</span>
+                      `)}
+                      ${(isFlipped ? material.diff > 0 : material.diff < 0) ? html`
+                        <span class="material-adv-badge">+${Math.abs(material.diff)}</span>
+                      ` : null}
                     </div>
                   </div>
-                  <div class="mat-sep"></div>
-                  <div class="mat-meta">
-                    <span class="tag">Rodada ${state.fullmove}</span>
-                    <span class="tag">Estados: ${state.history.length + 1}</span>
-                    <span class=${state.check ? "tag tag-check" : "tag"} style=${state.check ? "" : "color:#d4d4d8"}>${state.check ? "Xeque!" : "Sem xeque"}</span>
-                  </div>
+                </div>
+
+                <div class="player-status-right">
+                  ${aiThinking && (!isFlipped && state.turn === computerColor) ? html`
+                    <div class="turn-clock-pill">
+                      <span class="ai-thinking-gear">⚙️</span>
+                      <span>Analisando...</span>
+                    </div>
+                  ` : (isFlipped ? state.turn === "w" : state.turn === "b") ? html`
+                    <div class="turn-clock-pill">
+                      <span>Vez de jogar</span>
+                    </div>
+                  ` : null}
                 </div>
               </div>
 
-              <aside>
-                <div class="card">
-                  <div class="card-head">
-                    <h2>Histórico de lances</h2>
-                    <span class="badge">${state.history.length} lances</span>
-                  </div>
-                  <div class="hist-scroll">
-                    ${state.history.length === 0
-                      ? html`<p class="hist-empty">Nenhum lance ainda. Escolha uma peça para começar.</p>`
-                      : html`<ol class="hist-grid">
-                          ${Array.from({ length: Math.ceil(state.history.length / 2) }).map((_, i) => {
-                            const w = state.history[i * 2];
-                            const b = state.history[i * 2 + 1];
-                            const wHi = w?.move === lastMoveRef;
-                            const bHi = b?.move === lastMoveRef;
-                            return html`
-                              <div style="display:contents">
-                                <span class="num">${i + 1}.</span>
-                                <span class=${wHi ? "w hi" : "w"}>${w ? moveNotation(w.move) : ""}</span>
-                                <span class=${bHi ? "b hi" : "b"}>${b ? moveNotation(b.move) : ""}</span>
-                              </div>
-                            `;
-                          })}
-                        </ol>`}
-                  </div>
-                </div>
+              <!-- GABINETE DO TABULEIRO CLÁSSICO DE MADEIRA MACIÇA -->
+              <div class="chess-cabinet">
+                <div class="board-bezel">
+                  <div class="board-grid">
+                    ${squares.map(({ sq, r, f, piece }) => {
+                      const isDark = (r + f) % 2 === 1;
+                      const isSelected = state.selected === sq;
+                      const isTarget = legalTargets.has(sq);
+                      const isLastFrom = state.lastMove?.from === sq;
+                      const isLastTo = state.lastMove?.to === sq;
+                      const isLast = isLastFrom || isLastTo;
+                      const isCheckKing = kingInCheckSq === sq;
 
-                <div class="card">
-                  <h2>Peças capturadas</h2>
-                  <div class="cap-grid">
-                    ${["w", "b"].map((color) => {
-                      const caps = state.history.filter((h) => h.capture && h.capture.color === color);
-                      const vals = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-                      const total = caps.reduce((s, h) => s + (vals[h.capture.type] || 0), 0);
+                      const isAssistantFrom = assistantSuggestion?.move?.from === sq;
+                      const isAssistantTo = assistantSuggestion?.move?.to === sq;
+
+                      let cls = "chess-sq " + (isDark ? "sq-dark" : "sq-light");
+                      if (isLast) cls += " is-last-move";
+                      if (isSelected) cls += " is-selected";
+                      if (isCheckKing) cls += " is-king-check";
+                      if (isAssistantFrom) cls += " is-assistant-from";
+                      if (isAssistantTo) cls += " is-assistant-to";
+
+                      const showRank = isFlipped ? f === 7 : f === 0;
+                      const showFile = isFlipped ? r === 0 : r === 7;
+
                       return html`
-                        <div class="cap-box" key=${color}>
-                          <div class="row">
-                            <span>${color === "w" ? "Capturadas pelas brancas" : "Capturadas pelas pretas"}</span>
-                            <span>+${total}</span>
-                          </div>
-                          <div class="cap-pieces">
-                            ${state.history.map((h, idx) =>
-                              h.capture && h.capture.color === color
-                                ? html`<span class=${"cap-piece " + (color === "w" ? "piece-w" : "piece-b")} key=${idx}>${PIECE_UNICODES[color][h.capture.type]}</span>`
-                                : null
-                            )}
-                            ${caps.length === 0 ? html`<span class="cap-dash">—</span>` : null}
-                          </div>
-                        </div>
+                        <button
+                          key=${sq}
+                          class=${cls}
+                          onClick=${() => selectSquare(sq)}
+                          aria-label=${sq}
+                        >
+                          ${showRank ? html`<span class="coord-tag coord-rank">${8 - r}</span>` : null}
+                          ${showFile ? html`<span class="coord-tag coord-file">${FILE_NAME[f]}</span>` : null}
+
+                          ${isAssistantFrom ? html`<span class="assistant-tile-marker" title="Peça sugerida pelo Tutor">💡</span>` : null}
+
+                          ${piece ? html`
+                            <div class=${"piece-container " + (isSelected ? "is-lifted" : "")}>
+                              ${PIECE_SVGS[piece.type](piece.color)}
+                            </div>
+                          ` : null}
+
+                          ${isTarget && showHints ? (
+                            piece
+                              ? html`<div class="hint-marker-capture"></div>`
+                              : html`<div class="hint-marker-empty"></div>`
+                          ) : null}
+                        </button>
                       `;
                     })}
                   </div>
+
+                  <!-- MODAL DE PROMOÇÃO DE PEÃO -->
+                  ${state.promotionPending ? html`
+                    <div class="promo-backdrop">
+                      <div class="promo-dialog">
+                        <h3 class="serif-title">Promover Peão Para</h3>
+                        <div class="promo-options">
+                          ${["q", "r", "b", "n"].map((pt) => html`
+                            <button key=${pt} class="promo-choice-btn" onClick=${() => handlePromotion(pt)}>
+                              ${PIECE_SVGS[pt](state.turn === "w" ? "b" : "w")}
+                              <span>${promoLabels[pt]}</span>
+                            </button>
+                          `)}
+                        </div>
+                      </div>
+                    </div>
+                  ` : null}
+
+                  <!-- OVERLAY DE FIM DE PARTIDA (XEQUE-MATE / EMPATE) -->
+                  ${state.status !== "playing" ? html`
+                    <div class="gameover-overlay">
+                      <div class="gameover-card">
+                        <span class="gameover-badge">Resultado da Partida</span>
+                        <h2 class="serif-title">
+                          ${state.resigned ? "Abandono de Partida" : state.status === "checkmate" ? "Xeque-Mate!" : "Partida Empatada"}
+                        </h2>
+                        <p>
+                          ${state.resigned
+                            ? (state.turn === "w" ? "Vitória das Pretas por abandono das Brancas." : "Vitória das Brancas por abandono das Pretas.")
+                            : state.status === "checkmate"
+                            ? (state.turn === "w" ? "Vitória das Pretas por xeque-mate!" : "Vitória das Brancas por xeque-mate!")
+                            : "Empate por afogamento ou ausência de lances legais."}
+                        </p>
+                        <div style="display:flex;gap:0.5rem;width:100%;margin-top:0.4rem;">
+                          <button class="btn-wood btn-accent" style="flex:1" onClick=${reset}>
+                            <span>Jogar Novamente</span>
+                          </button>
+                          <button class=${"btn-wood " + (undoStack.length > 0 ? "btn-can-undo" : "")} style="flex:1" onClick=${undo} disabled=${undoStack.length === 0} title="Voltar o último lance e continuar jogando (Ctrl+Z)">
+                            <span>↺ Voltar Lance</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : null}
+                </div>
+              </div>
+
+              <!-- CARD DO JOGADOR INFERIOR -->
+              <div class=${"player-card " + ((isFlipped ? state.turn === "b" : state.turn === "w") ? "is-active" : "")}>
+                <div class="player-info-left">
+                  <div class="player-avatar">
+                    ${(isFlipped ? PIECE_SVGS.k("b") : PIECE_SVGS.k("w"))}
+                  </div>
+                  <div class="player-meta">
+                    <div class="player-name-row">
+                      <span class="player-name">
+                        ${isFlipped
+                          ? (vsComputer ? "Computador" : "Jogador 2 (Pretas)")
+                          : "Você (Brancas)"}
+                      </span>
+                      ${isFlipped && vsComputer ? html`<span class="player-badge">${aiLevel === "easy" ? "Iniciante" : aiLevel === "medium" ? "Médio" : "Mestre"}</span>` : null}
+                      ${isFlipped ? html`
+                        <button class="btn-card-settings" onClick=${() => setShowSettingsModal(true)} title="Alterar oponente e configurações">
+                          <span>⚙️ Mudar</span>
+                        </button>
+                      ` : null}
+                    </div>
+                    <div class="captured-pieces-row">
+                      ${(isFlipped ? capturedWhite : capturedBlack).map((cap, idx) => html`
+                        <span key=${idx} class="cap-item-mini">${PIECE_SVGS[cap.type](isFlipped ? "w" : "b")}</span>
+                      `)}
+                      ${(isFlipped ? material.diff < 0 : material.diff > 0) ? html`
+                        <span class="material-adv-badge">+${Math.abs(material.diff)}</span>
+                      ` : null}
+                    </div>
+                  </div>
                 </div>
 
-                <div class="card">
-                  <h2>Dicas</h2>
-                  <ul class="tips">
-                    <li><span class="bullet" style="background:#8b5cf6"></span> Toque numa peça para ver os lances legais. Capture movendo para uma casa com peça inimiga.</li>
-                    <li><span class="bullet" style="background:#34d399"></span> Pontos verdes indicam casas; anéis indicam capturas. O rei pulsa em vermelho em xeque.</li>
-                    <li><span class="bullet" style="background:#fbbf24"></span> Roque e en passant funcionam. Promoção de peão abre um seletor de peça.</li>
-                    <li><span class="bullet" style="background:#6366f1"></span> Desligue o computador para jogar a dois. Desfazer guarda até 20 lances.</li>
-                  </ul>
+                <div class="player-status-right">
+                  ${aiThinking && (isFlipped && state.turn === computerColor) ? html`
+                    <div class="turn-clock-pill">
+                      <span class="ai-thinking-gear">⚙️</span>
+                      <span>Analisando...</span>
+                    </div>
+                  ` : (isFlipped ? state.turn === "b" : state.turn === "w") ? html`
+                    <div class="turn-clock-pill">
+                      <span>Sua vez</span>
+                    </div>
+                  ` : null}
                 </div>
-              </aside>
+              </div>
+
+              <!-- BARRA DE CONTROLES RÁPIDOS ERGONÔMICA -->
+              <div class="quick-actions-bar">
+                <button class="btn-wood btn-accent" onClick=${reset} title="Iniciar nova partida">
+                  <span>↻ Novo Jogo</span>
+                </button>
+                <button
+                  class=${"btn-wood btn-master-move" + (canPlayMaster ? " is-ready" : "")}
+                  onClick=${playMasterMove}
+                  disabled=${!canPlayMaster}
+                  title=${assistantSuggestion ? `Executar ${assistantSuggestion.notation} (100% Precisão do Tutor GM)` : "Executar o melhor lance calculado pelo Tutor (100% Precisão)"}
+                >
+                  <span>⚡ Lance Mestre</span>
+                </button>
+                <button class="btn-wood" onClick=${() => setIsFlipped(!isFlipped)} title="Girar o tabuleiro 180°">
+                  <span>⇅ Inverter</span>
+                </button>
+                <button class="btn-wood" onClick=${() => setShowSettingsModal(true)} title="Configurar oponente, nível da IA e regras">
+                  <span>⚙️ Oponente</span>
+                </button>
+                <button class="btn-wood" onClick=${() => setShowThemeModal(true)} title="Mudar o tema e acabamento do tabuleiro">
+                  <span>🎨 Temas</span>
+                </button>
+              </div>
             </div>
 
-            <footer>Jogo limpo e direto. Não é árbitro da FIDE, mas segue as regras.</footer>
-          </div>
+            <!-- PAINEL LATERAL: ASSISTENTE E HISTÓRICO -->
+            <aside class="side-panel">
+              <!-- CARD DO ASSISTENTE / TUTOR DIDÁTICO DE GRANDE MESTRE -->
+              ${assistantActive ? html`
+                <div class="assistant-card">
+                  <div class="assistant-head">
+                    <h3 class="serif-title">
+                      <span>🎓</span>
+                      <span>Tutor de Xadrez</span>
+                    </h3>
+                    ${assistantSuggestion?.isBook ? html`
+                      <span class="assistant-badge assistant-badge-book">📖 Livro de Mestres</span>
+                    ` : html`
+                      <span class="assistant-badge assistant-badge-gm">🏆 Mestre (100% Precisão)</span>
+                    `}
+                  </div>
+
+                  ${state.status !== "playing" ? html`
+                    <p class="assistant-why-desc">Partida finalizada. Clique em "Novo Jogo" para iniciar outro confronto!</p>
+                  ` : assistantSuggestion ? html`
+                    <div>
+                      <div class="assistant-move-box">
+                        ${assistantSuggestion.opening ? html`
+                          <div class="assistant-opening-tag">
+                            <span>📖</span>
+                            <span>${assistantSuggestion.opening}</span>
+                          </div>
+                        ` : null}
+                        <div class="assistant-move-row">
+                          <div class="assistant-piece-icon">
+                            ${PIECE_SVGS[assistantSuggestion.movingPiece.type](assistantSuggestion.movingPiece.color)}
+                          </div>
+                          <div style="flex:1">
+                            <div class="assistant-why-title">
+                              <span>${assistantSuggestion.advice.title}</span>
+                              ${assistantSuggestion.evalLabel ? html`
+                                <span class="assistant-eval-pill">${assistantSuggestion.evalLabel}</span>
+                              ` : null}
+                            </div>
+                            <div class="assistant-move-text">
+                              Mover para <strong>${assistantSuggestion.move.to.toUpperCase()}</strong> (${assistantSuggestion.notation})
+                            </div>
+                          </div>
+                        </div>
+                        <p class="assistant-why-desc">
+                          ${assistantSuggestion.advice.reason}
+                        </p>
+                      </div>
+
+                      <button class="btn-play-suggested" onClick=${executeAssistantMove} title="Executa o lance perfeito de Grande Mestre">
+                        <span>⚡ Jogar Lance Sugerido (Grande Mestre)</span>
+                      </button>
+                    </div>
+                  ` : html`
+                    <p class="assistant-why-desc">Aguardando a vez das suas peças para avaliar o melhor lance...</p>
+                  `}
+                </div>
+              ` : null}
+
+              <!-- CARD DE HISTÓRICO DE LANCES -->
+              <div class="panel-card">
+                <div class="panel-card-header">
+                  <h2 class="serif-title">Histórico da Partida</h2>
+                  <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600">
+                    Rodada ${state.fullmove}
+                  </span>
+                </div>
+                <div class="history-scroll-box">
+                  ${state.history.length === 0 ? html`
+                    <p class="hist-empty-msg">Nenhum lance efetuado ainda. Toque em uma peça para iniciar a partida.</p>
+                  ` : html`
+                    <ol class="history-list">
+                      ${Array.from({ length: Math.ceil(state.history.length / 2) }).map((_, i) => {
+                        const w = state.history[i * 2];
+                        const b = state.history[i * 2 + 1];
+                        const isLatestW = w?.move === lastMoveRef;
+                        const isLatestB = b?.move === lastMoveRef;
+                        return html`
+                          <div style="display:contents" key=${i}>
+                            <span class="hist-num">${i + 1}.</span>
+                            <span class=${"hist-move" + (isLatestW ? " is-latest" : "")}>
+                              ${w ? moveNotation(w.move) : ""}
+                            </span>
+                            <span class=${"hist-move" + (isLatestB ? " is-latest" : "")}>
+                              ${b ? moveNotation(b.move) : ""}
+                            </span>
+                          </div>
+                        `;
+                      })}
+                    </ol>
+                  `}
+                </div>
+                <div class="history-actions-bar">
+                  <button class=${"btn-wood btn-history-undo " + (undoStack.length > 0 ? "btn-can-undo" : "")} onClick=${undo} disabled=${undoStack.length === 0} title="Voltar o último lance (Atalho: Ctrl+Z ou tecla U)">
+                    <span>↺ Voltar Lance</span>
+                  </button>
+                  ${state.history.length > 0 ? html`
+                    <span class="history-undo-count">${state.history.length} lance(s)</span>
+                  ` : null}
+                </div>
+              </div>
+            </aside>
+          </main>
+
+          <!-- MODAL DE CONFIGURAÇÃO DE REGRAS E OPONENTE -->
+          ${showSettingsModal ? html`
+            <div class="settings-modal-overlay" onClick=${() => setShowSettingsModal(false)}>
+              <div class="settings-modal" onClick=${(e) => e.stopPropagation()}>
+                <div class="settings-modal-head">
+                  <h3 class="serif-title">
+                    <span>⚙️</span>
+                    <span>Configurar Partida & Regras</span>
+                  </h3>
+                  <button class="btn-close-modal" onClick=${() => setShowSettingsModal(false)}>✕</button>
+                </div>
+
+                <div class="settings-section-title">
+                  <span>⚔️</span>
+                  <span>Modo de Confronto</span>
+                </div>
+                <div class="setting-item" style="margin-bottom:0.75rem;">
+                  <label>Oponente</label>
+                  <div class="segmented-control">
+                    <button
+                      class=${"seg-btn " + (vsComputer ? "is-active" : "")}
+                      onClick=${() => setVsComputer(true)}
+                    >
+                      vs Inteligência Artificial
+                    </button>
+                    <button
+                      class=${"seg-btn " + (!vsComputer ? "is-active" : "")}
+                      onClick=${() => setVsComputer(false)}
+                    >
+                      2 Jogadores (Local)
+                    </button>
+                  </div>
+                </div>
+
+                ${vsComputer ? html`
+                  <div class="settings-section-title">
+                    <span>🧠</span>
+                    <span>Ajustes da IA</span>
+                  </div>
+                  <div class="settings-row">
+                    <div class="setting-item">
+                      <label>Dificuldade</label>
+                      <div class="segmented-control">
+                        <button
+                          class=${"seg-btn " + (aiLevel === "easy" ? "is-active" : "")}
+                          onClick=${() => setAiLevel("easy")}
+                        >
+                          Fácil
+                        </button>
+                        <button
+                          class=${"seg-btn " + (aiLevel === "medium" ? "is-active" : "")}
+                          onClick=${() => setAiLevel("medium")}
+                        >
+                          Médio
+                        </button>
+                        <button
+                          class=${"seg-btn " + (aiLevel === "hard" ? "is-active" : "")}
+                          onClick=${() => setAiLevel("hard")}
+                        >
+                          Mestre
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="setting-item">
+                      <label>Jogar com as peças</label>
+                      <div class="segmented-control">
+                        <button
+                          class=${"seg-btn " + (computerColor === "b" ? "is-active" : "")}
+                          onClick=${() => { setComputerColor("b"); setIsFlipped(false); }}
+                        >
+                          Brancas (Inicia)
+                        </button>
+                        <button
+                          class=${"seg-btn " + (computerColor === "w" ? "is-active" : "")}
+                          onClick=${() => { setComputerColor("w"); setIsFlipped(true); }}
+                        >
+                          Pretas
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ` : null}
+
+                <div class="settings-section-title">
+                  <span>📜</span>
+                  <span>Guia Rápido de Regras Especiais</span>
+                </div>
+                <div class="rules-grid-mini">
+                  <div class="rule-box-card">
+                    <h4><span>🏰</span> Roque (0-0 / 0-0-0)</h4>
+                    <p>O Rei move 2 casas em direção à Torre e a Torre salta para o lado dele. Válido se nenhum dos dois moveu antes e as casas estiverem desobstruídas e seguras.</p>
+                  </div>
+                  <div class="rule-box-card">
+                    <h4><span>⚔️</span> En Passant (De Passagem)</h4>
+                    <p>Quando um peão adversário salta 2 casas na largada e para ao lado do seu peão, capture-o na diagonal imediatamente no lance seguinte.</p>
+                  </div>
+                  <div class="rule-box-card">
+                    <h4><span>👑</span> Promoção de Peão</h4>
+                    <p>Ao alcançar a oitava fileira oposta, o peão é promovido imediatamente para Dama, Torre, Bispo ou Cavalo à sua escolha.</p>
+                  </div>
+                  <div class="rule-box-card">
+                    <h4><span>⚖️</span> Afogamento (Empate)</h4>
+                    <p>Se o jogador da vez não tiver nenhum lance legal e seu Rei não estiver em xeque, a partida termina empatada por afogamento.</p>
+                  </div>
+                </div>
+
+                <div class="settings-actions-footer">
+                  <button class="btn-wood btn-accent" onClick=${() => { reset(); setShowSettingsModal(false); }}>
+                    <span>↻ Iniciar Nova Partida</span>
+                  </button>
+                  ${state.status === "playing" && state.history.length > 0 ? html`
+                    <button class="btn-wood" style="color:#f87171;border-color:rgba(239,68,68,0.4);" onClick=${handleResign} title="Abandonar a partida atual e declarar vitória do adversário">
+                      <span>🏳️ Desistir</span>
+                    </button>
+                  ` : null}
+                  <button class="btn-wood" onClick=${() => setShowSettingsModal(false)}>
+                    <span>✓ Manter e Fechar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ` : null}
+
+          <!-- MODAL DE SELEÇÃO DE TEMAS DO TABULEIRO -->
+          ${showThemeModal ? html`
+            <div class="themes-modal-overlay" onClick=${() => setShowThemeModal(false)}>
+              <div class="themes-modal" onClick=${(e) => e.stopPropagation()}>
+                <div class="themes-modal-head">
+                  <h3 class="serif-title">Estilo do Tabuleiro</h3>
+                  <button class="btn-close-modal" onClick=${() => setShowThemeModal(false)}>✕</button>
+                </div>
+                <div class="theme-cards-grid">
+                  ${THEMES.map((t) => html`
+                    <button
+                      key=${t.id}
+                      class=${"theme-choice-card " + (boardTheme === t.id ? "is-active" : "")}
+                      onClick=${() => { setBoardTheme(t.id); setShowThemeModal(false); }}
+                    >
+                      <div class="theme-swatch-mini">
+                        <div style=${{ background: t.light }}></div>
+                        <div style=${{ background: t.dark }}></div>
+                        <div style=${{ background: t.dark }}></div>
+                        <div style=${{ background: t.light }}></div>
+                      </div>
+                      <div class="theme-name-group">
+                        <span class="theme-title-text">${t.name}</span>
+                        <span class="theme-desc-text">${t.desc}</span>
+                      </div>
+                    </button>
+                  `)}
+                </div>
+              </div>
+            </div>
+          ` : null}
         </div>
       `;
     }
 
-    render(h(App), document.getElementById("root"));
+    render(html`<${App} />`, document.getElementById("root"));
   </script>
 </body>
 </html>

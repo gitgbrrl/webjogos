@@ -3,497 +3,2410 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Jogo da Velha</title>
+  <title>Cyber Orbit: Jogo da Velha Espacial</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    /* ── RESET & VARIÁVEIS GLOBAIS ── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    :root {
+      /* Tema padrão: Ciano Orbital Cyber */
+      --accent: #00f0ff;
+      --accent-glow: rgba(0, 240, 255, 0.45);
+      --accent-dim: rgba(0, 240, 255, 0.15);
+      --accent-rgb: 0, 240, 255;
+      
+      --secondary: #ff007b;
+      --secondary-glow: rgba(255, 0, 123, 0.45);
+      --secondary-rgb: 255, 0, 123;
+
+      --bg-dark: #05060d;
+      --panel-bg: rgba(13, 16, 32, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --panel-border-focus: rgba(0, 240, 255, 0.5);
+
+      --threat-color: #10b981;
+      --threat-glow: rgba(16, 185, 129, 0.5);
+      --threat-text: "IA DÓCIL (TREINAMENTO)";
+
+      --font-main: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'SF Mono', Consolas, 'Courier New', monospace;
+    }
+
+    /* Temas selecionáveis */
+    body[data-theme="cyan"] {
+      --accent: #00f0ff;
+      --accent-glow: rgba(0, 240, 255, 0.45);
+      --accent-dim: rgba(0, 240, 255, 0.15);
+      --accent-rgb: 0, 240, 255;
+      --secondary: #bd00ff;
+      --secondary-glow: rgba(189, 0, 255, 0.45);
+      --secondary-rgb: 189, 0, 255;
+    }
+    body[data-theme="purple"] {
+      --accent: #bf40bf;
+      --accent-glow: rgba(191, 64, 191, 0.5);
+      --accent-dim: rgba(191, 64, 191, 0.15);
+      --accent-rgb: 191, 64, 191;
+      --secondary: #00f0ff;
+      --secondary-glow: rgba(0, 240, 255, 0.45);
+      --secondary-rgb: 0, 240, 255;
+    }
+    body[data-theme="green"] {
+      --accent: #00ff88;
+      --accent-glow: rgba(0, 255, 136, 0.5);
+      --accent-dim: rgba(0, 255, 136, 0.15);
+      --accent-rgb: 0, 255, 136;
+      --secondary: #00b8ff;
+      --secondary-glow: rgba(0, 184, 255, 0.45);
+      --secondary-rgb: 0, 184, 255;
+    }
+    body[data-theme="crimson"] {
+      --accent: #ff0055;
+      --accent-glow: rgba(255, 0, 85, 0.55);
+      --accent-dim: rgba(255, 0, 85, 0.15);
+      --accent-rgb: 255, 0, 85;
+      --secondary: #ff8800;
+      --secondary-glow: rgba(255, 136, 0, 0.45);
+      --secondary-rgb: 255, 136, 0;
+    }
+    body[data-theme="gold"] {
+      --accent: #ffb700;
+      --accent-glow: rgba(255, 183, 0, 0.55);
+      --accent-dim: rgba(255, 183, 0, 0.15);
+      --accent-rgb: 255, 183, 0;
+      --secondary: #ff3366;
+      --secondary-glow: rgba(255, 51, 102, 0.45);
+      --secondary-rgb: 255, 51, 102;
+    }
+    body[data-theme="chroma"] {
+      --accent: #00ffea;
+      --accent-glow: rgba(0, 255, 234, 0.55);
+      --accent-dim: rgba(0, 255, 234, 0.15);
+      --accent-rgb: 0, 255, 234;
+      --secondary: #ff00aa;
+      --secondary-glow: rgba(255, 0, 170, 0.55);
+      --secondary-rgb: 255, 0, 170;
+      animation: chromaFullRotate 8s linear infinite;
+    }
+
+    @keyframes chromaFullRotate {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
-      background: #06060e;
+      font-family: var(--font-main);
+      background-color: var(--bg-dark);
+      color: #f1f5f9;
       min-height: 100dvh;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       overflow-x: hidden;
-      padding: 70px 16px 24px;
+      padding: 76px 16px 28px;
+      position: relative;
     }
 
-    #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-    .nebula {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    /* ── CANVAS DE FUNDO CÓSMICO E CIBERNÉTICO ── */
+    #spaceCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .cyber-grid-floor {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
       background:
-        radial-gradient(ellipse 55% 50% at 15% 25%, rgba(120,40,220,.18) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 50% at 85% 75%, rgba(220,40,120,.14) 0%, transparent 65%);
+        radial-gradient(circle at 50% 30%, rgba(var(--accent-rgb), 0.12) 0%, transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(var(--secondary-rgb), 0.08) 0%, transparent 50%),
+        linear-gradient(to bottom, transparent 40%, rgba(6, 9, 24, 0.85) 90%);
     }
 
+    /* ── TOPO FIXO (NAVEGAÇÃO, TEMA E ÁUDIO) ── */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 0;
+      right: 0;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 200;
+      max-width: 900px;
+      margin: 0 auto;
+      pointer-events: none;
+    }
+
+    .top-actions-left, .top-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-main);
+      color: #e2e8f0;
+      background: rgba(18, 22, 44, 0.75);
+      border: 1px solid var(--panel-border);
+      border-radius: 40px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .hud-btn:hover {
+      background: rgba(28, 34, 66, 0.9);
+      border-color: var(--accent);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-icon-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    /* ── BOTÃO DE VOLTAR CYBER GLASS GAMER (IDENTICO AOS OUTROS JOGOS) ── */
     .back-btn {
-      position: fixed; top: 16px; left: 16px; z-index: 300;
-      padding: 9px 17px; font-size: 14px; font-weight: 600;
-      background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
-      border-radius: 50px; cursor: pointer;
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      text-decoration: none; color: #f2f2f7;
-      box-shadow: 0 2px 14px rgba(0,0,0,.4);
-      display: inline-flex; align-items: center; gap: 6px;
-      transition: opacity .2s;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px 0 6px;
+      background: linear-gradient(175deg, rgba(32, 42, 74, 0.85) 0%, rgba(14, 18, 36, 0.95) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: 13px;
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1.5px 0 rgba(0, 0, 0, 0.4), 0 0 14px rgba(var(--accent-rgb), 0.12);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
     }
-    .back-btn:active { opacity: .7; }
-
-    .theme-btn {
-      position: fixed; top: 16px; right: 16px; z-index: 300;
-      width: 44px; height: 44px;
-      background: rgba(22,22,38,.88); border: 1px solid rgba(255,255,255,.14);
-      border-radius: 50%; cursor: pointer;
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 2px 14px rgba(0,0,0,.4);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px; transition: opacity .2s;
+    .back-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at left, rgba(var(--accent-rgb), 0.3) 0%, transparent 75%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
     }
-    .theme-btn:active { opacity: .7; }
+    .back-btn-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28) 0%, rgba(var(--accent-rgb), 0.08) 100%);
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 0 12px rgba(var(--accent-rgb), 0.25);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .back-btn-icon svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 2.8;
+      transition: transform 0.25s ease;
+    }
+    .back-btn-label {
+      position: relative;
+      z-index: 1;
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+    .back-btn-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      position: relative;
+      z-index: 1;
+      opacity: 0.8;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .back-btn:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 0 24px var(--accent-glow);
+    }
+    .back-btn:hover::before { opacity: 1; }
+    .back-btn:hover .back-btn-icon {
+      background: rgba(var(--accent-rgb), 0.4);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px var(--accent-glow), inset 0 1.5px 0 #ffffff;
+    }
+    .back-btn:hover .back-btn-icon svg { transform: translateX(-3px); }
+    .back-btn:hover .back-btn-label { text-shadow: 0 0 12px var(--accent-glow); }
+    .back-btn:hover .back-btn-dot { opacity: 1; transform: scale(1.3); box-shadow: 0 0 12px var(--accent); }
+    .back-btn:active { transform: translateY(1px) scale(0.96); }
 
-    /* screens */
+    .svg-icon {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.2s;
+    }
+
+    /* ── DARK CYBER GLASSMORPHISM CONTAINER ── */
+    .glass-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      box-shadow: 
+        0 20px 50px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15),
+        0 0 30px rgba(var(--accent-rgb), 0.08);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    /* Marcadores cibernéticos decorativos nos cantos */
+    .glass-card::before, .glass-card::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--accent);
+      pointer-events: none;
+      opacity: 0.6;
+    }
+    .glass-card::before {
+      top: 8px;
+      left: 8px;
+      border-top: 2px solid;
+      border-left: 2px solid;
+    }
+    .glass-card::after {
+      bottom: 8px;
+      right: 8px;
+      border-bottom: 2px solid;
+      border-right: 2px solid;
+    }
+
+    /* ── TELAS DO JOGO ── */
     .screen {
-      position: relative; z-index: 1;
-      display: none; flex-direction: column;
-      align-items: center; text-align: center;
-      width: 100%; max-width: 400px;
+      position: relative;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 440px;
+      animation: fadeInScreen 0.28s ease-out;
     }
-    .screen.active { display: flex; }
+    .screen.active {
+      display: flex;
+    }
 
-    /* ── Start screen ── */
-    .title {
-      font-size: clamp(2.2rem, 8vw, 3rem);
-      font-weight: 900; letter-spacing: -.03em;
-      background: linear-gradient(135deg, #a78bfa, #f472b6);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
+    @keyframes fadeInScreen {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ── TELA INICIAL (MENU / CONFIGURAÇÕES) ── */
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 30px;
+      background: rgba(var(--accent-rgb), 0.12);
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      box-shadow: 0 0 15px rgba(var(--accent-rgb), 0.25);
+    }
+    .hero-badge .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulseGlow 1.8s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.6; }
+    }
+
+    .main-title {
+      font-size: clamp(2rem, 7vw, 2.7rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-align: center;
+      line-height: 1.1;
       margin-bottom: 6px;
-    }
-    .subtitle {
-      font-size: 14px; color: rgba(255,255,255,.44);
-      margin-bottom: 36px; letter-spacing: .02em;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent) 70%, var(--secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
-    .diff-grid {
-      display: flex; flex-direction: column; gap: 10px;
-      width: 100%; max-width: 280px;
+    .main-subtitle {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.55);
+      text-align: center;
+      margin-bottom: 22px;
+      letter-spacing: 0.02em;
     }
-    .diff-btn {
-      padding: 16px 24px;
-      background: rgba(16,16,28,.82);
-      border: 1px solid rgba(255,255,255,.10);
-      border-radius: 16px; cursor: pointer;
-      display: flex; align-items: center; gap: 12px;
-      font-size: 15px; font-weight: 700; color: #f2f2f7;
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 4px 18px rgba(0,0,0,.3);
-      transition: transform .15s, box-shadow .15s, border-color .15s;
-    }
-    .diff-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
-    .diff-btn:active { transform: scale(.97); }
-    .diff-btn.easy   { border-color: rgba(34,197,94,.3); }
-    .diff-btn.medium { border-color: rgba(250,204,21,.3); }
-    .diff-btn.hard   { border-color: rgba(239,68,68,.3); }
-    .diff-btn .diff-dot {
-      width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
-    }
-    .diff-btn.easy .diff-dot   { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .diff-btn.medium .diff-dot { background: #facc15; box-shadow: 0 0 8px #facc15; }
-    .diff-btn.hard .diff-dot   { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-    .diff-btn .diff-sub { font-size: 11px; color: rgba(255,255,255,.40); font-weight: 500; margin-left: auto; }
 
-    /* ── Game screen ── */
-    .status-bar {
-      display: flex; align-items: center; justify-content: space-between;
-      width: 100%; margin-bottom: 18px; gap: 8px;
+    .menu-card {
+      width: 100%;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
-    .score-pill {
-      flex: 1; padding: 10px 8px; text-align: center;
-      background: rgba(20,20,34,.82); border: 1px solid rgba(255,255,255,.10);
-      border-radius: 14px; backdrop-filter: blur(16px);
-    }
-    .score-lbl { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.36); text-transform: uppercase; margin-bottom: 2px; }
-    .score-val { font-size: 22px; font-weight: 800; color: #f2f2f7; }
-    .score-pill.you  .score-val { color: #a78bfa; text-shadow: 0 0 12px rgba(167,139,250,.5); }
-    .score-pill.bot  .score-val { color: #f472b6; text-shadow: 0 0 12px rgba(244,114,182,.5); }
 
-    .turn-pill {
-      flex: 1.4; padding: 10px 8px; text-align: center;
-      background: rgba(20,20,34,.82); border: 1px solid rgba(255,255,255,.10);
-      border-radius: 14px; backdrop-filter: blur(16px);
-      font-size: 12px; font-weight: 700; color: rgba(255,255,255,.6);
-      transition: border-color .3s, color .3s;
+    /* ── SELETOR DE MODO (VS IA / VS HUMANO) ── */
+    .segmented-control {
+      display: flex;
+      background: rgba(8, 10, 22, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 4px;
+      position: relative;
     }
-    .turn-pill.your-turn { border-color: rgba(167,139,250,.5); color: #a78bfa; }
-    .turn-pill.bot-turn  { border-color: rgba(244,114,182,.4); color: #f472b6; }
+    .segmented-btn {
+      flex: 1;
+      padding: 10px 8px;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.22s ease;
+    }
+    .segmented-btn.active {
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.25), rgba(var(--accent-rgb), 0.12));
+      color: #ffffff;
+      border: 1px solid rgba(var(--accent-rgb), 0.4);
+      box-shadow: 0 4px 15px rgba(var(--accent-rgb), 0.25);
+    }
+    .segmented-btn:hover:not(.active) {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
 
-    /* Board */
-    .board-wrap {
-      background: rgba(16,16,28,.80);
-      border: 1px solid rgba(255,255,255,.10);
-      border-radius: 22px;
-      padding: 14px;
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 8px 32px rgba(0,0,0,.35);
-      margin-bottom: 18px;
+    /* ── O SELETOR DE DIFICULDADE INOVADOR COM BARRA DINÂMICA ── */
+    .threat-control-box {
+      background: rgba(10, 13, 28, 0.65);
+      border: 1px solid var(--threat-glow);
+      border-radius: 18px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.3s ease;
+      position: relative;
+      box-shadow: 0 0 25px var(--threat-glow);
     }
-    .board {
+
+    .threat-control-box.critical-overload {
+      animation: alertVibrate 0.6s infinite alternate, criticalPulse 1s infinite;
+      border-color: #ff003c;
+    }
+
+    @keyframes alertVibrate {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-1px, 1px); }
+      50% { transform: translate(1px, -1px); }
+      75% { transform: translate(-1px, -1px); }
+      100% { transform: translate(1px, 1px); }
+    }
+
+    @keyframes criticalPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(255, 0, 60, 0.5), inset 0 0 15px rgba(255, 0, 60, 0.2); }
+      50% { box-shadow: 0 0 35px rgba(255, 0, 60, 0.8), inset 0 0 25px rgba(255, 0, 60, 0.4); }
+    }
+
+    .threat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .threat-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .threat-icon-box {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(var(--threat-rgb, 16, 185, 129), 0.18);
+      color: var(--threat-color);
+      transition: all 0.25s;
+    }
+    .threat-icon-box svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .threat-label {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.5);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .threat-status-tag {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: var(--threat-color);
+      text-shadow: 0 0 10px var(--threat-color);
+      letter-spacing: 0.04em;
+      transition: color 0.25s, text-shadow 0.25s;
+    }
+
+    .threat-percent-badge {
+      font-size: 16px;
+      font-weight: 900;
+      font-family: var(--font-mono);
+      color: var(--threat-color);
+      text-shadow: 0 0 12px var(--threat-color);
+      background: rgba(0, 0, 0, 0.4);
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--threat-color);
+      transition: all 0.25s;
+    }
+
+    /* Range Slider Customizado e Agressivo */
+    .slider-track-wrap {
+      position: relative;
+      width: 100%;
+      height: 38px;
+      display: flex;
+      align-items: center;
+    }
+
+    .threat-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 10px;
+      background: linear-gradient(to right, #10b981 0%, #eab308 50%, #f97316 75%, #ff003c 100%);
+      outline: none;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Thumb do slider para WebKit */
+    .threat-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--threat-color);
+      box-shadow: 0 0 16px var(--threat-color), 0 2px 8px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .threat-range:active::-webkit-slider-thumb {
+      transform: scale(1.22);
+      cursor: grabbing;
+    }
+
+    /* Thumb do slider para Firefox */
+    .threat-range::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--threat-color);
+      box-shadow: 0 0 16px var(--threat-color), 0 2px 8px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .threat-range:active::-moz-range-thumb {
+      transform: scale(1.22);
+      cursor: grabbing;
+    }
+
+    /* Régua de escala e marcas */
+    .threat-scale-ticks {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.4);
+      margin-top: -4px;
+    }
+    .tick-calm { color: #10b981; }
+    .tick-mid  { color: #f59e0b; }
+    .tick-hard { color: #ef4444; }
+    .tick-hostile { color: #ff003c; font-weight: 900; }
+
+    .threat-description-text {
+      font-size: 12px;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.65);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border-left: 3px solid var(--threat-color);
+      transition: border-color 0.25s;
+    }
+    .threat-description-text strong {
+      color: #ffffff;
+    }
+
+    /* ── ESCOLHA DE SÍMBOLO (X OU O) ── */
+    .symbol-choice-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .symbol-title {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.5);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+    .symbol-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .symbol-btn {
+      padding: 12px 10px;
+      background: rgba(14, 18, 36, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+    .symbol-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .symbol-btn.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .symbol-preview-icon {
+      width: 24px;
+      height: 24px;
+    }
+    .symbol-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .symbol-sub {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.45);
+      display: block;
+    }
+
+    /* ── BOTÃO DE INÍCIO CIBERNÉTICO ── */
+    .btn-launch-game {
+      width: 100%;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--secondary) 100%);
+      border: none;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 900;
+      font-family: var(--font-main);
+      color: #060814;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 30px var(--accent-glow);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-launch-game:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 38px var(--accent-glow);
+      filter: brightness(1.1);
+    }
+    .btn-launch-game:active {
+      transform: scale(0.97);
+    }
+
+    /* ── TELA DA PARTIDA ── */
+    .game-telemetry {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .telemetry-pill {
+      flex: 1;
+      padding: 10px 10px;
+      background: rgba(14, 18, 36, 0.75);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .telemetry-pill.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .telemetry-pill.bot-turn-active {
+      border-color: var(--secondary);
+      box-shadow: 0 0 18px var(--secondary-glow);
+    }
+
+    .tele-label {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+    .tele-score {
+      font-size: 24px;
+      font-weight: 900;
+      font-family: var(--font-mono);
+      color: #ffffff;
+      line-height: 1;
+    }
+    .tele-score.score-x {
+      color: var(--accent);
+      text-shadow: 0 0 12px var(--accent-glow);
+    }
+    .tele-score.score-o {
+      color: var(--secondary);
+      text-shadow: 0 0 12px var(--secondary-glow);
+    }
+
+    .turn-announcer-banner {
+      width: 100%;
+      padding: 8px 14px;
+      background: rgba(10, 13, 26, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 30px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+      transition: all 0.25s;
+    }
+    .turn-announcer-banner.p1-turn {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .turn-announcer-banner.p2-turn {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: 0 0 14px var(--secondary-glow);
+    }
+
+    /* ── TABULEIRO ESPACIAL CIBERNÉTICO ── */
+    .board-container {
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .board-grid-wrap {
+      position: relative;
+      width: min(340px, 86vw);
+      aspect-ratio: 1;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      gap: 8px;
-      width: min(300px, 82vw);
-      aspect-ratio: 1;
+      gap: 10px;
     }
+
+    /* Linha de vitória em SVG absoluto sobreposto */
+    #winLineSvg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 15;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px var(--accent));
+    }
+    #winLineLaser {
+      stroke: var(--accent);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      transition: stroke-dashoffset 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
     .cell {
-      background: rgba(255,255,255,.05);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 14px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: clamp(1.8rem, 8vw, 2.6rem);
-      font-weight: 900; cursor: pointer;
-      transition: background .12s, transform .1s, box-shadow .15s;
-    }
-    .cell:hover:not(.taken) {
-      background: rgba(167,139,250,.14);
-      border-color: rgba(167,139,250,.4);
-      transform: scale(1.04);
-    }
-    .cell:active:not(.taken) { transform: scale(.94); }
-    .cell.taken { cursor: default; }
-    .cell.x {
-      color: #a78bfa;
-      text-shadow: 0 0 18px rgba(167,139,250,.8);
-      background: rgba(167,139,250,.10);
-      border-color: rgba(167,139,250,.25);
-      animation: popIn .18s cubic-bezier(.34,1.56,.64,1);
-    }
-    .cell.o {
-      color: #f472b6;
-      text-shadow: 0 0 18px rgba(244,114,182,.8);
-      background: rgba(244,114,182,.10);
-      border-color: rgba(244,114,182,.25);
-      animation: popIn .18s cubic-bezier(.34,1.56,.64,1);
-    }
-    .cell.win-cell {
-      background: rgba(255,255,255,.12);
-      box-shadow: 0 0 20px rgba(255,255,255,.08);
-      animation: winPulse 1s ease infinite;
-    }
-    @keyframes popIn {
-      0% { transform: scale(0); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    @keyframes winPulse {
-      0%,100% { transform: scale(1); }
-      50% { transform: scale(1.05); }
+      background: rgba(18, 23, 48, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.25);
     }
 
-    .action-row {
-      display: flex; gap: 8px; width: 100%;
+    .cell:hover:not(.taken):not(.game-over) {
+      background: rgba(var(--accent-rgb), 0.14);
+      border-color: rgba(var(--accent-rgb), 0.5);
+      transform: scale(1.03);
+      box-shadow: 0 0 20px var(--accent-glow);
     }
+    .cell:active:not(.taken):not(.game-over) {
+      transform: scale(0.96);
+    }
+
+    .cell.taken {
+      cursor: default;
+    }
+
+    .cell.win-highlight {
+      background: rgba(var(--accent-rgb), 0.22);
+      border-color: var(--accent);
+      box-shadow: 0 0 28px var(--accent-glow);
+      animation: cellWinPulse 1.2s infinite alternate;
+    }
+
+    @keyframes cellWinPulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      100% { transform: scale(1.05); filter: brightness(1.3); }
+    }
+
+    /* Peças X e O estilizadas em SVG dentro das células */
+    .piece-svg {
+      width: 62%;
+      height: 62%;
+      filter: drop-shadow(0 0 10px currentColor);
+      animation: pieceSpawn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .piece-x {
+      color: var(--accent);
+    }
+    .piece-o {
+      color: var(--secondary);
+    }
+
+    @keyframes pieceSpawn {
+      0% {
+        transform: scale(0.2) rotate(-45deg);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    /* ── BARRA DE AÇÕES DO JOGO ── */
+    .game-actions-bar {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
     .action-btn {
-      flex: 1; padding: 13px;
-      background: rgba(16,16,28,.82); border: 1px solid rgba(255,255,255,.10);
-      border-radius: 14px; color: rgba(255,255,255,.7);
-      font-size: 13px; font-weight: 700; font-family: inherit;
-      cursor: pointer; backdrop-filter: blur(16px);
-      transition: all .15s;
+      flex: 1;
+      padding: 13px 12px;
+      background: rgba(16, 20, 40, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(14px);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .action-btn:hover { background: rgba(255,255,255,.08); color: #f2f2f7; }
-    .action-btn:active { transform: scale(.96); }
+    .action-btn:hover {
+      background: rgba(26, 32, 60, 0.95);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
     .action-btn.primary {
-      background: linear-gradient(135deg, rgba(167,139,250,.3), rgba(244,114,182,.3));
-      border-color: rgba(167,139,250,.4); color: #f2f2f7;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.25), rgba(var(--secondary-rgb), 0.25));
+      border-color: rgba(var(--accent-rgb), 0.4);
+      color: #ffffff;
+    }
+    .action-btn.primary:hover {
+      box-shadow: 0 0 20px var(--accent-glow);
     }
 
-    /* ── Result overlay ── */
-    .overlay {
-      position: fixed; inset: 0; z-index: 500;
-      background: rgba(0,0,0,.72);
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 20px; opacity: 0; pointer-events: none;
-      transition: opacity .22s;
+    /* Mini indicador de ameaça no jogo */
+    .mini-threat-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--threat-color);
+      background: rgba(0, 0, 0, 0.4);
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--threat-color);
+      margin-top: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
     }
-    .overlay.open { opacity: 1; pointer-events: all; }
-    .result-box {
-      background: rgba(12,12,26,.96);
-      border: 1px solid rgba(255,255,255,.14);
-      border-radius: 24px; padding: 36px 28px;
-      text-align: center; max-width: 320px; width: 100%;
-      box-shadow: 0 20px 60px rgba(0,0,0,.7);
-      transform: scale(.9); transition: transform .22s;
+    .mini-threat-badge:hover {
+      background: rgba(var(--threat-rgb, 16, 185, 129), 0.15);
+      box-shadow: 0 0 14px var(--threat-glow);
     }
-    .overlay.open .result-box { transform: scale(1); }
-    .result-emoji { font-size: 54px; margin-bottom: 12px; display: block; }
-    .result-title { font-size: 26px; font-weight: 900; color: #f2f2f7; margin-bottom: 6px; }
-    .result-sub { font-size: 14px; color: rgba(255,255,255,.44); margin-bottom: 28px; }
-    .result-btn {
-      padding: 14px 28px; font-size: 15px; font-weight: 700;
-      background: linear-gradient(135deg, #7c3aed, #db2777);
-      border: none; border-radius: 14px; color: #fff;
-      cursor: pointer; font-family: inherit;
-      transition: opacity .15s, transform .1s;
-    }
-    .result-btn:hover { opacity: .9; }
-    .result-btn:active { transform: scale(.96); }
 
-    /* Light mode */
-    body.light { background: #edf2ff; }
-    body.light .nebula {
-      background:
-        radial-gradient(ellipse 55% 50% at 15% 25%, rgba(120,40,220,.06) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 50% at 85% 75%, rgba(220,40,120,.05) 0%, transparent 65%);
+    /* ── OVERLAY MODAL DE RESULTADO / VITÓRIA ── */
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(4, 6, 16, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    body.light #stars { opacity: .2; }
-    body.light .back-btn, body.light .theme-btn {
-      background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08);
-      color: #1c1c1e; box-shadow: 0 2px 14px rgba(0,0,0,.08);
+    .overlay-modal.active {
+      opacity: 1;
+      pointer-events: auto;
     }
-    body.light .score-pill, body.light .turn-pill { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); }
-    body.light .score-val { color: #1c1c1e; }
-    body.light .board-wrap { background: rgba(255,255,255,.76); border-color: rgba(0,0,0,.08); }
-    body.light .cell { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.07); }
-    body.light .cell:hover:not(.taken) { background: rgba(124,58,237,.1); border-color: rgba(124,58,237,.3); }
-    body.light .action-btn { background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.08); color: #3a3a3c; }
-    body.light .diff-btn { background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.08); color: #1c1c1e; }
-    body.light .title { background: linear-gradient(135deg, #7c3aed, #db2777); -webkit-background-clip: text; background-clip: text; }
-    body.light .result-box { background: rgba(255,255,255,.96); border-color: rgba(0,0,0,.08); }
-    body.light .result-title { color: #1c1c1e; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      transform: scale(0.92);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .overlay-modal.active .modal-card {
+      transform: scale(1);
+    }
+
+    .result-badge-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(var(--accent-rgb), 0.15);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 30px var(--accent-glow);
+      color: var(--accent);
+      animation: badgePulse 2s infinite;
+    }
+    .result-badge-icon svg {
+      width: 34px;
+      height: 34px;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 25px var(--accent-glow); }
+      50% { transform: scale(1.08); box-shadow: 0 0 45px var(--accent-glow); }
+    }
+
+    .result-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .result-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+      line-height: 1.5;
+    }
+
+    .modal-stats-box {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(10, 13, 26, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .modal-stat-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .modal-stat-lbl {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.4);
+      text-transform: uppercase;
+    }
+    .modal-stat-num {
+      font-size: 18px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: #ffffff;
+    }
+
+    .modal-buttons-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ── DRAWER / MODAL DE TEMAS ── */
+    .themes-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(4, 6, 16, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .themes-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .themes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin: 12px 0;
+    }
+    .theme-select-btn {
+      padding: 12px;
+      background: rgba(18, 22, 44, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .theme-select-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .theme-select-btn.current {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.15);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .theme-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .theme-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* ── EFEITO DINÂMICO CHROMA RGB COM FADE NOS TEMAS ── */
+    .theme-select-btn[data-theme="chroma"] .theme-swatch,
+    .theme-swatch.chroma-swatch {
+      background: linear-gradient(135deg, #ff0055, #ff7700, #ffd700, #00ff88, #00f0ff, #b026ff, #ff0055);
+      background-size: 300% 300%;
+      animation: chromaRainbowShift 3.5s ease infinite;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
+    }
+    @keyframes chromaRainbowShift {
+      0% { background-position: 0% 50%; box-shadow: 0 0 12px rgba(255, 0, 85, 0.7); }
+      33% { background-position: 100% 50%; box-shadow: 0 0 12px rgba(0, 255, 136, 0.7); }
+      66% { background-position: 50% 100%; box-shadow: 0 0 12px rgba(0, 240, 255, 0.7); }
+      100% { background-position: 0% 50%; box-shadow: 0 0 12px rgba(255, 0, 85, 0.7); }
+    }
+    .theme-select-btn[data-theme="chroma"] .theme-name,
+    .theme-name.chroma-name {
+      background: linear-gradient(135deg, #00ffea, #ff00aa, #00ff88, #ffb700, #00ffea);
+      background-size: 250% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: chromaTextFade 4s linear infinite;
+    }
+    @keyframes chromaTextFade {
+      0% { background-position: 0% center; }
+      100% { background-position: 250% center; }
+    }
+
+    /* Drawer de ajuste rápido da IA dentro da partida */
+    .quick-threat-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 550;
+      background: rgba(4, 6, 16, 0.8);
+      backdrop-filter: blur(20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .quick-threat-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
   </style>
 </head>
-<body>
+<body data-theme="cyan">
 
-<canvas id="stars"></canvas>
-<div class="nebula"></div>
+  <!-- Fundo Cósmico & Grade Cibernética -->
+  <canvas id="spaceCanvas"></canvas>
+  <div class="cyber-grid-floor"></div>
 
-<a href="/" class="back-btn">← Voltar</a>
-<button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
-
-<!-- Start screen -->
-<div class="screen active" id="screen-start">
-  <div class="title">Jogo da Velha</div>
-  <div class="subtitle">Escolha a dificuldade do bot</div>
-  <div class="diff-grid">
-    <button class="diff-btn easy" onclick="startGame('easy')">
-      <span class="diff-dot"></span> Fácil
-      <span class="diff-sub">Bot aleatório</span>
-    </button>
-    <button class="diff-btn medium" onclick="startGame('medium')">
-      <span class="diff-dot"></span> Médio
-      <span class="diff-sub">Bot semi-inteligente</span>
-    </button>
-    <button class="diff-btn hard" onclick="startGame('hard')">
-      <span class="diff-dot"></span> Difícil
-      <span class="diff-sub">Minimax (imbatível)</span>
-    </button>
-  </div>
-</div>
-
-<!-- Game screen -->
-<div class="screen" id="screen-game">
-  <div class="status-bar">
-    <div class="score-pill you">
-      <div class="score-lbl">Você (X)</div>
-      <div class="score-val" id="score-you">0</div>
+  <!-- Barra Superior Fixa (Voltar, Áudio, Temas) -->
+  <header class="top-bar">
+    <div class="top-actions-left">
+      <a href="index.html" class="back-btn" id="btnBackPortal" title="Voltar ao Portal Web Jogos">
+        <span class="back-btn-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </span>
+        <span class="back-btn-label">VOLTAR</span>
+        <span class="back-btn-dot"></span>
+      </a>
     </div>
-    <div class="turn-pill your-turn" id="turn-pill">Sua vez</div>
-    <div class="score-pill bot">
-      <div class="score-lbl">Bot (O)</div>
-      <div class="score-val" id="score-bot">0</div>
+    <div class="top-actions-right">
+      <button class="hud-btn hud-icon-btn" id="btnToggleAudio" title="Alternar Efeitos Sonoros">
+        <svg class="svg-icon" id="audioIconOn" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        <svg class="svg-icon" id="audioIconOff" viewBox="0 0 24 24" style="display: none;"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+      </button>
+      <button class="hud-btn hud-icon-btn" id="btnOpenThemes" title="Personalizar Cores Neon">
+        <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════
+       TELA 1: MENU PRINCIPAL & CALIBRAÇÃO DE DIFICULDADE
+       ══════════════════════════════════════════════════════ -->
+  <main class="screen active" id="screenStart">
+    <div class="hero-badge">
+      <span class="pulse-dot"></span>
+      <span>CYBERSPACE TACTICAL AI</span>
+    </div>
+
+    <h1 class="main-title">Jogo da Velha</h1>
+    <p class="main-subtitle">Confronto Quântico Interplanetário</p>
+
+    <div class="glass-card menu-card">
+      <!-- Seletor de Modo de Jogo -->
+      <div class="segmented-control" role="tablist">
+        <button class="segmented-btn active" id="modeAiBtn" type="button">
+          <svg class="svg-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          <span>Contra a IA</span>
+        </button>
+        <button class="segmented-btn" id="modePvpBtn" type="button">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>2 Jogadores</span>
+        </button>
+      </div>
+
+      <!-- SELETOR DINÂMICO DE AMEAÇA DA IA (BARRA SLIDER) -->
+      <div class="threat-control-box" id="threatControlBox">
+        <div class="threat-header">
+          <div class="threat-title-group">
+            <div class="threat-icon-box" id="threatIconBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div class="threat-label">Nível de Ameaça da IA</div>
+              <div class="threat-status-tag" id="threatStatusText">DÓCIL (TREINAMENTO)</div>
+            </div>
+          </div>
+          <div class="threat-percent-badge" id="threatPercentBadge">15%</div>
+        </div>
+
+        <div class="slider-track-wrap">
+          <input type="range" class="threat-range" id="threatRangeSlider" min="0" max="100" value="15" step="1">
+        </div>
+
+        <div class="threat-scale-ticks">
+          <span class="tick-calm">0% Calmo</span>
+          <span class="tick-mid">50% Tático</span>
+          <span class="tick-hard">80% Letal</span>
+          <span class="tick-hostile">100% Imbatível</span>
+        </div>
+
+        <div class="threat-description-text" id="threatDescText">
+          <strong>Modo Aprendiz:</strong> A IA comete erros deliberados, jogando de maneira calma e exploratória. Perfeito para aquecer.
+        </div>
+      </div>
+
+      <!-- ESCOLHA DE SÍMBOLO & QUEM COMEÇA -->
+      <div class="symbol-choice-section">
+        <div class="symbol-title">Escolha seu Símbolo Cósmico</div>
+        <div class="symbol-options-grid">
+          <button class="symbol-btn active" id="btnChooseX" type="button">
+            <svg class="symbol-preview-icon" viewBox="0 0 24 24" stroke="var(--accent)" stroke-width="3" fill="none">
+              <line x1="5" y1="5" x2="19" y2="19"></line>
+              <line x1="19" y1="5" x2="5" y2="19"></line>
+            </svg>
+            <div style="text-align: left;">
+              <span class="symbol-name">Laser X</span>
+              <span class="symbol-sub">Joga Primeiro</span>
+            </div>
+          </button>
+          <button class="symbol-btn" id="btnChooseO" type="button">
+            <svg class="symbol-preview-icon" viewBox="0 0 24 24" stroke="var(--secondary)" stroke-width="3" fill="none">
+              <circle cx="12" cy="12" r="7"></circle>
+            </svg>
+            <div style="text-align: left;">
+              <span class="symbol-name">Orbital O</span>
+              <span class="symbol-sub">Joga Segundo</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- BOTÃO INICIAR PARTIDA -->
+      <button class="btn-launch-game" id="btnStartGame" type="button">
+        <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Iniciar Confronto</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       TELA 2: ARENA DE JOGO (TABULEIRO INTERATIVO)
+       ══════════════════════════════════════════════════════ -->
+  <main class="screen" id="screenGame">
+    <!-- Telemetria do Placar -->
+    <div class="game-telemetry">
+      <div class="telemetry-pill active-turn" id="p1ScorePill">
+        <span class="tele-label" id="p1Label">
+          <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+          <span id="p1NameText">Você</span>
+        </span>
+        <span class="tele-score score-x" id="p1ScoreVal">0</span>
+      </div>
+
+      <div class="telemetry-pill" id="tiesScorePill" style="flex: 0.7;">
+        <span class="tele-label">Empates</span>
+        <span class="tele-score" id="tiesScoreVal" style="color: rgba(255,255,255,0.7);">0</span>
+      </div>
+
+      <div class="telemetry-pill" id="p2ScorePill">
+        <span class="tele-label" id="p2Label">
+          <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><circle cx="12" cy="12" r="7"/></svg>
+          <span id="p2NameText">IA Cósmica</span>
+        </span>
+        <span class="tele-score score-o" id="p2ScoreVal">0</span>
+      </div>
+    </div>
+
+    <!-- Banner Indicador do Turno -->
+    <div class="turn-announcer-banner p1-turn" id="turnBanner">
+      <svg class="svg-icon" id="turnIndicatorIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <span id="turnBannerText">Seu Turno (Laser X)</span>
+    </div>
+
+    <!-- O Tabuleiro Glassmorphism 3x3 -->
+    <div class="glass-card board-container">
+      <div class="board-grid-wrap" id="boardGrid">
+        <!-- SVG para desenhar a linha laser animada de vitória -->
+        <svg id="winLineSvg" viewBox="0 0 300 300">
+          <line id="winLineLaser" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
+
+        <!-- 9 Células -->
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+      </div>
+
+      <!-- Mini distintivo de ameaça (clicável para alterar na partida) -->
+      <button class="mini-threat-badge" id="btnQuickThreat" type="button" title="Clique para calibrar a dificuldade da IA">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span id="miniThreatText">Ameaça da IA: 15% (Dócil)</span>
+      </button>
+    </div>
+
+    <!-- Ações Rápidas do Rodapé -->
+    <div class="game-actions-bar">
+      <button class="action-btn primary" id="btnNewRound" type="button">
+        <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span>Nova Rodada</span>
+      </button>
+      <button class="action-btn" id="btnBackMenu" type="button">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Menu</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL DE RESULTADO (VITÓRIA / DERROTA / EMPATE)
+       ══════════════════════════════════════════════════════ -->
+  <div class="overlay-modal" id="resultModal">
+    <div class="glass-card modal-card">
+      <div class="result-badge-icon" id="resultBadgeIcon">
+        <!-- Ícone dinâmico SVG -->
+        <svg id="resSvgTrophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2"/><path d="M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H7c-.55 0-1 .45-1 1v1h12v-1c0-.55-.45-1-1-1h-2c-.55 0-1-.45-1-1v-2.34"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
+      </div>
+
+      <div>
+        <h2 class="result-title" id="resultModalTitle">Vitória Quântica!</h2>
+        <p class="result-sub" id="resultModalSub">Você superou os cálculos da IA cósmica nesta rodada.</p>
+      </div>
+
+      <div class="modal-stats-box">
+        <div class="modal-stat-col">
+          <span class="modal-stat-lbl">Vitórias X</span>
+          <span class="modal-stat-num" id="modalScoreX">0</span>
+        </div>
+        <div class="modal-stat-col">
+          <span class="modal-stat-lbl">Empates</span>
+          <span class="modal-stat-num" id="modalScoreTies">0</span>
+        </div>
+        <div class="modal-stat-col">
+          <span class="modal-stat-lbl">Vitórias O</span>
+          <span class="modal-stat-num" id="modalScoreO">0</span>
+        </div>
+      </div>
+
+      <div class="modal-buttons-group">
+        <button class="btn-launch-game" id="btnModalPlayAgain" type="button">
+          <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Jogar Próxima Rodada</span>
+        </button>
+        <button class="action-btn" id="btnModalChangeDifficulty" type="button">
+          <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Ajustar Ameaça da IA</span>
+        </button>
+      </div>
     </div>
   </div>
 
-  <div class="board-wrap">
-    <div class="board" id="board">
-      <div class="cell" data-i="0"></div>
-      <div class="cell" data-i="1"></div>
-      <div class="cell" data-i="2"></div>
-      <div class="cell" data-i="3"></div>
-      <div class="cell" data-i="4"></div>
-      <div class="cell" data-i="5"></div>
-      <div class="cell" data-i="6"></div>
-      <div class="cell" data-i="7"></div>
-      <div class="cell" data-i="8"></div>
+  <!-- ══════════════════════════════════════════════════════
+       MODAL DE PERSONALIZAÇÃO DE CORES (TEMAS)
+       ══════════════════════════════════════════════════════ -->
+  <div class="themes-modal" id="themesModal">
+    <div class="glass-card modal-card">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        <span>PALETA CIBERNÉTICA</span>
+      </div>
+      <h2 style="font-size: 20px; font-weight: 900; color: #fff;">Esquemas de Cores</h2>
+      <p style="font-size: 12px; color: rgba(255,255,255,0.6);">Alterne gratuitamente a energia visual do jogo:</p>
+
+      <div class="themes-grid">
+        <button class="theme-select-btn current" data-theme="cyan" type="button">
+          <span class="theme-swatch" style="background: #00f0ff; color: #00f0ff;"></span>
+          <span class="theme-name">Ciano Orbital</span>
+        </button>
+        <button class="theme-select-btn" data-theme="purple" type="button">
+          <span class="theme-swatch" style="background: #bf40bf; color: #bf40bf;"></span>
+          <span class="theme-name">Cyber Nebula</span>
+        </button>
+        <button class="theme-select-btn" data-theme="green" type="button">
+          <span class="theme-swatch" style="background: #00ff88; color: #00ff88;"></span>
+          <span class="theme-name">Matrix Green</span>
+        </button>
+        <button class="theme-select-btn" data-theme="crimson" type="button">
+          <span class="theme-swatch" style="background: #ff0055; color: #ff0055;"></span>
+          <span class="theme-name">Solar Flare</span>
+        </button>
+        <button class="theme-select-btn" data-theme="gold" type="button">
+          <span class="theme-swatch" style="background: #ffb700; color: #ffb700;"></span>
+          <span class="theme-name">Supernova</span>
+        </button>
+        <button class="theme-select-btn" data-theme="chroma" type="button">
+          <span class="theme-swatch chroma-swatch"></span>
+          <span class="theme-name chroma-name">Chroma RGB</span>
+        </button>
+      </div>
+
+      <button class="action-btn primary" id="btnCloseThemes" style="width: 100%;" type="button">
+        Confirmar Tema
+      </button>
     </div>
   </div>
 
-  <div class="action-row">
-    <button class="action-btn primary" onclick="resetGame()">Nova Partida</button>
-    <button class="action-btn" onclick="backToMenu()">Menu</button>
-  </div>
-</div>
+  <!-- ══════════════════════════════════════════════════════
+       MODAL DE CALIBRAÇÃO RÁPIDA DA IA NA PARTIDA
+       ══════════════════════════════════════════════════════ -->
+  <div class="quick-threat-modal" id="quickThreatModal">
+    <div class="glass-card modal-card" style="max-width: 400px;">
+      <h2 style="font-size: 20px; font-weight: 900; color: #fff;">Calibrar Ameaça da IA</h2>
+      <p style="font-size: 12px; color: rgba(255,255,255,0.6);">Ajuste a agressividade em tempo real sem reiniciar o placar:</p>
 
-<!-- Result overlay -->
-<div class="overlay" id="overlay">
-  <div class="result-box">
-    <span class="result-emoji" id="res-emoji">🎉</span>
-    <div class="result-title" id="res-title">—</div>
-    <div class="result-sub" id="res-sub">—</div>
-    <button class="result-btn" onclick="resetGame()">Jogar de novo</button>
-  </div>
-</div>
+      <div class="threat-control-box" id="quickThreatControlBox" style="width: 100%;">
+        <div class="threat-header">
+          <div class="threat-title-group">
+            <div class="threat-icon-box" id="quickThreatIconBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div class="threat-label">Nível de Ameaça</div>
+              <div class="threat-status-tag" id="quickThreatStatusText">DÓCIL (TREINAMENTO)</div>
+            </div>
+          </div>
+          <div class="threat-percent-badge" id="quickThreatPercentBadge">15%</div>
+        </div>
 
-<script>
-// ── Stars ─────────────────────────────────────────────────────────────────────
-(function(){
-  const cv = document.getElementById('stars');
-  const cx = cv.getContext('2d');
-  const stars = [];
-  let t = 0;
-  function resize(){
-    cv.width = window.innerWidth; cv.height = window.innerHeight;
-    stars.length = 0;
-    const n = Math.min(250, Math.floor(cv.width*cv.height/5000));
-    for(let i=0;i<n;i++){
-      const sz=Math.random();
-      stars.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:sz<.6?.35:sz<.85?.75:1.2,base:.1+Math.random()*.5,spd:.3+Math.random()*1.2,ph:Math.random()*Math.PI*2});
+        <div class="slider-track-wrap">
+          <input type="range" class="threat-range" id="quickThreatRangeSlider" min="0" max="100" value="15" step="1">
+        </div>
+
+        <div class="threat-scale-ticks">
+          <span class="tick-calm">0% Calmo</span>
+          <span class="tick-mid">50% Tático</span>
+          <span class="tick-hard">80% Letal</span>
+          <span class="tick-hostile">100% Imbatível</span>
+        </div>
+
+        <div class="threat-description-text" id="quickThreatDescText">
+          <strong>Modo Aprendiz:</strong> A IA comete erros deliberados.
+        </div>
+      </div>
+
+      <button class="btn-launch-game" id="btnCloseQuickThreat" style="width: 100%;" type="button">
+        Retomar Partida
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       MOTOR JAVASCRIPT: RENDER ESPACIAL, ÁUDIO, IA & SLIDER
+       ══════════════════════════════════════════════════════ -->
+  <script>
+    /* ──────────────────────────────────────────────────────────
+       ESTADO GLOBAL DE TEMA
+       ────────────────────────────────────────────────────────── */
+    let currentTheme = localStorage.getItem('ttttheme') || 'cyan';
+    document.body.setAttribute('data-theme', currentTheme);
+    let lastRenderTime = performance.now();
+
+    /* ──────────────────────────────────────────────────────────
+       1. CANVAS DE ESPAÇO SIDERAL & GRADE CIBERNÉTICA
+       ────────────────────────────────────────────────────────── */
+    const spaceCanvas = document.getElementById('spaceCanvas');
+    const ctx = spaceCanvas.getContext('2d');
+    let stars = [];
+    let canvasTime = 0;
+
+    function resizeSpaceCanvas() {
+      spaceCanvas.width = window.innerWidth;
+      spaceCanvas.height = window.innerHeight;
+      stars = [];
+      const starCount = Math.min(220, Math.floor((spaceCanvas.width * spaceCanvas.height) / 5500));
+      for (let i = 0; i < starCount; i++) {
+        const sz = Math.random();
+        stars.push({
+          x: Math.random() * spaceCanvas.width,
+          y: Math.random() * spaceCanvas.height,
+          radius: sz < 0.6 ? 0.6 : (sz < 0.88 ? 1.2 : 2.0),
+          baseAlpha: 0.2 + Math.random() * 0.6,
+          blinkSpeed: 0.5 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2,
+          speedY: 0.05 + Math.random() * 0.15
+        });
+      }
     }
-  }
-  function draw(){
-    t+=.014; cx.clearRect(0,0,cv.width,cv.height);
-    stars.forEach(s=>{
-      const a=Math.max(.05,s.base+s.base*.7*Math.sin(t*s.spd+s.ph));
-      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2);
-      cx.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`; cx.fill();
+
+    function renderSpace(timestamp) {
+      const now = typeof timestamp === 'number' ? timestamp : performance.now();
+      const dt = Math.min(0.1, Math.max(0.001, (now - lastRenderTime) / 1000));
+      lastRenderTime = now;
+
+      canvasTime += dt;
+      ctx.clearRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+
+      // Renderizar estrelas cintilantes com leve deriva espacial
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        s.y += s.speedY;
+        if (s.y > spaceCanvas.height) {
+          s.y = 0;
+          s.x = Math.random() * spaceCanvas.width;
+        }
+
+        const alpha = Math.max(0.1, s.baseAlpha + 0.35 * Math.sin(canvasTime * s.blinkSpeed + s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+        ctx.fill();
+
+        // Brilho para estrelas maiores
+        if (s.radius > 1.4) {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius * 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0, 240, 255, ${(alpha * 0.25).toFixed(2)})`;
+          ctx.fill();
+        }
+      }
+
+      requestAnimationFrame(renderSpace);
+    }
+
+    window.addEventListener('resize', resizeSpaceCanvas);
+    resizeSpaceCanvas();
+    renderSpace();
+
+    /* ──────────────────────────────────────────────────────────
+       2. SINTETIZADOR DE ÁUDIO PROCEDURAL (WEB AUDIO API)
+       ────────────────────────────────────────────────────────── */
+    class CyberAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = localStorage.getItem('tttaudio') !== '0';
+        this.threatOsc = null;
+        this.threatGain = null;
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            this.ctx = new AudioContextClass();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        localStorage.setItem('tttaudio', this.enabled ? '1' : '0');
+        this.updateUi();
+        if (this.enabled) this.playTone(520, 0.1, 'sine');
+      }
+
+      updateUi() {
+        const iconOn = document.getElementById('audioIconOn');
+        const iconOff = document.getElementById('audioIconOff');
+        if (iconOn && iconOff) {
+          iconOn.style.display = this.enabled ? 'block' : 'none';
+          iconOff.style.display = this.enabled ? 'none' : 'block';
+        }
+      }
+
+      playTone(freq, duration, type = 'sine', gainVal = 0.12) {
+        if (!this.enabled) return;
+        try {
+          this.initContext();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {
+          console.warn('Audio err', e);
+        }
+      }
+
+      // Efeito sonoro do X (laser cortante com pulso duplo)
+      playPieceX() {
+        if (!this.enabled) return;
+        try {
+          this.initContext();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(650, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } catch (e) {}
+      }
+
+      // Efeito sonoro do O (anel orbital harmônico)
+      playPieceO() {
+        if (!this.enabled) return;
+        try {
+          this.initContext();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(580, now + 0.16);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } catch (e) {}
+      }
+
+      // Efeito ao arrastar a barra de ameaça: frequência sobe com o nível
+      playThreatSlideSound(threatPercent) {
+        if (!this.enabled) return;
+        try {
+          this.initContext();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          // De 180Hz (calmo no 0%) até 920Hz (hostil no 100%)
+          const freq = 180 + (threatPercent / 100) * 740;
+          osc.type = threatPercent > 75 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.05 + (threatPercent / 100) * 0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } catch (e) {}
+      }
+
+      playVictory() {
+        if (!this.enabled) return;
+        const notes = [440, 554, 659, 880];
+        notes.forEach((freq, idx) => {
+          setTimeout(() => this.playTone(freq, 0.22, 'triangle', 0.15), idx * 80);
+        });
+      }
+
+      playDefeat() {
+        if (!this.enabled) return;
+        const notes = [420, 360, 280, 210];
+        notes.forEach((freq, idx) => {
+          setTimeout(() => this.playTone(freq, 0.26, 'sawtooth', 0.14), idx * 100);
+        });
+      }
+
+      playTie() {
+        if (!this.enabled) return;
+        this.playTone(330, 0.18, 'sine', 0.12);
+        setTimeout(() => this.playTone(330, 0.25, 'sine', 0.12), 120);
+      }
+    }
+
+    const soundEngine = new CyberAudio();
+    soundEngine.updateUi();
+    document.getElementById('btnToggleAudio').addEventListener('click', () => soundEngine.toggle());
+
+    /* ──────────────────────────────────────────────────────────
+       3. SISTEMA DE TEMAS DE CORES CIBERNÉTICAS
+       ────────────────────────────────────────────────────────── */
+    const themesModal = document.getElementById('themesModal');
+    const btnOpenThemes = document.getElementById('btnOpenThemes');
+    const btnCloseThemes = document.getElementById('btnCloseThemes');
+    const themeButtons = document.querySelectorAll('.theme-select-btn');
+    const btnBackPortal = document.getElementById('btnBackPortal');
+
+    if (btnBackPortal) {
+      btnBackPortal.addEventListener('click', () => {
+        soundEngine.playTone(320, 0.08);
+      });
+    }
+
+    function updateThemeButtons() {
+      themeButtons.forEach(btn => {
+        btn.classList.toggle('current', btn.dataset.theme === currentTheme);
+      });
+    }
+    updateThemeButtons();
+
+    btnOpenThemes.addEventListener('click', () => {
+      soundEngine.playTone(480, 0.08);
+      themesModal.classList.add('active');
     });
-    requestAnimationFrame(draw);
-  }
-  resize(); window.addEventListener('resize',resize); draw();
-})();
+    btnCloseThemes.addEventListener('click', () => {
+      soundEngine.playTone(400, 0.08);
+      themesModal.classList.remove('active');
+    });
 
-// ── Game logic ────────────────────────────────────────────────────────────────
-const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-let board, gameOver, isHumanTurn, difficulty, scoreYou, scoreBot;
-scoreYou = 0; scoreBot = 0;
+    themeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.theme;
+        document.body.setAttribute('data-theme', currentTheme);
+        localStorage.setItem('ttttheme', currentTheme);
+        document.documentElement.style.removeProperty('--accent');
+        document.documentElement.style.removeProperty('--accent-rgb');
+        document.documentElement.style.removeProperty('--accent-glow');
+        document.documentElement.style.removeProperty('--accent-dim');
+        document.documentElement.style.removeProperty('--secondary');
+        document.documentElement.style.removeProperty('--secondary-rgb');
+        document.documentElement.style.removeProperty('--secondary-glow');
+        updateThemeButtons();
+        soundEngine.playTone(600, 0.12);
+      });
+    });
 
-const screenStart = document.getElementById('screen-start');
-const screenGame  = document.getElementById('screen-game');
-const turnPill    = document.getElementById('turn-pill');
-const overlay     = document.getElementById('overlay');
+    /* ──────────────────────────────────────────────────────────
+       4. A BARRA DE DIFICULDADE REATIVA (VERDE ⇄ VERMELHO AGRESSIVO)
+       ────────────────────────────────────────────────────────── */
+    const threatRangeSlider = document.getElementById('threatRangeSlider');
+    const quickThreatRangeSlider = document.getElementById('quickThreatRangeSlider');
 
-function startGame(lvl) {
-  difficulty = lvl;
-  screenStart.classList.remove('active');
-  screenGame.classList.add('active');
-  resetBoard();
-}
+    const threatPercentBadge = document.getElementById('threatPercentBadge');
+    const quickThreatPercentBadge = document.getElementById('quickThreatPercentBadge');
 
-function backToMenu() {
-  overlay.classList.remove('open');
-  screenGame.classList.remove('active');
-  screenStart.classList.add('active');
-}
+    const threatStatusText = document.getElementById('threatStatusText');
+    const quickThreatStatusText = document.getElementById('quickThreatStatusText');
 
-function resetBoard() {
-  overlay.classList.remove('open');
-  board = Array(9).fill('');
-  gameOver = false; isHumanTurn = true;
-  document.querySelectorAll('.cell').forEach(c => {
-    c.textContent = ''; c.className = 'cell';
-  });
-  setTurn(true);
-}
+    const threatDescText = document.getElementById('threatDescText');
+    const quickThreatDescText = document.getElementById('quickThreatDescText');
 
-function resetGame() { resetBoard(); }
+    const threatControlBox = document.getElementById('threatControlBox');
+    const quickThreatControlBox = document.getElementById('quickThreatControlBox');
 
-function setTurn(human) {
-  isHumanTurn = human;
-  turnPill.textContent = human ? 'Sua vez' : 'Bot pensando…';
-  turnPill.className = 'turn-pill ' + (human ? 'your-turn' : 'bot-turn');
-}
+    const threatIconBox = document.getElementById('threatIconBox');
+    const quickThreatIconBox = document.getElementById('quickThreatIconBox');
 
-function checkWinner(b) {
-  for (const [a,c,d] of WIN_LINES) {
-    if (b[a] && b[a] === b[c] && b[a] === b[d]) return { who: b[a], line: [a,c,d] };
-  }
-  if (b.every(v => v)) return { who: 'tie', line: [] };
-  return null;
-}
+    const miniThreatText = document.getElementById('miniThreatText');
 
-function empty(b) { return b.map((v,i) => v==='' ? i : -1).filter(i => i>=0); }
+    // SVG Icons para os diferentes níveis
+    const ICON_SHIELD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+    const ICON_TARGET = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`;
+    const ICON_WARNING = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+    const ICON_SKULL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M12.5 17l-.5-1-.5 1"/><path d="M16 20a3 3 0 0 0 3-3V11a7 7 0 0 0-14 0v6a3 3 0 0 0 3 3z"/></svg>`;
 
-function minimax(b, isMax) {
-  const r = checkWinner(b);
-  if (r) { if (r.who==='O') return 1; if (r.who==='X') return -1; return 0; }
-  const moves = empty(b);
-  let best = isMax ? -Infinity : Infinity;
-  for (const i of moves) {
-    b[i] = isMax ? 'O' : 'X';
-    const score = minimax(b, !isMax);
-    b[i] = '';
-    best = isMax ? Math.max(best, score) : Math.min(best, score);
-  }
-  return best;
-}
+    let currentThreatLevel = parseInt(localStorage.getItem('tttthreat') || '15', 10);
 
-function botMove() {
-  const e = empty(board);
-  if (!e.length) return;
-  let idx;
-  if (difficulty === 'easy') {
-    idx = e[Math.floor(Math.random()*e.length)];
-  } else if (difficulty === 'medium') {
-    if (Math.random() < .55) {
-      let best = -Infinity, pick = e[0];
-      for (const i of e) { board[i]='O'; const s=minimax(board,false); board[i]=''; if(s>best){best=s;pick=i;} }
-      idx = pick;
-    } else {
-      idx = e[Math.floor(Math.random()*e.length)];
+    function updateThreatVisuals(threatValue, triggerSound = false) {
+      currentThreatLevel = threatValue;
+      localStorage.setItem('tttthreat', currentThreatLevel);
+
+      threatRangeSlider.value = currentThreatLevel;
+      quickThreatRangeSlider.value = currentThreatLevel;
+
+      threatPercentBadge.textContent = `${currentThreatLevel}%`;
+      quickThreatPercentBadge.textContent = `${currentThreatLevel}%`;
+
+      if (triggerSound) {
+        soundEngine.playThreatSlideSound(currentThreatLevel);
+      }
+
+      // Interpolação de cor RGB: Verde (#10b981) -> Amarelo (#f59e0b) -> Laranja (#f97316) -> Vermelho Agressivo (#ff003c)
+      let r, g, b, statusTitle, descHtml, iconSvg, isOverload = false;
+
+      if (currentThreatLevel <= 25) {
+        // 0% a 25%: VERDE SUAVE / CALMO
+        const t = currentThreatLevel / 25;
+        r = Math.round(16 + t * 40);
+        g = Math.round(185 + t * 15);
+        b = Math.round(129 - t * 40);
+        statusTitle = "DÓCIL (TREINAMENTO)";
+        descHtml = `<strong>Modo Cadete:</strong> A IA comete gafes frequentes (~85% taxa de erro). Movimentos inofensivos e pacíficos.`;
+        iconSvg = ICON_SHIELD;
+      } else if (currentThreatLevel <= 65) {
+        // 26% a 65%: AMARELO / LARANJA TÁTICO
+        const t = (currentThreatLevel - 25) / 40;
+        r = Math.round(245 + t * 5);
+        g = Math.round(158 - t * 40);
+        b = Math.round(11 - t * 11);
+        statusTitle = "SENTINELA TÁTICA";
+        descHtml = `<strong>Protocolo Sentinela:</strong> A IA bloqueia vitórias imediatas do jogador, mas pode cair em armadilhas estratégicas.`;
+        iconSvg = ICON_TARGET;
+      } else if (currentThreatLevel < 95) {
+        // 66% a 94%: VERMELHO AGRESSIVO LETAL
+        const t = (currentThreatLevel - 65) / 30;
+        r = Math.round(240 + t * 15);
+        g = Math.round(70 - t * 60);
+        b = Math.round(40 - t * 30);
+        statusTitle = "ALERTA: NÚCLEO HOSTIL";
+        descHtml = `<strong>Modo Hostil:</strong> Algoritmo agressivo com alta precisão matemática (~90%). Dificuldade de alto nível.`;
+        iconSvg = ICON_WARNING;
+      } else {
+        // 95% a 100%: SOBRECARGA QUÂNTICA CRÍTICA / MINIMAX PERFEITO
+        r = 255; g = 0; b = 60;
+        statusTitle = "SOBRECARGA QUÂNTICA (IMBATÍVEL)";
+        descHtml = `<strong>ANIQUILAÇÃO CRÍTICA:</strong> Minimax matemático perfeito com 0% de erro. Vencer é matematicamente impossível! O melhor resultado é empate.`;
+        iconSvg = ICON_SKULL;
+        isOverload = true;
+      }
+
+      const threatColorHex = `rgb(${r}, ${g}, ${b})`;
+      const threatGlow = `rgba(${r}, ${g}, ${b}, 0.55)`;
+
+      document.documentElement.style.setProperty('--threat-color', threatColorHex);
+      document.documentElement.style.setProperty('--threat-glow', threatGlow);
+      document.documentElement.style.setProperty('--threat-rgb', `${r}, ${g}, ${b}`);
+
+      threatStatusText.textContent = statusTitle;
+      quickThreatStatusText.textContent = statusTitle;
+
+      threatDescText.innerHTML = descHtml;
+      quickThreatDescText.innerHTML = descHtml;
+
+      threatIconBox.innerHTML = iconSvg;
+      quickThreatIconBox.innerHTML = iconSvg;
+
+      threatControlBox.classList.toggle('critical-overload', isOverload);
+      quickThreatControlBox.classList.toggle('critical-overload', isOverload);
+
+      miniThreatText.textContent = `Ameaça da IA: ${currentThreatLevel}% (${statusTitle.split(' ')[0]})`;
     }
-  } else {
-    let best = -Infinity, pick = e[0];
-    for (const i of e) { board[i]='O'; const s=minimax(board,false); board[i]=''; if(s>best){best=s;pick=i;} }
-    idx = pick;
-  }
-  board[idx] = 'O';
-  const cell = document.querySelector(`.cell[data-i="${idx}"]`);
-  cell.textContent = 'O'; cell.classList.add('o','taken');
-  endTurn();
-}
 
-function endTurn() {
-  const r = checkWinner(board);
-  if (r) {
-    gameOver = true;
-    // highlight win
-    r.line.forEach(i => document.querySelector(`.cell[data-i="${i}"]`).classList.add('win-cell'));
-    setTimeout(() => showResult(r.who), 500);
-    return;
-  }
-  const next = !isHumanTurn;
-  setTurn(next);
-  if (!next) setTimeout(botMove, 480);
-}
+    threatRangeSlider.addEventListener('input', (e) => {
+      updateThreatVisuals(parseInt(e.target.value, 10), true);
+    });
+    quickThreatRangeSlider.addEventListener('input', (e) => {
+      updateThreatVisuals(parseInt(e.target.value, 10), true);
+    });
 
-function showResult(who) {
-  if (who === 'X')   { scoreYou++; document.getElementById('res-emoji').textContent='🏆'; document.getElementById('res-title').textContent='Você ganhou!'; document.getElementById('res-sub').textContent='Boa jogada!'; }
-  else if (who === 'O') { scoreBot++; document.getElementById('res-emoji').textContent='🤖'; document.getElementById('res-title').textContent='Bot venceu!'; document.getElementById('res-sub').textContent='Tente de novo.'; }
-  else { document.getElementById('res-emoji').textContent='🤝'; document.getElementById('res-title').textContent='Empate!'; document.getElementById('res-sub').textContent='Ninguém ganhou desta vez.'; }
-  document.getElementById('score-you').textContent = scoreYou;
-  document.getElementById('score-bot').textContent = scoreBot;
-  overlay.classList.add('open');
-}
+    updateThreatVisuals(currentThreatLevel, false);
 
-document.getElementById('board').addEventListener('click', e => {
-  const cell = e.target.closest('.cell');
-  if (!cell || cell.classList.contains('taken') || gameOver || !isHumanTurn) return;
-  const i = parseInt(cell.dataset.i, 10);
-  board[i] = 'X';
-  cell.textContent = 'X'; cell.classList.add('x','taken');
-  endTurn();
-});
+    /* ──────────────────────────────────────────────────────────
+       5. ESCOLHA DE SÍMBOLO & MODOS DE JOGO
+       ────────────────────────────────────────────────────────── */
+    let gameMode = 'ai'; // 'ai' ou 'pvp'
+    let humanSymbol = 'X'; // 'X' ou 'O'
+    let aiSymbol = 'O';
 
-// ── Theme ─────────────────────────────────────────────────────────────────────
-let isDark = localStorage.getItem('tttdark') !== '0';
-function applyTheme() {
-  document.body.classList.toggle('light', !isDark);
-  document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
-}
-function toggleTheme() {
-  isDark = !isDark; localStorage.setItem('tttdark', isDark ? '1' : '0'); applyTheme();
-}
-applyTheme();
-</script>
+    const modeAiBtn = document.getElementById('modeAiBtn');
+    const modePvpBtn = document.getElementById('modePvpBtn');
+    const btnChooseX = document.getElementById('btnChooseX');
+    const btnChooseO = document.getElementById('btnChooseO');
+
+    modeAiBtn.addEventListener('click', () => {
+      gameMode = 'ai';
+      modeAiBtn.classList.add('active');
+      modePvpBtn.classList.remove('active');
+      threatControlBox.style.display = 'flex';
+      soundEngine.playTone(450, 0.08);
+    });
+
+    modePvpBtn.addEventListener('click', () => {
+      gameMode = 'pvp';
+      modePvpBtn.classList.add('active');
+      modeAiBtn.classList.remove('active');
+      threatControlBox.style.display = 'none'; // No PvP não há IA
+      soundEngine.playTone(450, 0.08);
+    });
+
+    btnChooseX.addEventListener('click', () => {
+      humanSymbol = 'X';
+      aiSymbol = 'O';
+      btnChooseX.classList.add('active');
+      btnChooseO.classList.remove('active');
+      soundEngine.playPieceX();
+    });
+
+    btnChooseO.addEventListener('click', () => {
+      humanSymbol = 'O';
+      aiSymbol = 'X';
+      btnChooseO.classList.add('active');
+      btnChooseX.classList.remove('active');
+      soundEngine.playPieceO();
+    });
+
+    /* ──────────────────────────────────────────────────────────
+       6. MOTOR DO JOGO DA VELHA & ALGORITMO MINIMAX DA IA
+       ────────────────────────────────────────────────────────── */
+    const WINNING_COMBOS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // Linhas horizontais
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // Colunas verticais
+      [0, 4, 8], [2, 4, 6]             // Diagonais
+    ];
+
+    // Posições centrais de cada célula no SVG (300x300 com grid 3x3)
+    // Célula 0:(50,50), 1:(150,50), 2:(250,50), etc.
+    const CELL_COORDS = [
+      { x: 50,  y: 50  }, { x: 150, y: 50  }, { x: 250, y: 50  },
+      { x: 50,  y: 150 }, { x: 150, y: 150 }, { x: 250, y: 150 },
+      { x: 50,  y: 250 }, { x: 150, y: 250 }, { x: 250, y: 250 }
+    ];
+
+    let boardState = Array(9).fill('');
+    let currentTurn = 'X'; // X sempre começa
+    let isGameActive = false;
+    let scores = { x: 0, o: 0, ties: 0 };
+
+    const screenStart = document.getElementById('screenStart');
+    const screenGame = document.getElementById('screenGame');
+
+    const boardGrid = document.getElementById('boardGrid');
+    const cells = document.querySelectorAll('.cell');
+    const winLineLaser = document.getElementById('winLineLaser');
+
+    const p1Label = document.getElementById('p1NameText');
+    const p2Label = document.getElementById('p2NameText');
+    const p1ScoreVal = document.getElementById('p1ScoreVal');
+    const p2ScoreVal = document.getElementById('p2ScoreVal');
+    const tiesScoreVal = document.getElementById('tiesScoreVal');
+
+    const p1ScorePill = document.getElementById('p1ScorePill');
+    const p2ScorePill = document.getElementById('p2ScorePill');
+    const turnBanner = document.getElementById('turnBanner');
+    const turnBannerText = document.getElementById('turnBannerText');
+
+    // SVGs vetoriais das peças
+    const SVG_PIECE_X = `
+      <svg class="piece-svg piece-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <line x1="5" y1="5" x2="19" y2="19"></line>
+        <line x1="19" y1="5" x2="5" y2="19"></line>
+      </svg>
+    `;
+
+    const SVG_PIECE_O = `
+      <svg class="piece-svg piece-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+        <circle cx="12" cy="12" r="8"></circle>
+      </svg>
+    `;
+
+    function updateScoreDisplay() {
+      p1ScoreVal.textContent = scores.x;
+      p2ScoreVal.textContent = scores.o;
+      tiesScoreVal.textContent = scores.ties;
+
+      document.getElementById('modalScoreX').textContent = scores.x;
+      document.getElementById('modalScoreO').textContent = scores.o;
+      document.getElementById('modalScoreTies').textContent = scores.ties;
+    }
+
+    function checkWinner(board) {
+      for (let i = 0; i < WINNING_COMBOS.length; i++) {
+        const [a, b, c] = WINNING_COMBOS[i];
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], combo: [a, b, c], comboIndex: i };
+        }
+      }
+      if (board.every(cell => cell !== '')) {
+        return { winner: 'tie', combo: null };
+      }
+      return null;
+    }
+
+    function getEmptyIndices(board) {
+      const empty = [];
+      for (let i = 0; i < board.length; i++) {
+        if (board[i] === '') empty.push(i);
+      }
+      return empty;
+    }
+
+    // Minimax com profundidade para preferir vitória rápida e atrasar derrota
+    function minimax(board, isMaximizing, depth = 0) {
+      const result = checkWinner(board);
+      if (result) {
+        if (result.winner === aiSymbol) return 10 - depth;
+        if (result.winner === humanSymbol) return depth - 10;
+        if (result.winner === 'tie') return 0;
+      }
+
+      const emptySpots = getEmptyIndices(board);
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (const idx of emptySpots) {
+          board[idx] = aiSymbol;
+          const evaluation = minimax(board, false, depth + 1);
+          board[idx] = '';
+          maxEval = Math.max(maxEval, evaluation);
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (const idx of emptySpots) {
+          board[idx] = humanSymbol;
+          const evaluation = minimax(board, true, depth + 1);
+          board[idx] = '';
+          minEval = Math.min(minEval, evaluation);
+        }
+        return minEval;
+      }
+    }
+
+    // Decisão da IA calibrada precisamente pela barra de ameaça (0 a 100)
+    function computeAiMove() {
+      const emptySpots = getEmptyIndices(boardState);
+      if (emptySpots.length === 0) return null;
+
+      // 1. Em 100%: Minimax puro e implacável
+      if (currentThreatLevel >= 95) {
+        return getBestMinimaxMove(emptySpots);
+      }
+
+      // 2. Em 0%: 100% lances aleatórios
+      if (currentThreatLevel <= 5) {
+        return emptySpots[Math.floor(Math.random() * emptySpots.length)];
+      }
+
+      // 3. Verificação de vitória ou bloqueio imediato com probabilidade proporcional
+      const blockChance = Math.min(0.95, currentThreatLevel / 80);
+      if (Math.random() < blockChance) {
+        // Tenta vencer agora
+        for (const idx of emptySpots) {
+          boardState[idx] = aiSymbol;
+          const win = checkWinner(boardState);
+          boardState[idx] = '';
+          if (win && win.winner === aiSymbol) return idx;
+        }
+
+        // Tenta bloquear vitória iminente do jogador
+        for (const idx of emptySpots) {
+          boardState[idx] = humanSymbol;
+          const block = checkWinner(boardState);
+          boardState[idx] = '';
+          if (block && block.winner === humanSymbol) return idx;
+        }
+      }
+
+      // 4. Probabilidade de Minimax baseada na ameaça (0 a 100)
+      const smartProbability = Math.pow(currentThreatLevel / 100, 1.25);
+      if (Math.random() < smartProbability) {
+        return getBestMinimaxMove(emptySpots);
+      } else {
+        // Lance casual / exploratório
+        return emptySpots[Math.floor(Math.random() * emptySpots.length)];
+      }
+    }
+
+    function getBestMinimaxMove(emptySpots) {
+      let bestScore = -Infinity;
+      let bestMove = emptySpots[0];
+
+      for (const idx of emptySpots) {
+        boardState[idx] = aiSymbol;
+        const score = minimax(boardState, false, 0);
+        boardState[idx] = '';
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = idx;
+        }
+      }
+      return bestMove;
+    }
+
+    function updateTurnBanner() {
+      if (!isGameActive) return;
+
+      const isXTurn = currentTurn === 'X';
+      p1ScorePill.classList.toggle('active-turn', isXTurn);
+      p2ScorePill.classList.toggle('bot-turn-active', !isXTurn);
+
+      if (gameMode === 'ai') {
+        if (currentTurn === humanSymbol) {
+          turnBanner.className = 'turn-announcer-banner p1-turn';
+          turnBannerText.textContent = `Seu Turno (${humanSymbol})`;
+        } else {
+          turnBanner.className = 'turn-announcer-banner p2-turn';
+          turnBannerText.textContent = `IA Cósmica calculando… (${aiSymbol})`;
+        }
+      } else {
+        if (isXTurn) {
+          turnBanner.className = 'turn-announcer-banner p1-turn';
+          turnBannerText.textContent = `Vez do Jogador 1 (X)`;
+        } else {
+          turnBanner.className = 'turn-announcer-banner p2-turn';
+          turnBannerText.textContent = `Vez do Jogador 2 (O)`;
+        }
+      }
+    }
+
+    function makeMove(index, symbol) {
+      if (!isGameActive || boardState[index] !== '') return false;
+
+      boardState[index] = symbol;
+      const cellEl = cells[index];
+      cellEl.innerHTML = symbol === 'X' ? SVG_PIECE_X : SVG_PIECE_O;
+      cellEl.classList.add('taken');
+
+      if (symbol === 'X') {
+        soundEngine.playPieceX();
+      } else {
+        soundEngine.playPieceO();
+      }
+
+      const outcome = checkWinner(boardState);
+      if (outcome) {
+        endRound(outcome);
+        return true;
+      }
+
+      currentTurn = currentTurn === 'X' ? 'O' : 'X';
+      updateTurnBanner();
+
+      // Se for vez da IA no modo contra bot
+      if (gameMode === 'ai' && currentTurn === aiSymbol && isGameActive) {
+        // Delay natural de cálculo quântico da IA (entre 220ms e 480ms)
+        const thinkingTime = 220 + Math.random() * 260;
+        setTimeout(() => {
+          if (!isGameActive) return;
+          const aiMoveIndex = computeAiMove();
+          if (aiMoveIndex !== null) {
+            makeMove(aiMoveIndex, aiSymbol);
+          }
+        }, thinkingTime);
+      }
+
+      return true;
+    }
+
+    // Desenho dinâmico da linha laser no SVG
+    function drawLaserWinLine(combo) {
+      if (!combo || combo.length !== 3) return;
+      const start = CELL_COORDS[combo[0]];
+      const end = CELL_COORDS[combo[2]];
+
+      winLineLaser.setAttribute('x1', start.x);
+      winLineLaser.setAttribute('y1', start.y);
+      winLineLaser.setAttribute('x2', end.x);
+      winLineLaser.setAttribute('y2', end.y);
+
+      // Gatilho da animação com dashoffset
+      winLineLaser.style.strokeDashoffset = '600';
+      winLineLaser.getBoundingClientRect(); // Reflow
+      winLineLaser.style.strokeDashoffset = '0';
+
+      combo.forEach(idx => {
+        cells[idx].classList.add('win-highlight');
+      });
+    }
+
+    function endRound(outcome) {
+      isGameActive = false;
+      cells.forEach(c => c.classList.add('game-over'));
+
+      if (outcome.winner === 'tie') {
+        scores.ties++;
+        soundEngine.playTie();
+        setTimeout(() => showResultModal('tie'), 400);
+      } else {
+        if (outcome.winner === 'X') scores.x++;
+        else scores.o++;
+
+        drawLaserWinLine(outcome.combo);
+
+        if (gameMode === 'ai') {
+          if (outcome.winner === humanSymbol) {
+            soundEngine.playVictory();
+            setTimeout(() => showResultModal('win'), 700);
+          } else {
+            soundEngine.playDefeat();
+            setTimeout(() => showResultModal('loss'), 700);
+          }
+        } else {
+          soundEngine.playVictory();
+          setTimeout(() => showResultModal(outcome.winner === 'X' ? 'p1' : 'p2'), 700);
+        }
+      }
+
+      updateScoreDisplay();
+    }
+
+    function resetBoard() {
+      boardState = Array(9).fill('');
+      isGameActive = true;
+      currentTurn = 'X';
+
+      winLineLaser.style.strokeDashoffset = '600';
+      cells.forEach(c => {
+        c.innerHTML = '';
+        c.className = 'cell';
+      });
+
+      updateTurnBanner();
+
+      // Se a IA for 'X', ela joga primeiro
+      if (gameMode === 'ai' && aiSymbol === 'X') {
+        setTimeout(() => {
+          if (!isGameActive) return;
+          const firstMove = computeAiMove();
+          if (firstMove !== null) makeMove(firstMove, 'X');
+        }, 350);
+      }
+    }
+
+    function startNewGame() {
+      screenStart.classList.remove('active');
+      screenGame.classList.add('active');
+
+      if (gameMode === 'ai') {
+        p1Label.textContent = `Você (${humanSymbol})`;
+        p2Label.textContent = `IA Cósmica (${aiSymbol})`;
+        document.getElementById('btnQuickThreat').style.display = 'inline-flex';
+      } else {
+        p1Label.textContent = `Jogador 1 (X)`;
+        p2Label.textContent = `Jogador 2 (O)`;
+        document.getElementById('btnQuickThreat').style.display = 'none';
+      }
+
+      scores = { x: 0, o: 0, ties: 0 };
+      updateScoreDisplay();
+      resetBoard();
+    }
+
+    function backToMenu() {
+      isGameActive = false;
+      resultModal.classList.remove('active');
+      quickThreatModal.classList.remove('active');
+      screenGame.classList.remove('active');
+      screenStart.classList.add('active');
+      soundEngine.playTone(380, 0.1);
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       7. MODAL DE RESULTADO
+       ────────────────────────────────────────────────────────── */
+    const resultModal = document.getElementById('resultModal');
+    const resultModalTitle = document.getElementById('resultModalTitle');
+    const resultModalSub = document.getElementById('resultModalSub');
+    const btnModalPlayAgain = document.getElementById('btnModalPlayAgain');
+    const btnModalChangeDifficulty = document.getElementById('btnModalChangeDifficulty');
+
+    function showResultModal(type) {
+      if (type === 'win') {
+        resultModalTitle.textContent = "Vitória Quântica!";
+        resultModalTitle.style.color = "var(--accent)";
+        resultModalSub.textContent = "Você superou a IA e garantiu a soberania desta órbita!";
+      } else if (type === 'loss') {
+        resultModalTitle.textContent = "Núcleo Derrotado!";
+        resultModalTitle.style.color = "var(--threat-color)";
+        resultModalSub.textContent = "A IA calculou cada lance com precisão implacável.";
+      } else if (type === 'tie') {
+        resultModalTitle.textContent = "Equilíbrio Cósmico!";
+        resultModalTitle.style.color = "#ffffff";
+        resultModalSub.textContent = "Nenhum combatente cedeu espaço. Partida empatada!";
+      } else if (type === 'p1') {
+        resultModalTitle.textContent = "Jogador 1 Venceu!";
+        resultModalTitle.style.color = "var(--accent)";
+        resultModalSub.textContent = "Vitória consagrada pelo Laser X!";
+      } else if (type === 'p2') {
+        resultModalTitle.textContent = "Jogador 2 Venceu!";
+        resultModalTitle.style.color = "var(--secondary)";
+        resultModalSub.textContent = "Vitória dominada pelo Orbital O!";
+      }
+
+      btnModalChangeDifficulty.style.display = gameMode === 'ai' ? 'inline-flex' : 'none';
+      resultModal.classList.add('active');
+    }
+
+    btnModalPlayAgain.addEventListener('click', () => {
+      soundEngine.playTone(520, 0.1);
+      resultModal.classList.remove('active');
+      resetBoard();
+    });
+
+    btnModalChangeDifficulty.addEventListener('click', () => {
+      resultModal.classList.remove('active');
+      openQuickThreatModal();
+    });
+
+    /* ──────────────────────────────────────────────────────────
+       8. MODAL DE AJUSTE RÁPIDO DE DIFICULDADE
+       ────────────────────────────────────────────────────────── */
+    const quickThreatModal = document.getElementById('quickThreatModal');
+    const btnQuickThreat = document.getElementById('btnQuickThreat');
+    const btnCloseQuickThreat = document.getElementById('btnCloseQuickThreat');
+
+    function openQuickThreatModal() {
+      quickThreatModal.classList.add('active');
+      soundEngine.playTone(460, 0.08);
+    }
+
+    btnQuickThreat.addEventListener('click', openQuickThreatModal);
+    btnCloseQuickThreat.addEventListener('click', () => {
+      quickThreatModal.classList.remove('active');
+      soundEngine.playTone(400, 0.08);
+    });
+
+    /* ──────────────────────────────────────────────────────────
+       9. EVENT LISTENERS DO TABULEIRO & AÇÕES
+       ────────────────────────────────────────────────────────── */
+    cells.forEach(cell => {
+      cell.addEventListener('click', () => {
+        const index = parseInt(cell.dataset.index, 10);
+        if (!isGameActive || boardState[index] !== '') return;
+
+        // Se for modo contra a IA e não for turno do humano, ignora
+        if (gameMode === 'ai' && currentTurn !== humanSymbol) return;
+
+        makeMove(index, currentTurn);
+      });
+    });
+
+    document.getElementById('btnStartGame').addEventListener('click', () => {
+      soundEngine.playTone(580, 0.14);
+      startNewGame();
+    });
+
+    document.getElementById('btnNewRound').addEventListener('click', () => {
+      soundEngine.playTone(480, 0.08);
+      resetBoard();
+    });
+
+    document.getElementById('btnBackMenu').addEventListener('click', backToMenu);
+  </script>
 </body>
 </html>

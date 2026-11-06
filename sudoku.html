@@ -21,32 +21,63 @@
         }
 
         :root {
-            --bg: #0d0f14;
-            --bg2: #13161d;
-            --bg3: #1a1e28;
-            --surface: #1f2330;
-            --border: #2a2f3e;
-            --border2: #3a4055;
-            --accent: #c9a96e;
-            --accent2: #e8c98a;
-            --accent-dim: #7a5f38;
-            --text: #e8e4da;
-            --text2: #9a9486;
-            --text3: #5a5650;
-            --given: #ddd6c8;
-            --user: #c9a96e;
-            --error: #d05f5f;
-            --hint: #6aaf85;
-            --peer: #161a24;
+            --bg: #05050a;
+            --bg2: #10141f;
+            --bg3: #161c2c;
+            --surface: #1c2438;
+            --border: rgba(255,255,255,0.1);
+            --border2: rgba(0, 240, 255, 0.45);
+            --accent: #00f0ff;
+            --accent-rgb: 0, 240, 255;
+            --accent2: #7dd3fc;
+            --accent-dim: #0891b2;
+            --text: #f8fafc;
+            --text2: #94a3b8;
+            --text3: #64748b;
+            --given: #e2e8f0;
+            --user: #00f0ff;
+            --error: #fb7185;
+            --hint: #34d399;
+            --peer: rgba(0, 240, 255, 0.08);
+            --glow: rgba(0, 240, 255, 0.35);
             --sel: #1e2438;
             --radius: 10px;
             --cell-size: 58px;
         }
+        [data-theme="purple"] { --accent:#b026ff; --accent-rgb:176,38,255; --accent2:#e879f9; --user:#d8b4fe; --border2:rgba(176,38,255,.5); --glow:rgba(176,38,255,.35); --peer:rgba(176,38,255,.1); }
+        [data-theme="green"] { --accent:#00ff66; --accent-rgb:0,255,102; --accent2:#34d399; --user:#6ee7b7; --border2:rgba(0,255,102,.5); --glow:rgba(0,255,102,.3); --peer:rgba(0,255,102,.08); }
+        [data-theme="crimson"] { --accent:#ff2a55; --accent-rgb:255,42,85; --accent2:#fb923c; --user:#fda4af; --border2:rgba(255,42,85,.5); --glow:rgba(255,42,85,.35); --peer:rgba(255,42,85,.1); }
+        [data-theme="gold"] { --accent:#ffb700; --accent-rgb:255,183,0; --accent2:#fbbf24; --user:#fde68a; --border2:rgba(255,183,0,.5); --glow:rgba(255,183,0,.3); --peer:rgba(255,183,0,.08); }
+        [data-theme="chroma"] { animation: chromaSpin 10s linear infinite; }
+        @keyframes chromaSpin { to { filter: hue-rotate(360deg); } }
+
+        body {
+            background:
+                radial-gradient(ellipse 50% 40% at 12% 0%, rgba(var(--accent-rgb), .22), transparent 60%),
+                radial-gradient(ellipse 40% 40% at 90% 100%, rgba(var(--accent-rgb), .12), transparent 55%),
+                var(--bg);
+        }
+        .theme-pop {
+            position: fixed; top: 58px; right: 14px; z-index: 200;
+            display: none; grid-template-columns: 1fr 1fr; gap: 6px;
+            padding: 10px; width: 210px;
+            background: rgba(10,14,24,.96); border: 1px solid var(--border2); border-radius: 14px;
+        }
+        .theme-pop.open { display: grid; }
+        .theme-pop button, .theme-launch {
+            border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #fff;
+            border-radius: 10px; padding: 8px; font: 700 12px Inter, sans-serif; cursor: pointer;
+        }
+        .theme-launch { position: fixed; top: 14px; right: 14px; z-index: 200; }
+        .theme-pop button.active { border-color: var(--accent); color: var(--accent); }
 
         html,
         body {
             height: 100%;
-            background: var(--bg);
+            background:
+                radial-gradient(ellipse 50% 40% at 12% 0%, rgba(var(--accent-rgb), .22), transparent 60%),
+                radial-gradient(ellipse 40% 40% at 90% 100%, rgba(var(--accent-rgb), .12), transparent 55%),
+                var(--bg);
             color: var(--text);
             font-family: 'DM Mono', monospace;
             overflow-x: hidden;
@@ -58,8 +89,8 @@
             position: fixed;
             inset: 0;
             background-image:
-                linear-gradient(rgba(201, 169, 110, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(201, 169, 110, 0.03) 1px, transparent 1px);
+                linear-gradient(rgba(var(--accent-rgb), 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(var(--accent-rgb), 0.05) 1px, transparent 1px);
             background-size: 40px 40px;
             pointer-events: none;
             z-index: 0;
@@ -716,7 +747,17 @@
     </style>
 </head>
 
-<body>
+<body data-theme="cyan">
+
+    <button class="theme-launch" id="themeLaunch" type="button">🎨 Tema</button>
+    <div class="theme-pop" id="themePop">
+        <button type="button" data-theme="cyan">Ciano</button>
+        <button type="button" data-theme="purple">Roxo</button>
+        <button type="button" data-theme="green">Verde</button>
+        <button type="button" data-theme="crimson">Vermelho</button>
+        <button type="button" data-theme="gold">Ouro</button>
+        <button type="button" data-theme="chroma">Arco-íris</button>
+    </div>
 
     <a href="/" class="back-link">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -1099,6 +1140,22 @@
         });
 
         // ─── Init ─────────────────────────────────────────────────────────────────────
+        (function () {
+            const saved = localStorage.getItem('webjogos_sudoku_theme') || 'cyan';
+            const pop = document.getElementById('themePop');
+            function mark(id) {
+                document.body.setAttribute('data-theme', id);
+                pop.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.theme === id));
+            }
+            mark(saved);
+            document.getElementById('themeLaunch').onclick = (e) => { e.stopPropagation(); pop.classList.toggle('open'); };
+            pop.querySelectorAll('button').forEach(b => b.onclick = () => {
+                localStorage.setItem('webjogos_sudoku_theme', b.dataset.theme);
+                mark(b.dataset.theme);
+                pop.classList.remove('open');
+            });
+            document.addEventListener('click', () => pop.classList.remove('open'));
+        })();
         newGame();
     </script>
 </body>
