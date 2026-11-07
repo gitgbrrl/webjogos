@@ -601,10 +601,10 @@
       { x: 268, y: 442, w: 14, h: 28, id: 'stR', cool: 0 }
     );
 
-    const restL = 0.50, upL = -0.16;
+    const restL = 0.78, upL = 0.22;
     flippers = [
-      { side: 'L', x: 140, y: 800, len: 88, thick: 8, rest: restL, up: upL, angle: restL, prev: restL, omega: 0, upSpd: 24, retSpd: 11, held: false },
-      { side: 'R', x: 320, y: 800, len: 88, thick: 8, rest: Math.PI - restL, up: Math.PI - upL, angle: Math.PI - restL, prev: Math.PI - restL, omega: 0, upSpd: 24, retSpd: 11, held: false }
+      { side: 'L', x: 140, y: 800, len: 66, thick: 7, rest: restL, up: upL, angle: restL, prev: restL, omega: 0, upSpd: 24, retSpd: 11, held: false },
+      { side: 'R', x: 320, y: 800, len: 66, thick: 7, rest: Math.PI - restL, up: Math.PI - upL, angle: Math.PI - restL, prev: Math.PI - restL, omega: 0, upSpd: 24, retSpd: 11, held: false }
     ];
 
     triggers = [
@@ -919,9 +919,9 @@
       x1: f.x, y1: f.y,
       x2: f.x + Math.cos(a) * f.len,
       y2: f.y + Math.sin(a) * f.len,
-      r: f.thick + (moving ? 1.5 : 0),
-      e: moving ? 0.52 : 0.06,
-      fric: moving ? 0.08 : 0.78,
+      r: f.thick,
+      e: moving ? 0.5 : 0.02,
+      fric: moving ? 0.02 : 0,
       cool: 0
     };
   }
@@ -940,10 +940,26 @@
     }
     const moving = Math.abs(f.omega) > 1.4;
     collideCircle(ball, {
-      x: f.x, y: f.y, r: f.thick + 3,
-      e: moving ? 0.35 : 0.08,
-      fric: moving ? 0.1 : 0.7
+      x: f.x, y: f.y, r: 5,
+      e: moving ? 0.3 : 0.02,
+      fric: 0
     });
+  }
+  function rollOffFlippers(ball, dt) {
+    if (ball.hide || ball.ramp || ball.scooped) return;
+    for (const f of flippers) {
+      if (Math.abs(f.omega) > 2) continue;
+      const c = Math.cos(f.angle), s = Math.sin(f.angle);
+      const dx = ball.x - f.x, dy = ball.y - f.y;
+      const along = dx * c + dy * s;
+      if (along < -2 || along > f.len + ball.r) continue;
+      const ox = dx - c * along, oy = dy - s * along;
+      const reach = ball.r + f.thick + 5;
+      if (ox * ox + oy * oy > reach * reach) continue;
+      const downhill = s >= 0 ? 1 : -1;
+      ball.vx += c * downhill * 1100 * dt;
+      ball.vy += s * downhill * 1100 * dt;
+    }
   }
   function collideStatic(ball) {
     for (let k = 0; k < 2; k++) {
@@ -1459,14 +1475,14 @@
         }
         capSpeed(b);
       }
+      rollOffFlippers(b, dt);
       capSpeed(b);
       if (b.x < 24) { b.x = 24; if (b.vx < 0) b.vx *= -0.4; }
       if (b.x > 486) { b.x = 486; if (b.vx > 0) b.vx *= -0.4; }
       if (b.y < 156) { b.y = 156; if (b.vy < 0) b.vy *= -0.42; }
       checkSensors(b);
       const slow = hypot(b.vx, b.vy) < 18 && b.x < layout.dividerX && b.y < 790 && !shouldPin(b);
-      const cradled = (G.holdL || G.holdR) && b.y > 740;
-      if (slow && !cradled) {
+      if (slow) {
         b.stuck += dt;
         if (b.stuck > 2.4) {
           b.vy -= 280;
