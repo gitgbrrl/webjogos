@@ -1255,9 +1255,9 @@
     <section class="hero-section">
         <h1 class="hero-title">Web Jogos</h1>
 
-        <a href="#game-pinball" class="featured-banner" id="featuredDoomBadge">
+        <a href="#game-doom" class="featured-banner" id="featuredDoomBadge">
             <span class="featured-tag">Novo</span>
-            <span>Pinball Relâmpago — fliperama completo no navegador</span>
+            <span>Doom Clássico — o shooter 3D retrô no navegador</span>
             <span>→</span>
         </a>
 
@@ -1497,6 +1497,16 @@
     <script>
         /* ════════════════ DADOS OFICIAIS DOS JOGOS ════════════════ */
         const games = [
+            { 
+                id: 'doom', 
+                icon: '💀', 
+                title: 'Doom Clássico', 
+                desc: 'O lendário shooter 3D retrô rodando nativamente no navegador, com armas e labirintos originais.', 
+                link: 'doom.html', 
+                category: 'action', 
+                tag: 'FPS 3D',
+                isNew: true
+            },
             {
                 id: 'pinball',
                 icon: '⚡',
@@ -1504,8 +1514,34 @@
                 desc: 'Fliperama completo, no desenho de uma máquina de verdade: flippers, bumpers, rampas, multibola, tilt e match.',
                 link: 'pinball.html',
                 category: 'arcade',
-                tag: 'Clássico',
-                isNew: true
+                tag: 'Clássico'
+            },
+            { 
+                id: 'container', 
+                icon: '📦', 
+                title: 'Container Stack', 
+                desc: 'Acerte o momento exato para soltar cada container e empilhar a torre mais alta e estável possível.', 
+                link: 'container.html', 
+                category: 'arcade', 
+                tag: 'Habilidade'
+            },
+            { 
+                id: 'sudoku', 
+                icon: '🧩', 
+                title: 'Sudoku', 
+                desc: 'O tradicional quebra-cabeça japonês: preencha a grade 9x9 com números de 1 a 9 sem repeti-los.', 
+                link: 'sudoku.html', 
+                category: 'puzzle', 
+                tag: 'Lógica'
+            },
+            { 
+                id: 'jogodomilhao', 
+                icon: '💰', 
+                title: 'Jogo do Milhão', 
+                desc: 'Perguntas e respostas de conhecimentos gerais com ajuda das cartas, convidados e placas.', 
+                link: 'jogodomilhao.html', 
+                category: 'casual', 
+                tag: 'Quiz'
             },
             { 
                 id: 'blockblast', 
@@ -1686,42 +1722,6 @@
                 link: 'rpg.html', 
                 category: 'action', 
                 tag: 'RPG'
-            },
-            { 
-                id: 'jogodomilhao', 
-                icon: '💰', 
-                title: 'Jogo do Milhão', 
-                desc: 'Perguntas e respostas de conhecimentos gerais com ajuda das cartas, convidados e placas.', 
-                link: 'jogodomilhao.html', 
-                category: 'casual', 
-                tag: 'Quiz'
-            },
-            { 
-                id: 'sudoku', 
-                icon: '🧩', 
-                title: 'Sudoku', 
-                desc: 'O tradicional quebra-cabeça japonês: preencha a grade 9x9 com números de 1 a 9 sem repeti-los.', 
-                link: 'sudoku.html', 
-                category: 'puzzle', 
-                tag: 'Lógica'
-            },
-            { 
-                id: 'container', 
-                icon: '📦', 
-                title: 'Container Stack', 
-                desc: 'Acerte o momento exato para soltar cada container e empilhar a torre mais alta e estável possível.', 
-                link: 'container.html', 
-                category: 'arcade', 
-                tag: 'Habilidade'
-            },
-            { 
-                id: 'doom', 
-                icon: '💀', 
-                title: 'Doom Clássico', 
-                desc: 'O lendário shooter 3D retrô rodando nativamente no navegador, com armas e labirintos originais.', 
-                link: 'doom.html', 
-                category: 'action', 
-                tag: 'FPS 3D'
             }
         ];
 
