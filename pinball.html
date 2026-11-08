@@ -601,10 +601,10 @@
       { x: 268, y: 442, w: 14, h: 28, id: 'stR', cool: 0 }
     );
 
-    const restL = 0.78, upL = 0.22;
+    const restL = 0.30, upL = -0.28;
     flippers = [
-      { side: 'L', x: 140, y: 800, len: 66, thick: 7, rest: restL, up: upL, angle: restL, prev: restL, omega: 0, upSpd: 24, retSpd: 11, held: false },
-      { side: 'R', x: 320, y: 800, len: 66, thick: 7, rest: Math.PI - restL, up: Math.PI - upL, angle: Math.PI - restL, prev: Math.PI - restL, omega: 0, upSpd: 24, retSpd: 11, held: false }
+      { side: 'L', x: 140, y: 800, len: 75, thick: 7, rest: restL, up: upL, angle: restL, prev: restL, omega: 0, upSpd: 18, retSpd: 12, held: false },
+      { side: 'R', x: 320, y: 800, len: 75, thick: 7, rest: Math.PI - restL, up: Math.PI - upL, angle: Math.PI - restL, prev: Math.PI - restL, omega: 0, upSpd: 18, retSpd: 12, held: false }
     ];
 
     triggers = [
@@ -957,8 +957,11 @@
       const reach = ball.r + f.thick + 5;
       if (ox * ox + oy * oy > reach * reach) continue;
       const downhill = s >= 0 ? 1 : -1;
-      ball.vx += c * downhill * 1100 * dt;
-      ball.vy += s * downhill * 1100 * dt;
+      const tx = c * downhill, ty = s * downhill;
+      const vt = ball.vx * tx + ball.vy * ty;
+      const vt2 = vt + (18 - vt) * Math.min(1, 2.4 * dt);
+      ball.vx += (vt2 - vt) * tx;
+      ball.vy += (vt2 - vt) * ty;
     }
   }
   function collideStatic(ball) {
@@ -1430,15 +1433,17 @@
     flippers[0].held = G.holdL && !G.tilted;
     flippers[1].held = G.holdR && !G.tilted;
     for (const f of flippers) {
-      f.prev = f.angle;
-      const held = f.held && !G.tilted && (G.mode === 'play' || G.mode === 'attract' || G.mode === 'bonus' || G.mode === 'name');
+      const swept = f.swept;
+      f.swept = false;
+      if (!swept) f.prev = f.angle;
+      const held = f.held && !G.tilted && G.mode !== 'pause';
       const target = held ? f.up : f.rest;
       const speed = held ? f.upSpd : f.retSpd;
       const diff = target - f.angle;
       const max = speed * dt;
       const moved = Math.abs(diff) <= max ? diff : Math.sign(diff) * max;
       f.angle += moved;
-      f.omega = dt > 0 ? moved / dt : 0;
+      f.omega = dt > 0 ? (f.angle - f.prev) / dt : 0;
     }
   }
   function physics(dt) {
@@ -2112,7 +2117,29 @@
     G.holdR = holds.keyR || ptrR;
     if (lastFlipL !== G.holdL) { lastFlipL = G.holdL; flipL.classList.toggle('down', G.holdL); }
     if (lastFlipR !== G.holdR) { lastFlipR = G.holdR; flipR.classList.toggle('down', G.holdR); }
+    kickFlippers();
   }
+  function kickFlippers() {
+    if (!flippers || !flippers.length || G.tilted || G.mode === 'pause') return;
+    for (const f of flippers) {
+      const want = f.side === 'L' ? G.holdL : G.holdR;
+      const target = want ? f.up : f.rest;
+      const diff = target - f.angle;
+      if (Math.abs(diff) < 0.04) continue;
+      const step = Math.sign(diff) * Math.min(Math.abs(diff), 0.34);
+      f.prev = f.angle;
+      f.angle += step;
+      f.omega = Math.sign(diff) * f.upSpd;
+      f.swept = true;
+    }
+  }
+  window.addEventListener('mouseup', () => {
+    if (ptrFlip.has('mL') || ptrFlip.has('mR')) {
+      ptrFlip.delete('mL');
+      ptrFlip.delete('mR');
+      syncHolds();
+    }
+  });
   window.addEventListener('keydown', (e) => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (LEFT.has(e.code)) {
@@ -2171,6 +2198,7 @@
   }
   function bindHold(el, side) {
     const down = (e) => {
+      if (e.button != null && e.button !== 0) return;
       e.preventDefault();
       AudioBus.ensure();
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2183,6 +2211,23 @@
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+    el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      pointerSideDown('m' + side, side);
+    });
+    el.addEventListener('mouseup', () => pointerSideUp('m' + side));
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      AudioBus.ensure();
+      for (const t of e.changedTouches) pointerSideDown('t' + t.identifier, side);
+    }, { passive: false });
+    el.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) pointerSideUp('t' + t.identifier);
+    });
+    el.addEventListener('touchcancel', (e) => {
+      for (const t of e.changedTouches) pointerSideUp('t' + t.identifier);
+    });
   }
   bindHold(flipL, 'L');
   bindHold(flipR, 'R');
@@ -2192,7 +2237,7 @@
     AudioBus.ensure();
     const r = pf.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
-    if (y < r.height * 0.58) return;
+    if (y < r.height * 0.45) return;
     try { pf.setPointerCapture(e.pointerId); } catch (err) {}
     pointerSideDown(e.pointerId, x < r.width * 0.5 ? 'L' : 'R');
   });
